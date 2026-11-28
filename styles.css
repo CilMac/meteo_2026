@@ -318,11 +318,13 @@ body:has(dialog.modal[open]) { overflow: hidden; }
 .dmm .vbar { width: 100%; background: var(--rain); border-radius: 3px; }
 .dmm .vbar.is-over { display: flex; justify-content: center; align-items: flex-start; background: var(--alert-red); color: #fff; font: 700 9px/10px var(--font-body); }
 /* jour hors du commun : pastille-bouton qui déborde dans la marge (la colonne ne change pas de largeur) ; zone de toucher agrandie */
-.day-alert { position: relative; margin: 0 -6px; padding: 1px 6px; border: 0; border-radius: 8px; background: var(--extreme); color: #fff; font: inherit; line-height: inherit; text-transform: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px #0003, 0 1px 2px #0003; }
-.day-alert::after { content: ""; position: absolute; inset: -8px -6px; }
-.day-alert:hover { filter: brightness(1.08); } .day-alert:active { transform: translateY(1px); box-shadow: inset 0 0 0 1px #0003; }
-dialog.extreme-modal { width: min(440px, calc(100vw - 24px)); }
-#extreme-links a { display: inline-block; padding: 6px 0; margin-right: 18px; }
+/* Nom du jour = bouton du détail du jour (28/11/2026) : souligné d'un trait fin, zone de toucher agrandie sans changer la mise en page
+   (le bouton DOIT rester position: relative : voir le piège du ::after dans CLAUDE.md). Sur fond rouge (pastille) si le jour est hors du commun. */
+.day-open { position: relative; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-transform: inherit; text-align: left; cursor: pointer; text-decoration: underline 1px; text-decoration-color: var(--muted); text-underline-offset: 3px; -webkit-tap-highlight-color: transparent; }
+.day-open::after { content: ""; position: absolute; inset: -7px -6px; }
+.day-open:active { color: var(--primary); }
+.day-alert { margin: 0 -6px; padding: 1px 6px; border-radius: 8px; background: var(--extreme); color: #fff; text-decoration-color: #fffc; box-shadow: inset 0 0 0 1px #0003, 0 1px 2px #0003; }
+.day-alert:hover { filter: brightness(1.08); } .day-alert:active { color: #fff; transform: translateY(1px); box-shadow: inset 0 0 0 1px #0003; }
 .c-name { font-weight: 600; text-transform: capitalize; font-size: 15px; white-space: nowrap; }
 .c-icon { font-size: 1.2rem; line-height: 1; text-align: center; }
 .c-val { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
@@ -780,3 +782,35 @@ html.home-boot body > main { visibility: hidden; }
 .walk-ico .ico-walk { width: 1em; height: 1em; vertical-align: 0; color: var(--primary); }
 .stat-sub { margin-top: 1px; line-height: 1.3; }
 .stat-val .vane.is-small, .dval .vane.is-small { margin-right: 4px; }
+
+/* Détail d'un jour (28/11/2026, maquette maquettes/detail-jour.html) : reprend l'écran d'accueil (classe .home), un seul bouton en haut à droite. */
+.day-title { margin: 0; min-width: 0; font-size: 21px; font-weight: 700; line-height: 1.3; }
+.day .home-head { gap: 8px; } .day .home-actions { gap: 0; margin-bottom: -40px; } .day .home-when { margin-right: 130px; } /* place de la capsule (40 + 40 + 42, + marge) */
+@media (max-width: 480px) { .day-title { font-size: 19px; } } /* « Dimanche 28 septembre » (le plus long, 222 px) tient sur une ligne à 402 px */
+/* Capsule ‹ | › | ✕ (28/11/2026, maquette maquettes/detail-jour-nav.html, variante A) : une seule pastille au dessin des boutons
+   carrés de la barre de navigation (fond discret = agit sur l'écran affiché), trois cases séparées par un trait fin. */
+.day .home-actions.day-caps { height: 50px; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); overflow: hidden; }
+.day-chev { display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day-chev + .day-chev { border-left: 1px solid var(--home-edge); } .day-chev.day-x { width: 42px; font-size: 18px; }
+.day-chev svg { width: 9px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.day-chev:active svg { transform: scale(.85); } .day-chev:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; } /* premier ou dernier jour : case grisée, la capsule garde sa forme */
+.day-chev:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.day-temp { font-size: 54px; letter-spacing: -2px; white-space: nowrap; } .day-temp .is-extreme { color: var(--extreme-text); }
+.day-slash { margin: 0 4px; color: var(--muted); font-weight: 200; }
+.day-chips { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.day-sun { text-align: center; } .day-sun .sun { margin: 0 4px; white-space: nowrap; }
+.day .home-body { justify-content: flex-start; gap: 10px; padding-top: 12px; }
+.day-mom-name { font-weight: 600; font-size: 14.5px; } .day-mom-h { font-size: 12.5px; } .day-mom.is-past { opacity: .42; } /* moment passé : une prévision, pas une mesure */
+.day-sep { margin: 0; } .day-models { margin: 0 4px; }
+.day-alerts p + p { margin-top: 4px; } .day-links a { display: inline-block; padding: 6px 0; margin-right: 18px; }
+/* Bas du détail : l'attribution seule (les boutons ‹ jour › sont montés sur la ligne du titre le 28/11/2026). */
+@media (max-width: 350px) { .day-mom-name { font-size: 13px; } } /* « Après-midi » sur une ligne à 320 px */
+/* Détail d'un jour : pluie heure par heure (tuile à part, 28/11/2026) et bandeau bleu-gris pâle (choix B), distinct du crème
+   de l'accueil (« maintenant ») : ici, un jour prévu. */
+.day { --home-top: #e2e9ef; --home-edge: #c5d1db; }
+@media (prefers-color-scheme: dark) { .day { --home-top: #252e36; --home-edge: #3d4a55; } }
+.day-rain-h .home-cap { margin-top: 0; }
+.home-bars.day-bars { --bars: 48px; } .day-cols { gap: 2px; }
+.day-cols .home-track:nth-child(6n):not(:last-child) { margin-right: 3px; } /* petit écart entre les moments */
+.day-cols .home-track.is-past { opacity: .4; }
+.day-block-note { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }

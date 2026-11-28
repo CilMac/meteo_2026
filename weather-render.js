@@ -1,6 +1,6 @@
 // Rendu des sections (cahier 4 à 8, 13). Les helpers purs sont testables sous Node ; `document` n'est utilisé que dans les builders.
 import { ECCC_ATTRIBUTION, ECCC_LICENCE_URL } from "./warnings.js?v=79a17bd6";
-import { modelShort, modelLabel, next24h, firstWeek } from "./weather-provider.js?v=9f2e113b";
+import { modelShort, modelLabel, next24h, firstWeek } from "./weather-provider.js?v=ac8a2e4d";
 
 export const TABS = [
   { id: "precip", label: "Précipitations", tip: "Afficher la pluie : quantité et probabilité" },
@@ -216,24 +216,28 @@ const EXTREME_LIMIT = {
   wind: "Valeur calculée par un modèle : le relief et l'exposition du lieu peuvent changer les rafales.",
   temp: "Température de l'air calculée par un modèle, pas le ressenti.",
 };
-// Contenu de la fenêtre d'explication (textes simples, testés sans page).
-export function extremeText(d, tab) {
-  const found = extremeOf(d, tab);
-  if (!found.length) return null;
-  const date = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d.date}T12:00:00Z`));
+// Encadré en tête du détail d'un jour (28/11/2026, remplace la fenêtre « Jour marqué ») : tous les sujets du jour, quel que soit
+// l'onglet (la pastille rouge, elle, ne marque que le sujet de l'onglet affiché). Textes simples, testés sans page.
+export function extremeDay(d) {
+  const tabs = ["precip", "wind", "temp"].filter((tab) => extremeOf(d, tab).length);
+  if (!tabs.length) return null;
+  const found = tabs.flatMap((tab) => extremeOf(d, tab));
+  const what = found.map((x) => x.name).join(", ");
   return {
-    title: `${date[0].toUpperCase()}${date.slice(1)}\u00a0: ${found.map((x) => x.name).join(", ")}`,
+    title: `Hors du commun\u00a0: ${what}`,
     lines: found.map((x) => ({ value: `${x.value}${x.model ? ` (${modelShort(x.model)})` : ""}.`, rule: x.rule })),
-    note: `Seuil propre à l'application\u00a0: ce n'est pas une vigilance officielle. ${EXTREME_LIMIT[tab]}`,
+    note: `Seuil propre à l'application\u00a0: ce n'est pas une vigilance officielle. ${tabs.map((tab) => EXTREME_LIMIT[tab]).join(" ")}`,
   };
 }
-// Nom du jour : simple texte, ou pastille-bouton qui ouvre l'explication.
+// Nom du jour (28/11/2026) : bouton souligné qui ouvre le détail du jour (écouteur délégué dans app.js) ; sur fond rouge
+// (pastille) si le sujet de l'onglet est hors du commun, et c'est alors le détail qui l'explique, en tête.
 function dayName(d, tab) {
   const label = d.dayIndex === 0 ? "Auj." : dayLabel(d.date), found = extremeOf(d, tab);
-  if (!found.length) return label;
   const what = found.map((x) => x.name).join(", ");
-  return h("button", { type: "button", class: "day-alert", "data-date": d.date, "aria-haspopup": "dialog", title: `${what[0].toUpperCase()}${what.slice(1)} : voir l'explication` },
-    label, h("span", { class: "sr-only", text: `, ${what}` }));
+  const long = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d.date}T12:00:00Z`));
+  return h("button", { type: "button", class: `day-open${found.length ? " day-alert" : ""}`, "data-day": d.dayIndex, "aria-haspopup": "dialog",
+    title: `Détail du ${long}${found.length ? ` (${what})` : ""}` },
+    label, h("span", { class: "sr-only", text: `, détail du jour${found.length ? `, hors du commun : ${what}` : ""}` }));
 }
 
 export function dayLabel(dateISO) {
@@ -541,6 +545,7 @@ export const COMPACT_HELP_ITEMS = [
   "Vent : maxima du jour, jamais des moyennes ; barre foncée = vent max, claire = rafales max.",
   "Girouette : direction dominante du jour ; la pointe va où va le vent.",
   "⚠ sur une ligne : rafales max inférieures au vent max, écart de la source, non corrigé.",
+  "Touchez le nom d'un jour : son détail en 4 moments (nuit, matin, après-midi, soir).",
 ];
 
 // Infobulle d'un bloc repliable : dit ce que fera le clic, selon l'état (« Déplier les explications », « Replier les explications »).

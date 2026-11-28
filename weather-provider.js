@@ -3,7 +3,8 @@
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
 
 const API_URL = "https://api.open-meteo.com/v1/forecast";
-export const FORECAST_DAYS = 7; // page coupée à 7 jours (J..J+6) le 28/11/2026 : au-delà, une prévision jour par jour n'est plus fiable
+export const FORECAST_DAYS = 8; // page coupée à 7 jours (J..J+6) le 28/11/2026 ; un jour de plus est demandé pour la seule heure de minuit
+// qui clôt J+6 (pluie et rafales de 23 h à 0 h, voir dayFromHours) : le 8e jour n'est jamais affiché (KEPT_DAYS)
 export const KEPT_DAYS = 7;
 export const TREND_LATEST_DAY = 5; // « tendance » au plus tard à partir de J+5 (cahier 8)
 
@@ -29,14 +30,21 @@ export const modelShort = (m) => (m ? MODEL_INFO[m]?.short ?? m : null);
 export const modelLabel = (m) => (m ? MODEL_INFO[m]?.label ?? `${m}, via Open-Meteo` : null);
 
 const DAILY_VARS = [
-  "weather_code", "temperature_2m_max", "temperature_2m_min", "apparent_temperature_max", "apparent_temperature_min",
-  "precipitation_sum", "precipitation_probability_max", "wind_speed_10m_max", "wind_gusts_10m_max",
+  // Pluie, températures, ressenti, vent et rafales du jour sont calculés depuis les heures (dayFromHours, 28/11/2026) ;
+  // temperature_2m_max ne sert plus qu'à trouver où s'arrête le modèle court (frontière « fiabilité en baisse »).
+  // La probabilité aussi (28/11/2026) : la journalière d'Open-Meteo prend les lignes 00:00 → 23:00, pas celles du jour.
+  "weather_code", "temperature_2m_max",
   "wind_direction_10m_dominant", "sunrise", "sunset",
 ];
 const HOURLY_VARS = [
   "temperature_2m", "apparent_temperature", "precipitation", "precipitation_probability",
   "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "weather_code",
 ];
+// Champ des lignes horaires normalisées → variable Open-Meteo.
+const HOURLY_FIELDS = {
+  temp: "temperature_2m", apparent: "apparent_temperature", precip: "precipitation", precipProb: "precipitation_probability",
+  wind: "wind_speed_10m", gust: "wind_gusts_10m", windDir: "wind_direction_10m", weatherCode: "weather_code",
+};
 const CURRENT_VARS = ["temperature_2m", "apparent_temperature", "weather_code", "precipitation", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "pressure_msl"];
 
 export class ForecastError extends Error {
@@ -115,20 +123,18 @@ export function normalize(raw, place, { now = new Date() } = {}) {
       date,
       dayIndex: i,
       weatherCode: f("weather_code"),
-      tempMax: f("temperature_2m_max"),
-      tempMin: f("temperature_2m_min"),
-      apparentMax: f("apparent_temperature_max"),
-      apparentMin: f("apparent_temperature_min"),
-      precipSum: f("precipitation_sum"),
-      // Définition : probabilité horaire maximale du jour, pas la probabilité de pluie sur la journée.
-      precipProbMax: f("precipitation_probability_max"),
-      windMax: f("wind_speed_10m_max"),
-      gustMax: f("wind_gusts_10m_max"),
+      // Températures, ressenti, pluie, vent et rafales : depuis les heures, plus bas (dayFromHours).
+      tempMax: null, tempMin: null, apparentMax: null, apparentMin: null, precipSum: null,
+      // Définition : probabilité horaire maximale du jour, pas la probabilité de pluie sur la journée (depuis les heures, plus bas).
+      precipProbMax: null,
+      windMax: null, gustMax: null,
       windDirDominant: f("wind_direction_10m_dominant"),
       sunrise: f("sunrise"),
       sunset: f("sunset"),
     };
   });
+
+  // (valeurs du jour tirées des heures : plus bas, une fois les séries horaires lues)
 
   // Frontière « tendance » : premier jour où le modèle court n'a plus de température, plafonnée à J+5.
   const primaryTemp = column(raw.daily, "temperature_2m_max", primary, models);
@@ -138,7 +144,6 @@ export function normalize(raw, place, { now = new Date() } = {}) {
   daily.forEach((d) => {
     d.trend = d.dayIndex >= trendFrom;
     d.confidence = horizonConfidence(d.dayIndex);
-    d.precipClass = rainClass(d.precipSum.value);
   });
 
   const hourly = raw.hourly.time.map((time, i) => {
@@ -151,6 +156,27 @@ export function normalize(raw, place, { now = new Date() } = {}) {
       weatherCode: f("weather_code"),
     };
   });
+
+  // Séries horaires de chaque modèle demandé (détail d'un jour, 28/11/2026) : un moment de la journée reprend le modèle de la
+  // valeur du jour qu'il détaille, pour que le bandeau et les moments ne se contredisent pas (jour de relais Météo-France → ECMWF).
+  const hourlyByModel = Object.fromEntries(models.map((m) => [m,
+    Object.fromEntries(Object.entries(HOURLY_FIELDS).map(([k, v]) => [k, column(raw.hourly, v, m, models)]))]));
+
+  // Valeurs du jour tirées des heures du modèle (28/11/2026, choix de l'utilisateur : « heures partout ») et non des valeurs
+  // journalières d'Open-Meteo : pour ECMWF au-delà de J+3, elles ne correspondent pas à ses propres heures (constaté le 28/11/2026 :
+  // 3 mm tombés mercredi de 20 h à 23 h comptés dans le total de jeudi ; rafales du jour 22 km/h, celles d'une heure du soir 27).
+  // Les 24 heures, l'écran d'accueil, « Balade ? » et le détail du jour lisent les heures : tout concorde ainsi.
+  for (const d of daily) {
+    const H = (field, rows, agg) => dayFromHours(d.date, raw.hourly.time, hourlyByModel, models, field, rows, agg);
+    d.precipSum = H("precip", "ends", "sum");
+    d.tempMax = H("temp", "instants", "max"); d.tempMin = H("temp", "instants", "min");
+    d.apparentMax = H("apparent", "instants", "max"); d.apparentMin = H("apparent", "instants", "min");
+    d.windMax = H("wind", "instants", "max"); d.gustMax = H("gust", "ends", "max");
+    // Probabilité : lignes du jour comme la pluie (« 1 h » → « 24 h »), le premier modèle qui la donne pour toutes ses heures
+    // (Météo-France et JMA n'en publient pas : ECMWF ; GEM au Canada). Vérifié le 28/11/2026 : aucune heure manquante (ECMWF, GEM).
+    d.precipProbMax = H("precipProb", "ends", "max");
+    d.precipClass = rainClass(d.precipSum.value);
+  }
 
   const c = raw.current ?? {};
   const current = {
@@ -177,7 +203,7 @@ export function normalize(raw, place, { now = new Date() } = {}) {
       trendFromDay: trendFrom,
       modelsUsed: usedModels(daily, hourly),
     },
-    current, hourly, daily,
+    current, hourly, hourlyByModel, daily,
     warnings: { status: "non confirmée" },
   };
 }
@@ -191,6 +217,28 @@ export function usedModels(daily, hourly = []) {
 }
 
 export const firstWeek = (data) => data.daily.slice(0, 7);
+
+// Valeur d'un jour tirée des heures du modèle, heure du lieu. Deux sortes de lignes, même convention que partout :
+// - "ends" (pluie, rafales) : lignes de 01:00 à 00:00 le lendemain, la ligne « 6 h » portant sur 5 h → 6 h ;
+// - "instants" (température, ressenti, vent) : lignes de 00:00 à 23:00.
+// agg : "sum" (arrondi à 0,1), "max", "min". Premier modèle de la liste dont TOUTES les lignes du jour sont connues (un jour de relais
+// vient donc entier du modèle long) ; jour incomplet dans la réponse (minuit qui le clôt absent) : null, jamais une valeur partielle.
+// Jours de 23 ou 25 h (changement d'heure) compris. Limite : un creux ou un pic entre deux heures n'est pas vu.
+const nextDay = (iso) => new Date(Date.parse(`${iso}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+export function dayFromHours(date, times, byModel, models, field, rows, agg) {
+  const a = `${date}T00:00`, b = `${nextDay(date)}T00:00`;
+  if (!times.includes(a) || !times.includes(b)) return { value: null, model: null };
+  const ks = [];
+  times.forEach((t, k) => { if (rows === "ends" ? t > a && t <= b : t >= a && t < b) ks.push(k); });
+  for (const m of models) {
+    const col = byModel[m]?.[field];
+    if (!col || !ks.every((k) => isValue(col[k]))) continue;
+    const vals = ks.map((k) => col[k]);
+    const value = agg === "sum" ? Math.round(vals.reduce((x, y) => x + y, 0) * 10) / 10 : agg === "max" ? Math.max(...vals) : Math.min(...vals);
+    return { value, model: m };
+  }
+  return { value: null, model: null };
+}
 
 // 24 heures glissantes (comparaison de chaînes ISO locales, même fuseau).
 // Open-Meteo : pluie, probabilité et rafales d'une ligne « 18:00 » portent sur l'heure PRÉCÉDENTE (17 h → 18 h) ;

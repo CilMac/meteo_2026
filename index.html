@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=efecac05">
+<link rel="stylesheet" href="styles.css?v=c86cba82">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -222,16 +222,21 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   <div id="home-map" class="map-full" role="region" aria-label="Carte de votre position"></div>
 </dialog>
 
-<!-- Jour hors du commun : s'ouvre en touchant la pastille rouge d'un jour -->
-<dialog id="extreme" class="modal extreme-modal" aria-labelledby="extreme-title">
-  <div class="modal-head">
-    <h2 id="extreme-title">Jour marqué</h2>
-    <button type="button" id="extreme-close" class="btn nav-sq nav-x" aria-label="Fermer" title="Fermer">✕</button>
-  </div>
-  <div class="modal-body">
-    <div id="extreme-lines"></div>
-    <p class="muted small" id="extreme-note"></p>
-    <p id="extreme-links"></p>
+<!-- Détail d'un jour (28/11/2026) : plein écran, style de l'écran d'accueil ; s'ouvre en touchant le nom d'un jour de la page (day.js) -->
+<dialog id="day" class="home day" aria-labelledby="day-title">
+  <div class="home-in" tabindex="-1" autofocus>
+    <header class="home-top">
+      <div class="home-head">
+        <h2 id="day-title" class="day-title"></h2>
+        <div class="home-actions day-caps"><button type="button" id="day-prev" class="day-chev"><svg viewBox="0 0 9 16" aria-hidden="true"><path d="M7.5 1.5 1.5 8l6 6.5"/></svg><span class="sr-only"></span></button><button type="button" id="day-next" class="day-chev"><svg viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5 7.5 8l-6 6.5"/></svg><span class="sr-only"></span></button><button type="button" id="day-close" class="day-chev day-x" aria-label="Fermer">✕</button></div>
+      </div>
+      <p id="day-when" class="home-when"></p>
+      <div id="day-top"></div>
+    </header>
+    <div id="day-body" class="home-body"></div>
+    <div class="home-foot day-foot">
+      <p class="home-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a></p>
+    </div>
   </div>
 </dialog>
 
@@ -303,7 +308,8 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
         <li>Sous la liste : le jour et l'heure du lieu, la <strong>pression</strong> (baromètre) et la <strong>carte</strong> du lieu.</li>
         <li><strong>Les onglets</strong> Précipitations, Température, Vent changent ensemble les 24 heures et les 7 jours.</li>
         <li>Les 24 heures défilent de côté. Les 7 jours se lisent en deux blocs : à partir de « Dès J+4 : fiabilité en baisse. », prudence. Le petit <strong>« i »</strong> de chaque bloc explique sa lecture ; la ligne <strong>« Modèles »</strong> dessous dit d'où viennent les valeurs.</li>
-        <li><strong>Pastille rouge</strong> sur un jour : valeur hors du commun (pluie de 50 mm ou plus, jusqu'à J+3 ; rafales de 90 km/h ou plus ; 35 °C ou plus ; −10 °C ou moins). La toucher l'explique. Ce n'est pas une vigilance officielle. <strong>⚠</strong> (onglet Vent) : rafales annoncées plus faibles que le vent, un écart de la source, laissé tel quel.</li>
+        <li><strong>Le nom d'un jour</strong>, souligné, ouvre son <strong>détail</strong> en plein écran : ciel, minimale et maximale, ressenti, lever et coucher du soleil, vent et rafales max, une phrase sur la pluie, la <strong>pluie heure par heure</strong> (un bâton par heure, plein à 3 mm, rouge au-delà), puis la journée en <strong>4 moments</strong> (nuit 0-6 h, matin 6-12 h, après-midi 12-18 h, soir 18-24 h) : températures, pluie en mm, probabilité la plus forte, rafales. Pour aujourd'hui, les heures et moments passés sont grisés (ce sont des prévisions, pas des mesures). ‹ et ›, en haut à gauche de ✕, passent au jour voisin. Bâtons égaux qui se suivent : au-delà de demain, le modèle ECMWF ne donne la pluie que par blocs de 3 à 6 heures, répartis également sur chaque heure ; l'heure exacte de la pluie n'est alors pas connue (une note le rappelle sous les bâtons). Le bandeau du haut est bleu-gris, pour le distinguer de l'écran d'accueil (crème).</li>
+        <li><strong>Nom du jour sur fond rouge</strong> : valeur hors du commun pour le sujet de l'onglet (pluie de 50 mm ou plus, jusqu'à J+3 ; rafales de 90 km/h ou plus ; 35 °C ou plus ; −10 °C ou moins). Son détail commence par l'explication. Ce n'est pas une vigilance officielle. <strong>⚠</strong> (onglet Vent) : rafales annoncées plus faibles que le vent, un écart de la source, laissé tel quel.</li>
         <li>En revenant dans l'application après plus de 30 minutes, les prévisions se mettent à jour toutes seules.</li>
       </ul>
 
@@ -361,6 +367,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
         <li><strong>Pluie</strong> : la quantité (mm) est écrite sur les 7 jours, avec le pourcentage. À partir de J+4, prenez ces mm comme un ordre de grandeur incertain : mesurée sur des pluviomètres de Météo-France (2,5 ans, 5 villes), la quantité ne fait pas mieux que d'annoncer « sec » à 5 jours et n'est pas fiable à 7 jours. C'est toujours la valeur d'un seul modèle. <strong>Les mots de la pluie</strong>, les mêmes sur tous les écrans : <strong>« sec »</strong> veut dire 0 mm prévu (dès 0,1 mm, c'est au moins <strong>« quelques gouttes »</strong>) ; <strong>« pluie possible »</strong> : probabilité de 30 % ou plus ; <strong>« pluie probable »</strong> : 70 % ou plus (seuils propres à l'application). Le résumé des 7 jours cite chaque jour qui a 0,1 mm ou plus, ou 30 % ou plus, avec ses chiffres (mm, %) : d'abord aujourd'hui à J+3, puis J+4 à J+6 après « Moins fiable : » ; sous 30 %, un jour à 1 mm ou plus est dit « pluie peu probable ». Partout, une barre <strong>horizontale</strong> de pluie suit le pourcentage, et une barre <strong>verticale</strong> la quantité en mm (bandeau des 24 heures et vue <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> : échelle fixe de 0 à 3 mm ; vues à la journée : petite barre pleine à 10 mm, la limite entre pluie « modérée » et « forte » ; rouge et « + » au-delà). Ce pourcentage est la probabilité horaire maximale du jour, pas la probabilité de pluie sur toute la journée ; il n'a pas été mesuré de la même façon. En France, Météo-France ne publie pas de probabilité (via Open-Meteo) : le pourcentage vient alors d'ECMWF, et les mm de Météo-France. Deux modèles différents peuvent se contredire (par exemple « 0 mm · 63 % ») ; les étiquettes « mm : … · % : … » le signalent.</li>
         <li><strong>Vent</strong> : écrit partout de la même façon, « 12 km/h raf. 25 », avec une petite girouette (sa pointe va où va le vent, nord en haut) et la direction d'où il vient en mots (« vent du sud-est ») ; pour les jours, la direction dominante. Seuls des maxima quotidiens existent (« max », et « raf. » pour les rafales max), jamais une moyenne.</li>
         <li><strong>Température</strong> : minimale et maximale du jour local, ressenti pour les heures.</li>
+        <li><strong>Valeurs d'un jour tirées des heures</strong> : la pluie d'un jour est la somme de ses heures, de 0 h à minuit ; minimale, maximale, ressenti, vent max, rafales max et probabilité de pluie sont les extrêmes de ses heures. Le tout vient d'un seul modèle : Météo-France si toutes les heures du jour viennent de lui, sinon ECMWF pour la journée entière (le jour où Météo-France s'arrête en cours de route). Pourquoi : pour ECMWF au-delà de J+3, les totaux quotidiens fournis par Open-Meteo ne correspondent pas à ses propres heures (constaté le 28/11/2026 : 3 mm tombés un mercredi soir comptés dans le total du jeudi). Ainsi, les 7 jours, leur détail, les 24 heures et l'écran d'accueil concordent. Limite : un creux ou un pic entre deux heures n'est pas vu.</li>
         <li><strong>Pluie heure par heure</strong> (24 heures et vue <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg>) : la quantité par heure n'a pas été mesurée comme celle du jour ; elle est probablement moins fiable, car une averse décalée d'une heure fausse la ligne. Le pourcentage est affiché à côté pour aider à la lire.</li>
       </ul>
 
@@ -402,6 +409,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
         <li><code>refresh.js</code> : mise à jour automatique au retour dans l'application (quand recharger).</li>
         <li><code>weather-provider.js</code> : appel de prévision, normalisation, choix du modèle pour chaque valeur.</li>
         <li><code>weather-render.js</code> : construction des sections, valeurs manquantes, textes, tableau des prochaines heures.</li>
+        <li><code>day.js</code> : détail d'un jour (pluie heure par heure, 4 moments, phrase de pluie, encadré « hors du commun »), calculs testés.</li>
         <li><code>home.js</code> : écran d'accueil (quand l'ouvrir, phrase de pluie, 12 heures en 3 pages qui glissent ensemble (<code>wireHomePages</code>, page d'arrivée calculée par <code>swipeTarget</code>, testée), vent et girouette, lever ou coucher du soleil dans les heures affichées, soleil du jour (<code>sunNow</code>, testé : compte à rebours, temps écoulé et part de la nuit qui reste, en minutes d'instant à instant, changement d'heure compris ; recalculé chaque minute par un minuteur, actif seulement quand l'écran d'accueil est ouvert), avertissements, légende). La direction du vent est celle d'Open-Meteo (<code>wind_direction_10m</code>, et <code>wind_direction_10m_dominant</code> pour demain), dans la même réponse que le reste : aucun appel en plus. L'icône du marcheur vient de <a href="https://tabler.io/icons" rel="noopener">Tabler Icons</a> (licence MIT).</li>
         <li><code>walk.js</code> et <code>walkui.js</code> : verdict « balade dans l'heure » (pluie à 15 minutes, mêmes modèles que le tableau) et sa fenêtre (frise, « À savoir », modèles).</li>
         <li><code>weathermap.js</code> et <code>skymap.js</code> : calque nuages et pluie de la carte, flèche du vent (grille de points, interpolation, flèche, légende).</li>
@@ -414,7 +422,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
 
       <h3>Appels réseau (tous depuis le navigateur)</h3>
       <ul>
-        <li><strong>Prévision</strong> : un seul appel par lieu à Open-Meteo, 7 jours demandés (aujourd'hui à J+6), plusieurs modèles en une requête, avec la liste de priorité du pays : France Météo-France puis ECMWF, Japon JMA puis ECMWF, Canada GEM puis ECMWF, ailleurs ECMWF seul. Variables horaires, quotidiennes et « current », fuseau du lieu obligatoire.</li>
+        <li><strong>Prévision</strong> : un seul appel par lieu à Open-Meteo, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays : France Météo-France puis ECMWF, Japon JMA puis ECMWF, Canada GEM puis ECMWF, ailleurs ECMWF seul. Variables horaires, quotidiennes et « current », fuseau du lieu obligatoire.</li>
         <li><strong>Géocodage</strong> : à chaque recherche d'un autre lieu, jusqu'à 10 résultats.</li>
         <li><strong>Position réelle</strong> (vue <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg>, écran d'accueil et « Ma position ») : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo (prévision) et vers le service de noms de lieux OpenStreetMap Nominatim (géocodage inverse, un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, la vue affiche « Position GPS ». Le fuseau est celui de l'appareil. Pour « Ma position », la dernière position (arrondie à 0,01°) et son nom sont gardés sur l'appareil, pour la montrer si la position n'est plus disponible.</li>
         <li><strong>Balade dans l'heure</strong> (en touchant une heure de la vue <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg>, à l'ouverture de la fenêtre seulement) : un appel à Open-Meteo pour la pluie et la neige par pas de 15 minutes, le code météo (orage, verglas), les rafales, les températures, la visibilité et le jour ou la nuit à votre position arrondie à 0,01°, plus la probabilité de précipitations, la neige au sol et l'indice UV de chaque heure, jusqu'à 14 h à l'avance (départ possible jusqu'à 12 h, plus l'heure de balade). Les modèles demandés sont ceux du tableau, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Avancer le départ ne fait pas de nouvel appel : tout est déjà en mémoire (5 minutes). Résultat mis en mémoire 5 minutes.</li>
@@ -425,7 +433,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       </ul>
 
       <h3>Choix du modèle, valeur par valeur</h3>
-      <p>Pour chaque jour et chaque variable, on retient le premier modèle de la liste qui fournit une valeur non nulle, et le modèle est mémorisé dans la donnée. Aucune moyenne n'est faite à ce stade. La frontière « fiabilité en baisse » est le premier jour où le modèle court n'a plus de température, plafonnée à J+5. Une donnée absente reste <code>null</code>, jamais 0.</p>
+      <p>Pour chaque heure et chaque variable, on retient le premier modèle de la liste qui fournit une valeur non nulle, et le modèle est mémorisé dans la donnée. Pour un jour, pluie, températures, ressenti, vent et rafales viennent des heures d'un seul modèle (le premier qui les a toutes) ; ciel, probabilité, direction dominante, lever et coucher viennent des valeurs quotidiennes, avec la même règle. Aucune moyenne n'est faite à ce stade. La frontière « fiabilité en baisse » est le premier jour où le modèle court n'a plus de température, plafonnée à J+5. Une donnée absente reste <code>null</code>, jamais 0.</p>
 
 
       <h3>Dates et fuseaux</h3>
@@ -485,7 +493,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-28T15:05Z" data-v="b0a7e711">28 novembre 2026 à 16:05</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-28T16:57Z" data-v="27ff8c26">28 novembre 2026 à 17:57</time></span></p>
   </div>
 </dialog>
 
@@ -508,6 +516,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=7a89bb42"></script>
+<script type="module" src="app.js?v=bb2818cf"></script>
 </body>
 </html>
