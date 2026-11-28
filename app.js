@@ -1,22 +1,22 @@
 // Orchestration : lieu, un appel réseau par validation, onglets qui re-rendent sans appel réseau.
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=521daa6a";
-import { fetchForecast, localDateISO } from "./weather-provider.js?v=ac8a2e4d";
+import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=c9370b62";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=8cd1dc38";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=c631804d";
-import { initWalk } from "./walkui.js?v=b49f42a5";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=e5f8ffba";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=ae555095";
-import { localToMs, fetchNextHour } from "./walk.js?v=b6368bc4";
+import { initWalk } from "./walkui.js?v=d04607b2";
+import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=2af7e804";
+import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=5d988f7f";
+import { localToMs, fetchNextHour } from "./walk.js?v=d841e16c";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, storedGeoPlace, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
 import { shouldRefresh, STALE_MS, TRY_GAP_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
-import { makeRecord, saveRecord, loadJournal, exportText, exportName } from "./journal.js?v=aefc9bd4";
+import { makeRecord, saveRecord, loadJournal, exportText, exportName } from "./journal.js?v=05411096";
 import { isIOS } from "./device.js?v=7c9d7ae7";
-import { TABS, foldTip, buildPin, buildTopPlace, buildTopNow, buildCurrent, buildHourly, hourHelpItems, buildCompact, buildMini, COMPACT_HELP_ITEMS, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal, whereText } from "./weather-render.js?v=fa141ce7";
+import { TABS, foldTip, buildPin, buildTopPlace, buildTopNow, buildCurrent, buildHourly, hourHelpItems, buildCompact, buildMini, COMPACT_HELP_ITEMS, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal, whereText } from "./weather-render.js?v=c130c122";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -588,31 +588,63 @@ $("home-info").addEventListener("click", () => info?.openHome($("home-info")));
 // Un seul écouteur (les lignes sont redessinées à chaque changement d'onglet). Le focus revient au nom touché à la fermeture.
 const dayDlg = $("day");
 const dayView = { i: 0, from: null };
+// Glissement (28/11/2026, demandé ; refait le même jour sur le modèle exact de l'écran d'accueil) : les cartes restent en place et
+// leur contenu glisse dedans. Une piste de 7 jours par carte (pager + wireHomePages de home.js) : pluie, bâtons et moments suivent
+// le doigt ensemble, calage au lâcher (swipeTarget), trackpad à deux doigts. Au calage, le reste (bandeau du haut, encadré
+// « Hors du commun », lignes du bas) passe au jour affiché (showDay) ; la hauteur de chaque carte suit le jour affiché (fitDay).
+const DAY_TILES = [".home-rain", ".day-rain-h", ".home-hours"];
+let dayGo = null, dayParts = [];
 function renderDay() {
-  const d = state.data, i = dayView.i, place = state.place?.name ?? d.location.name;
-  const src = state.place ? officialSource(state.place) : null;
+  const d = state.data, src = state.place ? officialSource(state.place) : null;
+  const opts = { now: localIso(Date.now(), d.location.timezone), official: src ? [src, src.extra].filter(Boolean) : [] };
+  dayView.i = Math.max(0, Math.min(dayView.i, d.daily.length - 1));
+  dayParts = d.daily.map((_, j) => { const box = document.createElement("div"); box.append(buildDayBody(d, j, opts)); return box; });
+  const frames = DAY_TILES.map((sel) => {
+    const frame = dayParts[dayView.i].querySelector(sel).cloneNode(false); // la carte (ses classes) ; le contenu vient de chaque jour
+    frame.append(homePager(dayParts.map((p) => [...p.querySelector(sel).childNodes]), dayView.i));
+    return frame;
+  });
+  $("day-body").replaceChildren(...frames);
+  dayGo = wireHomePages($("day-body"), dayView.i, showDay);
+  showDay(dayView.i);
+  dayDlg.scrollTop = 0;
+}
+function showDay(i) {
+  const d = state.data, place = state.place?.name ?? d.location.name, body = $("day-body"), part = dayParts[i];
+  dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
   $("day-when").textContent = `${place} · ${dayRelative(i)}`;
   $("day-top").replaceChildren(buildDayTop(d, i));
-  $("day-body").replaceChildren(buildDayBody(d, i, { now: localIso(Date.now(), d.location.timezone), official: src ? [src, src.extra].filter(Boolean) : [] }));
-  // Chevrons ‹ › sur la ligne du titre (28/11/2026, à la place des deux grands boutons du bas) : jour visé dans l'infobulle et
-  // pour le lecteur d'écran ; absent au premier et au dernier jour.
+  // Chevrons ‹ › sur la ligne du titre : jour visé dans l'infobulle et pour le lecteur d'écran ; grisé au premier et au dernier jour.
   const nav = (id, j, before) => {
     const b = $(id), ok = j >= 0 && j < d.daily.length, text = ok ? `${before ? "Jour précédent" : "Jour suivant"} : ${longDay(d.daily[j].date)}` : "";
     b.disabled = !ok; b.title = text; b.querySelector(".sr-only").textContent = text;
   };
   nav("day-prev", i - 1, true); nav("day-next", i + 1, false);
-  dayDlg.scrollTop = 0;
+  body.querySelectorAll(":scope > :is(.day-alerts, .day-sep, .day-models)").forEach((n) => n.remove());
+  const alerts = part.querySelector(".day-alerts");
+  if (alerts) body.prepend(alerts.cloneNode(true));
+  body.append(...[".day-sep", ".day-models"].map((sel) => part.querySelector(sel)?.cloneNode(true)).filter(Boolean));
+  fitDay();
 }
+// Hauteur de chaque carte = celle du jour affiché (les autres jours, plus hauts ou plus bas, ne laissent pas de vide).
+function fitDay() {
+  $("day-body").querySelectorAll(".home-pager").forEach((box) => {
+    const page = box.firstElementChild?.children[dayView.i];
+    if (page) box.style.height = `${page.offsetHeight}px`;
+  });
+}
+new ResizeObserver(() => { if (dayDlg.open) fitDay(); }).observe($("day-body"));
 $("content").addEventListener("click", (e) => {
   const btn = e.target.closest(".day-open");
   if (!btn || !state.data) return;
   dayView.i = Number(btn.dataset.day); dayView.from = btn;
   renderDay();
   dayDlg.showModal();
+  fitDay(); // fenêtre fermée : pas de hauteur mesurable avant
 });
-// Au bout de la semaine, le chevron touché disparaît : le focus passe à l'autre (sinon il se perd).
-const dayStep = (by, self, other) => { dayView.i += by; renderDay(); if ($(self).disabled && document.activeElement === $(self)) $(other).focus(); };
+// Au bout de la semaine, le chevron touché est grisé : le focus passe à l'autre (sinon il se perd).
+const dayStep = (by, self, other) => { dayGo?.(dayView.i + by); if ($(self).disabled && document.activeElement === $(self)) $(other).focus(); };
 $("day-prev").addEventListener("click", () => dayStep(-1, "day-prev", "day-next"));
 $("day-next").addEventListener("click", () => dayStep(1, "day-next", "day-prev"));
 $("day-close").addEventListener("click", () => dayDlg.close());

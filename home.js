@@ -1,9 +1,9 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=b6368bc4";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=d841e16c";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
-import { next24h, modelShort } from "./weather-provider.js?v=ac8a2e4d";
-import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf } from "./weather-render.js?v=fa141ce7";
+import { next24h, modelShort } from "./weather-provider.js?v=cbbf652c";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf } from "./weather-render.js?v=c130c122";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -322,9 +322,9 @@ const hourCol = (x, first) => el("div", "home-hour",
   hourBtn(x, first), hidden(el("span", "home-h-icon", x.icon)), el("span", "sr-only", x.sky), el("span", `home-h-temp${x.tempRed ? " is-extreme" : ""}`, x.tempRed ? RED() : null, x.temp),
   el("span", `home-h-mm${x.wet ? " is-wet" : ""}`, x.mm),
   el("span", "home-h-prob", said("Probabilité de pluie : "), x.prob), probBar(x.pct), el("span", `home-h-gust${x.gustRed ? " is-extreme" : ""}`, vane(x.dir, true), x.dir === null ? null : said(`vent ${windFrom(x.dir)}, `), x.gustRed ? RED() : null, "raf. ", x.gust));
-// Chevrons < et > sur la ligne du titre de la tuile de pluie, < au bord gauche, > au bord droit, après le « 1/3 » (27/11/2026,
-// demandés là et cliquables ; avant : simples repères au bord de la tuile des heures). Dessins, pas des caractères (emoji possibles sur iOS).
-// Au bout, le chevron est désactivé et invisible, mais garde sa place : le « 1/3 » ne bouge pas.
+// Capsule ‹ | › | 1/3 sur la ligne du titre de la tuile de pluie, à droite (28/11/2026, demandée : même dessin que celle du détail
+// d'un jour, le numéro de page à la place de ✕). Dessins, pas des caractères (emoji possibles sur iOS).
+// Au bout, la flèche est désactivée et grisée : la capsule garde sa forme.
 function chevron(dir, off) {
   const b = el("button", `home-chev is-${dir}`);
   b.type = "button"; b.dataset.dir = dir; b.disabled = off;
@@ -335,7 +335,7 @@ function chevron(dir, off) {
 }
 const pageMark = (page, pages) => el("span", "home-page-n", said("Page "), `${page + 1}/${pages}`);
 // Pages côte à côte dans une piste ; seule la page affichée est lisible et atteignable (les autres sont inertes).
-function pager(pages, page) {
+export function pager(pages, page) {
   const slide = el("div", "home-slide", ...pages.map((p, n) => { const box = el("div", "home-page", ...p); if (n !== page) box.inert = true; return box; }));
   slide.style.width = `${pages.length * 100}%`;
   slide.style.transform = `translateX(${(-page * 100) / pages.length}%)`;
@@ -356,10 +356,9 @@ export function buildHome({ data, steps, alerts, fmtTime, page = 0, now = Date.n
       st === null ? null : barsCaption(st), st === null ? null : st ? bars(st, fmtTime) : el("div", "home-bars is-wait")]; // pendant la lecture, la place est gardée : rien ne saute
   };
   const range = Array.from({ length: pages }, (_, n) => n);
-  // Numéro de page en haut à droite de la tuile de pluie (27/11/2026, demandé) ; il ne glisse pas, il change au calage.
-  // Hors de la piste (qui coupe ce qui dépasse) : la zone de toucher des chevrons peut déborder dans le retrait de la tuile.
+  // Capsule hors de la piste : elle ne glisse pas, seul le numéro change au calage.
   const rain = el("div", "home-rain-in", pager(range.map(rainPage), page));
-  if (pages > 1) rain.append(pageMark(page, pages), chevron("prev", page === 0), chevron("next", page === pages - 1));
+  if (pages > 1) rain.append(el("div", "home-caps", chevron("prev", page === 0), chevron("next", page === pages - 1), pageMark(page, pages)));
   out.append(el("section", "home-zone home-rain home-swipe", rain));
   if (hours.length) {
     out.append(el("section", "home-zone home-hours home-swipe", pager(range.map((n) => [el("div", "home-hgrid", ...hours.slice(n * HOME_HOURS, (n + 1) * HOME_HOURS).map((x, i) => hourCol(x, n === 0 && i === 0)))]), page)));
@@ -418,6 +417,7 @@ export function wireHomePages(root, page, onPage) {
     }, { passive: false });
   });
   root.querySelectorAll(".home-chev").forEach((b) => b.addEventListener("click", () => go(cur + (b.dataset.dir === "prev" ? -1 : 1))));
+  return go; // pour d'autres boutons (détail d'un jour : ‹ › du haut)
 }
 
 // Fenêtre « i » : légende technique. Rubriques { title, note, rows: [{ sym, text, sub }] } (sym : clé de SYMBOLS), puis notes [sujet, texte] de l'accordéon.
@@ -434,7 +434,7 @@ export function homeLegend(data, steps) {
         { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. «\u00a0—\u00a0»\u00a0: donnée absente." },
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures de la page`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
       { title: "Prévision horaire", note: "12 prochaines heures, 4 par page", rows: [
-        { sym: "swipe", text: "Glisser la pluie ou les heures vers la gauche\u00a0: 4 heures suivantes (3 pages)", sub: "Les deux tuiles glissent ensemble. «\u00a01/3\u00a0», en haut à droite de la pluie\u00a0: numéro de la page. Chevrons aux deux bords de cette ligne, quand il y a une page de ce côté\u00a0: y mènent au toucher." },
+        { sym: "swipe", text: "Glisser la pluie ou les heures vers la gauche\u00a0: 4 heures suivantes (3 pages)", sub: "Les deux tuiles glissent ensemble. En haut à droite de la pluie, la capsule ‹ | › | 1/3\u00a0: les flèches changent de page (grisée au bout), «\u00a01/3\u00a0» est le numéro de la page affichée." },
         { sym: "hour", text: "Température et ciel à 16\u00a0h\u00a0; précipitations et rafales de 15\u00a0h à\u00a016\u00a0h", sub: "Heure soulignée\u00a0: la toucher ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là (première colonne\u00a0: dans l'heure)." },
         { sym: "mm", text: "Cumul de précipitations" },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },

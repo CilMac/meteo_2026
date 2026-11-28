@@ -3,9 +3,9 @@
 // La journée est résumée en 4 moments : au-delà de J+1, ECMWF donne la pluie par blocs de 3 à 6 h (vérifié le 28/11/2026 :
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
-import { modelShort } from "./weather-provider.js?v=ac8a2e4d";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=fa141ce7";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=e5f8ffba";
+import { modelShort } from "./weather-provider.js?v=cbbf652c";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=c130c122";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=2af7e804";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -16,7 +16,7 @@ const stamp = (date, h) => (h === 24 ? `${nextDate(date)}T00:00` : `${date}T${St
 
 // Chaque champ horaire reprend le modèle de la valeur du jour qu'il détaille : le bandeau (min / max, mm, rafales) et les moments
 // viennent du même modèle et ne se contredisent pas. Un jour de relais (Météo-France s'arrête à 13 h à J+4), tout vient donc d'ECMWF.
-const SOURCE = { precip: "precipSum", temp: "tempMax", weatherCode: "weatherCode", gust: "gustMax", windDir: "gustMax", precipProb: "precipProbMax" };
+const SOURCE = { precip: "precipSum", temp: "tempMax", weatherCode: "weatherCode", gust: "gustMax", windDir: "gustMax", precipProb: "precipProbMax", snow: "precipSum" };
 export function daySeries(data, d, field) {
   const m = d[SOURCE[field]]?.model, col = m ? data.hourlyByModel?.[m]?.[field] : null;
   return col ?? data.hourly.map((r) => r[field]?.value ?? null); // valeur du jour absente : valeurs horaires habituelles
@@ -32,14 +32,14 @@ export function dayMoments(data, i, now = null) {
   return MOMENTS.map(({ name, from, to }) => {
     const a = stamp(d.date, from), b = stamp(d.date, to), ends = [], inst = [];
     times.forEach((t, k) => { if (t > a && t <= b) ends.push(k); if (t >= a && t < b) inst.push(k); });
-    const rain = ends.map((k) => s.precip[k]);
+    const rain = ends.map((k) => s.precip[k]), snows = ends.map((k) => s.snow[k]).filter(isNum);
     const sum = ends.length === to - from && rain.every(isNum) ? Math.round(rain.reduce((x, y) => x + y, 0) * 10) / 10 : null;
     const nums = (f, ks) => ks.map((k) => s[f][k]).filter(isNum);
     const probs = nums("precipProb", ends), temps = nums("temp", inst), codes = nums("weatherCode", inst);
     let gust = null, dir = null;
     for (const k of ends) if (isNum(s.gust[k]) && (gust === null || s.gust[k] > gust)) { gust = s.gust[k]; dir = s.windDir[k]; }
     return {
-      name, from, to, sum,
+      name, from, to, sum, snow: snows.length ? Math.round(snows.reduce((x, y) => x + y, 0) * 10) / 10 : null,
       prob: probs.length ? Math.max(...probs) : null,
       tmin: temps.length ? Math.min(...temps) : null, tmax: temps.length ? Math.max(...temps) : null,
       code: codes.length ? Math.max(...codes) : null, // le plus marqué du moment (comme le ciel du jour d'Open-Meteo)
@@ -80,12 +80,39 @@ export function peakText(pct, hours = []) {
   const to = hours[e].to === 24 ? "minuit" : `${hours[e].to} h`;
   return `Probabilité la plus forte entre ${hours[k].from} h et ${to} (${num0(pct)} %).`;
 }
+// Neige (28/11/2026, maquette maquettes/detail-jour-soleil.html, variante N1) : une ligne de plus, les jours où il en tombe.
+// « surtout … » seulement si ce n'est pas déjà dit pour la pluie (même moment).
+export function snowLine(d, moments, rainWhen = null) {
+  const cm = d.snowSum?.value;
+  if (!isNum(cm) || cm < 0.1) return null;
+  const top = moments.reduce((best, m) => (m.snow > 0 && (!best || m.snow > best.snow) ? m : best), null);
+  const when = top ? PART[moments.indexOf(top)] : null;
+  return `Dont ${num1(cm)} cm de neige fraîche${when && when !== rainWhen ? `, surtout ${when}` : ""}.`;
+}
+// Ensoleillement (choix 1 de l'utilisateur, 28/11/2026) : aujourd'hui et demain seulement (au-delà, Météo-France et ECMWF se
+// contredisent du tout au tout : Paris, lundi 30/11, 35 min contre 4 h 29 ; fiabilité non mesurée), arrondi au quart d'heure,
+// écrit court pour tenir sur la ligne de la durée du jour : « soleil 30 min / 8 h 36 ».
+export const SUN_UNTIL = 1;
+const hm = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`; };
+export function sunshineText(seconds, dayMinutes) {
+  if (!isNum(seconds) || !isNum(dayMinutes)) return null;
+  const len = hm(dayMinutes);
+  if (seconds === 0) return `pas de soleil / ${len}`;
+  const q = Math.min(Math.round(seconds / 900) * 15, Math.round(dayMinutes));
+  return q === 0 ? `soleil < 15 min / ${len}` : `soleil ${q < 60 ? `${q} min` : hm(q)} / ${len}`;
+}
+// Phrase de pluie, plus la ligne de neige (`snow`, null s'il n'en tombe pas).
 export function dayRain(d, moments, hours = []) {
+  const known = moments.filter((m) => isNum(m.sum)), top = known.reduce((best, m) => (m.sum > 0 && (!best || m.sum > best.sum) ? m : best), null);
+  return { ...rainCore(d, moments, hours), snow: snowLine(d, moments, top && known.length > 1 ? PART[moments.indexOf(top)] : null) };
+}
+function rainCore(d, moments, hours) {
   const total = d.precipSum.value, pct = d.precipProbMax.value, drizzle = d.weatherCode.value >= 51;
   const pctTxt = peakText(pct, hours);
   const known = moments.filter((m) => isNum(m.sum));
   const top = known.reduce((best, m) => (m.sum > 0 && (!best || m.sum > best.sum) ? m : best), null);
-  const when = top && known.length > 1 ? ` Surtout ${PART[moments.indexOf(top)]} (${num1(top.sum)} mm).` : "";
+  const rainWhen = top && known.length > 1 ? PART[moments.indexOf(top)] : null;
+  const when = rainWhen ? ` Surtout ${rainWhen} (${num1(top.sum)} mm).` : "";
   const risky = isNum(pct) && pct >= RISK_PCT;
   if (!isNum(total)) return { title: "Pluie inconnue ce jour-là", detail: pctTxt, unknown: true };
   if (total === 0 && !drizzle) {
@@ -104,7 +131,9 @@ export function dayRain(d, moments, hours = []) {
 // Ligne « Modèles » : les valeurs regroupées par modèle (les moments viennent des mêmes, voir SOURCE).
 export function dayModels(d) {
   const groups = new Map();
-  for (const [label, key] of [["températures", "tempMax"], ["mm", "precipSum"], ["%", "precipProbMax"], ["vent", "gustMax"]]) {
+  const keys = [["températures", "tempMax"], ["mm", "precipSum"], ["%", "precipProbMax"], ["vent", "gustMax"]];
+  if (d.dayIndex <= SUN_UNTIL && isNum(d.sunshine?.value)) keys.push(["soleil", "sunshine"]);
+  for (const [label, key] of keys) {
     const name = modelShort(d[key].model) ?? "—";
     groups.set(name, [...(groups.get(name) ?? []), label]);
   }
@@ -128,6 +157,15 @@ const hidden = (e) => { e.setAttribute("aria-hidden", "true"); return e; };
 const said = (text) => el("span", "sr-only", text);
 const RED = () => said("Hors du commun : ");
 
+// Durée du jour, et l'ensoleillement aujourd'hui et demain (SUN_UNTIL) : « soleil 30 min / 8 h 36 ».
+function sunSmall(d, len) {
+  const txt = d.dayIndex <= SUN_UNTIL ? sunshineText(d.sunshine?.value, len) : null;
+  if (!txt) return el("small", "", `${Math.floor(len / 60)} h ${String(Math.round(len % 60)).padStart(2, "0")} de jour`);
+  const s = el("small", "day-sunshine", txt);
+  s.title = `Durée prévue d'ensoleillement (${modelShort(d.sunshine.model)}), arrondie au quart d'heure, sur la durée du jour. Valeur peu sûre : les modèles se contredisent souvent.`;
+  return s;
+}
+
 // Bandeau du haut : ciel, min / max, ressenti ; pastilles soleil et vent (maxima du jour, jamais des moyennes).
 export function buildDayTop(data, i) {
   const d = data.daily[i], info = weatherInfo(d.weatherCode.value, false), s = sunTimes(d.date, data.daily), dir = d.windDirDominant.value;
@@ -143,7 +181,7 @@ export function buildDayTop(data, i) {
     const len = d.sunrise.value && d.sunset.value ? (Date.parse(`${d.sunset.value}Z`) - Date.parse(`${d.sunrise.value}Z`)) / 6e4 : null;
     sun = el("div", "home-wind day-sun", el("span", "",
       el("span", "sun sun-rise", said("Lever du soleil : "), s.rise), " ", el("span", "sun sun-set", said("Coucher du soleil : "), s.set),
-      len === null ? null : el("br"), len === null ? null : el("small", "", `${Math.floor(len / 60)} h ${String(Math.round(len % 60)).padStart(2, "0")} de jour`)));
+      len === null ? null : el("br"), len === null ? null : sunSmall(d, len)));
   }
   const gustRed = isExtremeGust(d.gustMax.value);
   const wind = el("div", "home-wind", vane(dir),
@@ -209,7 +247,8 @@ export function buildDayBody(data, i, { now = null, official = [] } = {}) {
     out.append(el("section", "home-zone home-alerts day-alerts", el("p", "", el("strong", "", x.title)),
       ...x.lines.map((l) => el("p", "", el("strong", "", l.value), ` ${l.rule}`)), el("p", "", x.note), links.length ? el("p", "day-links", ...links) : null));
   }
-  out.append(el("section", "home-zone home-rain", el("h2", rain.unknown ? "is-unknown" : "", rain.title), el("p", "", rain.detail)));
+  out.append(el("section", "home-zone home-rain", el("h2", rain.unknown ? "is-unknown" : "", rain.title), el("p", "", rain.detail),
+    rain.snow ? el("p", "day-snow", rain.snow) : null));
   out.append(rainHours(hours, blockNote(d)));
   out.append(el("section", "home-zone home-hours", el("div", "home-hgrid", ...moments.map(momentCol))));
   if (d.dayIndex >= COMPACT_BLOCKS[1][0]) out.append(el("p", "compact-sep day-sep", `${COMPACT_SEP_TEXT} Les mm sont peu fiables.`));

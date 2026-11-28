@@ -39,11 +39,13 @@ const DAILY_VARS = [
 const HOURLY_VARS = [
   "temperature_2m", "apparent_temperature", "precipitation", "precipitation_probability",
   "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "weather_code",
+  "sunshine_duration", "snowfall", // détail d'un jour (28/11/2026) : soleil (secondes de l'heure écoulée) et neige fraîche (cm)
 ];
 // Champ des lignes horaires normalisées → variable Open-Meteo.
 const HOURLY_FIELDS = {
   temp: "temperature_2m", apparent: "apparent_temperature", precip: "precipitation", precipProb: "precipitation_probability",
   wind: "wind_speed_10m", gust: "wind_gusts_10m", windDir: "wind_direction_10m", weatherCode: "weather_code",
+  sunshine: "sunshine_duration", snow: "snowfall",
 };
 const CURRENT_VARS = ["temperature_2m", "apparent_temperature", "weather_code", "precipitation", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "pressure_msl"];
 
@@ -175,6 +177,11 @@ export function normalize(raw, place, { now = new Date() } = {}) {
     // Probabilité : lignes du jour comme la pluie (« 1 h » → « 24 h »), le premier modèle qui la donne pour toutes ses heures
     // (Météo-France et JMA n'en publient pas : ECMWF ; GEM au Canada). Vérifié le 28/11/2026 : aucune heure manquante (ECMWF, GEM).
     d.precipProbMax = H("precipProb", "ends", "max");
+    // Détail d'un jour (28/11/2026) : ensoleillement (secondes, heures du jour) et neige fraîche (cm). La neige vient du modèle des mm,
+    // dont elle fait partie (comptée en eau dans la pluie) : « dont 1,4 cm de neige » ne mélange jamais deux modèles.
+    d.sunshine = H("sunshine", "ends", "sum");
+    d.snowSum = d.precipSum.model
+      ? dayFromHours(d.date, raw.hourly.time, hourlyByModel, [d.precipSum.model], "snow", "ends", "sum") : { value: null, model: null };
     d.precipClass = rainClass(d.precipSum.value);
   }
 

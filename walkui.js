@@ -1,9 +1,9 @@
 // Fenêtre « Balade dans l'heure ? » : lit la pluie, la neige et le contexte à 15 minutes à la position de l'appareil (walk.js) et affiche
 // le verdict, avec un sélecteur pour avancer le départ d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, WalkError } from "./walk.js?v=b6368bc4";
+import { fetchNextHour, walkAdvice, walkSources, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, WalkError } from "./walk.js?v=d841e16c";
 import { stormText, precipText } from "./observation.js?v=9b23b237";
-import { modelShort } from "./weather-provider.js?v=ac8a2e4d";
-import { MINI_MM_FULL, foldTip } from "./weather-render.js?v=fa141ce7";
+import { modelShort } from "./weather-provider.js?v=cbbf652c";
+import { MINI_MM_FULL, foldTip } from "./weather-render.js?v=c130c122";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).

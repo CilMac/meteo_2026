@@ -1,6 +1,6 @@
 // Rendu des sections (cahier 4 à 8, 13). Les helpers purs sont testables sous Node ; `document` n'est utilisé que dans les builders.
 import { ECCC_ATTRIBUTION, ECCC_LICENCE_URL } from "./warnings.js?v=79a17bd6";
-import { modelShort, modelLabel, next24h, firstWeek } from "./weather-provider.js?v=ac8a2e4d";
+import { modelShort, modelLabel, next24h, firstWeek } from "./weather-provider.js?v=cbbf652c";
 
 export const TABS = [
   { id: "precip", label: "Précipitations", tip: "Afficher la pluie : quantité et probabilité" },
