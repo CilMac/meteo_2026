@@ -5,7 +5,7 @@
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
 import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=c130c122";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=2af7e804";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=a84f41f2";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },

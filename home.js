@@ -407,6 +407,18 @@ export function wireHomePages(root, page, onPage) {
       if (on) { dragEnd = performance.now(); go(swipeTarget(cur, dx, w, performance.now() - t, pages)); }
     };
     b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
+    // iPhone (28/11/2026) : dans une fenêtre qui défile (détail d'un jour), Safari prenait la main dès que le doigt partait un peu
+    // en biais (défilement vertical, pointercancel) : glissement « aléatoire ». Le sens est décidé aux premiers 5 px ; plutôt
+    // horizontal, le défilement de la page est bloqué pour tout le geste ; plutôt vertical, la page défile normalement.
+    let touch = null;
+    b.addEventListener("touchstart", (e) => { const t = e.touches[0]; touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, h: null } : null; }, { passive: true });
+    b.addEventListener("touchmove", (e) => {
+      if (!touch || e.touches.length > 1) return;
+      const t = e.touches[0], dx = Math.abs(t.clientX - touch.x), dy = Math.abs(t.clientY - touch.y);
+      if (touch.h === null && Math.max(dx, dy) >= 5) touch.h = dx > dy;
+      if (touch.h && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    b.addEventListener("touchend", () => { touch = null; }); b.addEventListener("touchcancel", () => { touch = null; });
     b.addEventListener("click", (e) => { if (performance.now() - dragEnd < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // un glissement n'ouvre pas « Balade ? »
     b.addEventListener("wheel", (e) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
