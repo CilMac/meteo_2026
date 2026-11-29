@@ -246,6 +246,9 @@ h2 .h2-main { display: block; }
 
 /* en-tête de page + bouton d'information (pastille ronde lavande) */
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; } /* sous-titre retiré le 28/11/2026 */
+/* Titre « Toutes les prévisions » (29/11/2026, remplace « Météo », libellé du bouton de l'accueil qui ouvre la page) :
+   sur téléphone, deux lignes à la hauteur des boutons carrés (50 px), pour ne pas allonger le haut de la page. */
+@media (max-width: 480px) { .page-head h1 { margin: 0; font-size: 22px; line-height: 1.15; } }
 
 /* fenêtre d'information : fond crème, rayon 16 px, ombre de superposition ; titre et « Fermer » restent visibles */
 dialog.modal { width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); color: var(--ink); box-shadow: 0 16px 70px #1d302c35; overflow: hidden; }
