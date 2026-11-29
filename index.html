@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=7eda4d10">
+<link rel="stylesheet" href="styles.css?v=1600bb51">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -330,7 +330,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
         <li>Sous la liste : le jour et l'heure du lieu, la <strong>pression</strong> (baromètre) et la <strong>carte</strong> du lieu.</li>
         <li><strong>Les onglets</strong> Précipitations, Température, Vent changent ensemble les 24 heures et les 7 jours.</li>
         <li>Les 24 heures défilent de côté. Les 7 jours se lisent en deux blocs : à partir de « Dès J+4 : fiabilité en baisse. », prudence. Le petit <strong>« i »</strong> de chaque bloc explique sa lecture ; la ligne <strong>« Modèles »</strong> dessous dit d'où viennent les valeurs.</li>
-        <li><strong>Le nom d'un jour</strong>, souligné, ouvre son <strong>détail</strong> en plein écran : ciel, minimale et maximale, ressenti, lever et coucher du soleil, durée du jour (aujourd'hui et demain : « soleil 30 min / 8 h 36 », temps d'ensoleillement prévu, arrondi au quart d'heure ; valeur peu sûre, les modèles se contredisent souvent, d'où rien au-delà de demain), vent et rafales max, une phrase sur la pluie (avec « Dont 1,4 cm de neige fraîche » les jours où il en tombe : la neige est déjà comptée en eau dans les mm), la <strong>pluie heure par heure</strong> (un bâton par heure, plein à 3 mm, rouge au-delà), puis la journée en <strong>4 moments</strong> (nuit 0-6 h, matin 6-12 h, après-midi 12-18 h, soir 18-24 h) : températures, pluie en mm, probabilité la plus forte, rafales. Pour aujourd'hui, les heures et moments passés sont grisés (ce sont des prévisions, pas des mesures). ‹ et ›, en haut à gauche de ✕, passent au jour voisin ; <strong>glisser</strong> la pluie, les bâtons ou les moments vers la gauche ou la droite aussi (les trois glissent ensemble, comme les pages de 4 heures de l'écran d'accueil). Bâtons égaux qui se suivent : au-delà de demain, le modèle ECMWF ne donne la pluie que par blocs de 3 à 6 heures, répartis également sur chaque heure ; l'heure exacte de la pluie n'est alors pas connue (une note le rappelle sous les bâtons). Le bandeau du haut est bleu-gris, pour le distinguer de l'écran d'accueil (crème).</li>
+        <li><strong>Le nom d'un jour</strong>, souligné, ouvre son <strong>détail</strong> en plein écran : ciel, minimale et maximale, ressenti, lever et coucher du soleil, durée du jour (aujourd'hui et demain : « soleil 30 min / 8 h 36 », temps d'ensoleillement prévu, arrondi au quart d'heure ; valeur peu sûre, les modèles se contredisent souvent, d'où rien au-delà de demain), vent et rafales max, la pluie du jour en un titre, puis une ligne par sujet, chacune avec sa petite icône : <strong>%</strong> la probabilité la plus forte et son heure, <strong>goutte</strong> le moment où il tombe le plus (ou « 0 mm »), <strong>flocon</strong> la neige les jours où il en tombe (« Dont 1,4 cm de neige fraîche » : elle est déjà comptée en eau dans les mm), la <strong>pluie heure par heure</strong> (un bâton par heure, plein à 3 mm, rouge au-delà), puis la journée en <strong>4 moments</strong> (nuit 0-6 h, matin 6-12 h, après-midi 12-18 h, soir 18-24 h) : températures, pluie en mm, probabilité la plus forte, rafales. Pour aujourd'hui, les heures et moments passés sont grisés (ce sont des prévisions, pas des mesures). ‹ et ›, en haut à gauche de ✕, passent au jour voisin ; <strong>glisser</strong> la pluie, les bâtons ou les moments vers la gauche ou la droite aussi (les trois glissent ensemble, comme les pages de 4 heures de l'écran d'accueil). Bâtons égaux qui se suivent : au-delà de demain, le modèle ECMWF ne donne la pluie que par blocs de 3 à 6 heures, répartis également sur chaque heure ; l'heure exacte de la pluie n'est alors pas connue (une note le rappelle sous les bâtons). Le bandeau du haut est bleu-gris, pour le distinguer de l'écran d'accueil (crème).</li>
         <li><strong>Nom du jour sur fond rouge</strong> : valeur hors du commun pour le sujet de l'onglet (pluie de 50 mm ou plus, jusqu'à J+3 ; rafales de 90 km/h ou plus ; 35 °C ou plus ; −10 °C ou moins). Son détail commence par l'explication. Ce n'est pas une vigilance officielle. <strong>⚠</strong> (onglet Vent) : rafales annoncées plus faibles que le vent, un écart de la source, laissé tel quel.</li>
         <li>En revenant dans l'application après plus de 30 minutes, les prévisions se mettent à jour toutes seules.</li>
       </ul>
@@ -516,7 +516,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T13:21Z" data-v="bdeb4bf3">29 novembre 2026 à 14:21</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T13:39Z" data-v="0b25ca2b">29 novembre 2026 à 14:39</time></span></p>
   </div>
 </dialog>
 
@@ -539,6 +539,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=f8ae7e93"></script>
+<script type="module" src="app.js?v=6cf64055"></script>
 </body>
 </html>

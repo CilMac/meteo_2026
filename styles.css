@@ -813,7 +813,14 @@ html.home-boot body > main { visibility: hidden; }
 .day-chips { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .day-sun { text-align: center; } .day-sun .sun { margin: 0 4px; white-space: nowrap; }
 .day-sun small.day-sunshine { white-space: normal; } /* « soleil 30 min / 8 h 36 » : une ligne à 402 px, deux à 320 */
-.home-rain .day-snow { margin-top: 4px; }
+.home-rain .day-snow { margin-top: 2px; }
+/* Détail d'un jour : probabilité et mm sur deux lignes, petite icône en tête (29/11/2026, demandé) ; l'icône suit la taille du texte */
+.home-rain p.day-line { display: flex; align-items: flex-start; gap: 7px; }
+.home-rain p.day-line:first-of-type { margin-top: 6px; }
+.day-line-ico { flex: none; width: 1.15em; height: 1.15em; margin-top: .14em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.day-line-ico { color: var(--line-ico); } /* bleu de l'emoji 💧 des observations (29/11/2026, demandé), les trois icônes */
+:root { --line-ico: #3a93d8; }
+@media (prefers-color-scheme: dark) { :root { --line-ico: #74b6ea; } }
 .day .home-body { justify-content: flex-start; gap: 10px; padding-top: 12px; }
 /* Glissement d'un jour à l'autre (28/11/2026) : pistes de l'écran d'accueil dans chaque carte ; chaque jour garde sa hauteur,
    la carte prend celle du jour affiché (fitDay dans app.js), en douceur au calage. */

@@ -9,7 +9,7 @@ import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.j
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=c631804d";
 import { initWalk } from "./walkui.js?v=096c9e9c";
 import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=c9d2f2ef";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=585b2cc2";
+import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=a913a350";
 import { localToMs, fetchNextHour } from "./walk.js?v=d841e16c";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, storedGeoPlace, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";

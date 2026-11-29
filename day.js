@@ -101,7 +101,9 @@ export function sunshineText(seconds, dayMinutes) {
   const q = Math.min(Math.round(seconds / 900) * 15, Math.round(dayMinutes));
   return q === 0 ? `soleil < 15 min / ${len}` : `soleil ${q < 60 ? `${q} min` : hm(q)} / ${len}`;
 }
-// Phrase de pluie, plus la ligne de neige (`snow`, null s'il n'en tombe pas).
+// Phrase de pluie : titre, puis deux lignes (29/11/2026, demandé « pour plus de clarté », chacune précédée d'une icône) :
+// `prob` (probabilité, toujours) et `amount` (mm : quand il tombe le plus, ou « 0 mm » ; null si rien à dire),
+// plus la ligne de neige (`snow`, null s'il n'en tombe pas).
 export function dayRain(d, moments, hours = []) {
   const known = moments.filter((m) => isNum(m.sum)), top = known.reduce((best, m) => (m.sum > 0 && (!best || m.sum > best.sum) ? m : best), null);
   return { ...rainCore(d, moments, hours), snow: snowLine(d, moments, top && known.length > 1 ? PART[moments.indexOf(top)] : null) };
@@ -112,20 +114,20 @@ function rainCore(d, moments, hours) {
   const known = moments.filter((m) => isNum(m.sum));
   const top = known.reduce((best, m) => (m.sum > 0 && (!best || m.sum > best.sum) ? m : best), null);
   const rainWhen = top && known.length > 1 ? PART[moments.indexOf(top)] : null;
-  const when = rainWhen ? ` Surtout ${rainWhen} (${num1(top.sum)} mm).` : "";
+  const when = rainWhen ? `Surtout ${rainWhen} (${num1(top.sum)} mm).` : null;
   const risky = isNum(pct) && pct >= RISK_PCT;
-  if (!isNum(total)) return { title: "Pluie inconnue ce jour-là", detail: pctTxt, unknown: true };
+  if (!isNum(total)) return { title: "Pluie inconnue ce jour-là", prob: pctTxt, amount: null, unknown: true };
   if (total === 0 && !drizzle) {
-    return risky ? { title: `Sec, mais pluie ${probWord(pct)} (${num0(pct)} %)`, detail: `0 mm prévu sur la journée. ${pctTxt}` }
-      : { title: "Sec toute la journée", detail: `0 mm. ${pctTxt}` };
+    return risky ? { title: `Sec, mais pluie ${probWord(pct)} (${num0(pct)} %)`, prob: pctTxt, amount: "0 mm prévu sur la journée." }
+      : { title: "Sec toute la journée", prob: pctTxt, amount: "0 mm." };
   }
   const mm = `${num1(total)} mm`;
   if (total < 1) {
-    if (risky) return { title: total > 0 ? `Pluie ${probWord(pct)} : ${mm} sur la journée` : `Au plus quelques gouttes, pluie ${probWord(pct)}`, detail: `${pctTxt}${when}` };
-    return { title: total > 0 ? `Au plus quelques gouttes (${mm})` : "Au plus quelques gouttes", detail: `${pctTxt}${when}` };
+    if (risky) return { title: total > 0 ? `Pluie ${probWord(pct)} : ${mm} sur la journée` : `Au plus quelques gouttes, pluie ${probWord(pct)}`, prob: pctTxt, amount: when };
+    return { title: total > 0 ? `Au plus quelques gouttes (${mm})` : "Au plus quelques gouttes", prob: pctTxt, amount: when };
   }
   const word = !isNum(pct) ? "Pluie" : risky ? `Pluie ${probWord(pct)}` : "Pluie peu probable";
-  return { title: `${word} : ${mm} sur la journée`, detail: `${pctTxt}${when}` };
+  return { title: `${word} : ${mm} sur la journée`, prob: pctTxt, amount: when };
 }
 
 // Ligne « Modèles » : les valeurs regroupées par modèle (les moments viennent des mêmes, voir SOURCE).
@@ -238,6 +240,20 @@ function rainHours(hours, note) {
   return el("section", "home-zone day-rain-h", cap, wrap, note ? el("p", "day-block-note", note) : null);
 }
 
+// Lignes sous le titre de la pluie (29/11/2026) : petite icône en tête (%, goutte, flocon), décorative (le texte dit tout).
+const LINE_ICONS = {
+  pct: '<circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/><path d="M18 5.5L6 18.5"/>',
+  drop: '<path d="M12 3.5C8.6 8 6.5 11 6.5 14.2a5.5 5.5 0 0 0 11 0C17.5 11 15.4 8 12 3.5z"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+};
+function rainLine(kind, text, cls = "") {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", `day-line-ico is-${kind}`);
+  svg.innerHTML = LINE_ICONS[kind]; // texte fixe du code, jamais une donnée
+  return el("p", `day-line ${cls}`.trim(), svg, el("span", "", text));
+}
+
 // Corps : encadré « hors du commun » s'il y a lieu, pluie (phrase, puis bâtons heure par heure), 4 moments, fiabilité (dès J+4), modèles. `official` : lien officiel du pays.
 export function buildDayBody(data, i, { now = null, official = [] } = {}) {
   const d = data.daily[i], moments = dayMoments(data, i, now), hours = dayHours(data, i, now), rain = dayRain(d, moments, hours), x = extremeDay(d);
@@ -247,8 +263,8 @@ export function buildDayBody(data, i, { now = null, official = [] } = {}) {
     out.append(el("section", "home-zone home-alerts day-alerts", el("p", "", el("strong", "", x.title)),
       ...x.lines.map((l) => el("p", "", el("strong", "", l.value), ` ${l.rule}`)), el("p", "", x.note), links.length ? el("p", "day-links", ...links) : null));
   }
-  out.append(el("section", "home-zone home-rain", el("h2", rain.unknown ? "is-unknown" : "", rain.title), el("p", "", rain.detail),
-    rain.snow ? el("p", "day-snow", rain.snow) : null));
+  out.append(el("section", "home-zone home-rain", el("h2", rain.unknown ? "is-unknown" : "", rain.title),
+    rainLine("pct", rain.prob), rain.amount ? rainLine("drop", rain.amount) : null, rain.snow ? rainLine("snow", rain.snow, "day-snow") : null));
   out.append(rainHours(hours, blockNote(d)));
   out.append(el("section", "home-zone home-hours", el("div", "home-hgrid", ...moments.map(momentCol))));
   if (d.dayIndex >= COMPACT_BLOCKS[1][0]) out.append(el("p", "compact-sep day-sep", `${COMPACT_SEP_TEXT} Les mm sont peu fiables.`));
