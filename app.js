@@ -168,6 +168,26 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
     st.skyOn = false;
     st.map = L.map(box, { zoomControl: false, attributionControl: true, doubleClickZoom: false, minZoom: MAP_ZOOM.min, maxZoom: maxZoomFor({ topo: prefs.topo }) }).setView(here, prefs.zoomPlace);
     addDoubleTapZoom(L, st.map); // le double toucher de Leaflet ne marche pas sur iPhone (constaté le 26/11/2026)
+    // « Carte seule » (29/11/2026, demandé) : premier bouton en haut à gauche, il cache tout (titre, ✕, boutons, interrupteurs,
+    // légendes, réglettes, lignes d'état) sauf lui-même, en version « retour », et le crédit des cartes (obligatoire). Les calques
+    // allumés restent : ils font partie de la carte. Fermer la fenêtre rend tout (setBare(false) à la fermeture).
+    const bareCtl = L.control({ position: "topleft" });
+    bareCtl.onAdd = () => {
+      const bar = L.DomUtil.create("div", "leaflet-bar map-base map-bare"), b = L.DomUtil.create("a", "", bar);
+      b.href = "#"; b.setAttribute("role", "button");
+      const OUT = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', IN = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
+      st.setBare = (on) => {
+        box.closest("dialog").classList.toggle("is-bare", on);
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">${on ? IN : OUT}</svg>`;
+        const t = on ? "Revenir à la carte avec ses boutons" : "Carte seule : cacher les boutons, interrupteurs et légendes";
+        b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-pressed", String(on));
+      };
+      st.setBare(false);
+      L.DomEvent.on(b, "click", (e) => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); st.setBare(!box.closest("dialog").classList.contains("is-bare")); });
+      L.DomEvent.disableClickPropagation(bar);
+      return bar;
+    };
+    bareCtl.addTo(st.map);
     L.control.zoom({ zoomInTitle: "Zoom avant", zoomOutTitle: "Zoom arrière" }).addTo(st.map);
     // Recentrer sur la position (après un déplacement de la carte), sans changer le zoom.
     const center = L.control({ position: "topleft" });
@@ -600,7 +620,7 @@ function pageTarget() {
 $("place-map-btn").addEventListener("click", () => { const t = pageTarget(); if (t) openMap($("place-map-btn"), t, (m) => setStatus(m, "err")); });
 $("home-map-close").addEventListener("click", () => homeMapDlg.close());
 // Fermer ou Échap : la lecture des heures s'arrête et les calques s'éteignent (la carte se rouvre toujours sans nuages ni pluie).
-homeMapDlg.addEventListener("close", () => { mapState.sky?.pause(); mapState.sky?.off(); mapState.stations?.off(); });
+homeMapDlg.addEventListener("close", () => { mapState.setBare?.(false); mapState.sky?.pause(); mapState.sky?.off(); mapState.stations?.off(); });
 // Légende de l'écran d'accueil : onglet « Accueil » de l'aide (27/11/2026), rempli chaque fois qu'il est montré, avec les modèles du moment.
 function fillHomeLegend() {
   const { data } = geo;

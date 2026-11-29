@@ -632,6 +632,12 @@ dialog.home { --side: max(16px, calc((100% - 480px) / 2)); } /* marge : 16 px, o
 /* Carte plein écran (écran d'accueil) */
 dialog.map-dlg { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom); border: 0; background: var(--paper); color: var(--ink); }
 dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::backdrop { background: var(--paper); }
+/* Carte seule (29/11/2026) : tout est caché sauf la carte, le bouton de retour et le crédit ; la carte prend toute la hauteur
+   (ResizeObserver → invalidateSize) ; les boutons du haut passent sous la zone réservée de l'iPhone (îlot, heure). */
+.map-dlg.is-bare > :not(.map-full) { display: none !important; }
+.map-dlg.is-bare .leaflet-control:not(.leaflet-control-attribution):not(.map-bare) { display: none !important; }
+.map-dlg.is-bare .leaflet-top { top: env(safe-area-inset-top); }
+.map-bare.is-on a, .map-dlg.is-bare .map-bare a { background: var(--precip-sel) !important; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left)); background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
 .map-head h2 { margin: 0; font: 400 24px/1.2 var(--font-title); } .map-head h2 span { color: var(--muted); font: 15px var(--font-body); }
 #home-map-close { width: 50px; min-height: 50px; padding: 0; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); font-size: 20px; }
