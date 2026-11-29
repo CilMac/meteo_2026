@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=0c8f779d">
+<link rel="stylesheet" href="styles.css?v=b0e4b953">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -316,7 +316,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <ul>
         <li>Il s'ouvre au lancement, à votre <strong>position réelle</strong>. La première fois, il demande la permission ; refusée, il ne s'ouvre plus tout seul (la maison le rouvre).</li>
         <li>En haut, le temps du moment. Toucher la <strong>pression</strong> ouvre le baromètre ; toucher le <strong>vent</strong> ouvre la carte des vents. La girouette pointe vers où va le vent.</li>
-        <li>S'il y en a, un <strong>encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) vient juste sous le temps du moment. Sur téléphone, il tient sur une ligne : la <strong>flèche</strong> à sa droite le déplie, puis le replie.</li>
+        <li>S'il y en a, un <strong>encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) vient juste sous le temps du moment. Sur téléphone, iPhone et iPad, il tient sur une ligne : la <strong>flèche</strong> à sa droite le déplie, puis le replie.</li>
         <li>Dessous, la pluie par quart d'heure puis les heures. <strong>Glisser</strong> vers la gauche, ou toucher ‹ › dans la petite capsule en haut à droite de la pluie, montre la suite : 12 heures en 3 pages, le numéro de la page affichée à droite des flèches.</li>
         <li>Toucher une <strong>heure</strong> (soulignée) ouvre « Balade ? » pour partir à cette heure-là.</li>
         <li>En bas : « Toutes les prévisions » (la page), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> (les 12 prochaines heures), la carte.</li>
@@ -354,7 +354,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
 
       <h3>La carte</h3>
       <ul>
-        <li>Le premier bouton en haut à gauche (quatre coins) affiche la <strong>carte seule</strong> : tout disparaît sauf la carte, ses calques allumés et le crédit ; le même bouton, coins rentrés, ramène les boutons (fermer la carte aussi).</li>
+        <li>Le premier bouton en haut à gauche (quatre coins) affiche la <strong>carte seule</strong> : tout disparaît sauf la carte, ses calques allumés, l'échelle des distances et le crédit ; le même bouton, coins rentrés, ramène les boutons (fermer la carte aussi).</li>
         <li>Point bleu : votre position (le disque donne la précision). Anneau : le lieu de la page. La cible recentre ; la montagne passe au <strong>fond relief</strong>, le globe au <strong>fond satellite</strong> (photos aériennes ; retoucher le bouton allumé ramène au plan). Ces photos sont prises par beau temps, parfois il y a plusieurs années : <strong>ce ne sont pas les nuages d'aujourd'hui</strong> (pour eux, l'interrupteur « Nuages ») ; la manche à air montre les <strong>stations d'aéroport</strong> (toucher une station : son dernier relevé).</li>
         <li><strong>Nuages</strong>, <strong>Pluie</strong>, <strong>Vent</strong> : la prévision, avec une réglette pour les 12 prochaines heures (▶ les fait défiler). Le vent en barbules, en km/h : demi-trait 5, trait 10, triangle 50.</li>
         <li><strong>Radar</strong> : la pluie et la neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures. Il s'affiche seul. Zones grisées : hors de portée des radars.</li>
@@ -518,7 +518,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T14:38Z" data-v="b7800e82">29 novembre 2026 à 15:38</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T15:16Z" data-v="e143c27f">29 novembre 2026 à 16:16</time></span></p>
   </div>
 </dialog>
 
@@ -541,6 +541,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=efdd5969"></script>
+<script type="module" src="app.js?v=3409c522"></script>
 </body>
 </html>

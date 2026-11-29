@@ -8,8 +8,8 @@ import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=096c9e9c";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=6b7d84fa";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=5f53f044";
+import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=65184d59";
+import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=713aee58";
 import { localToMs, fetchNextHour } from "./walk.js?v=d841e16c";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, storedGeoPlace, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
@@ -17,6 +17,7 @@ import { shouldRefresh, STALE_MS, TRY_GAP_MS, RETRY_MS, QUIET_WAIT_MS } from "./
 import { createLoader } from "./loading.js?v=72442cde";
 import { makeRecord, saveRecord, loadJournal, exportText, exportName } from "./journal.js?v=16bbc0ec";
 import { isIOS } from "./device.js?v=7c9d7ae7";
+if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { TABS, foldTip, buildPin, buildTopPlace, buildTopNow, buildCurrent, buildHourly, hourHelpItems, buildCompact, buildMini, COMPACT_HELP_ITEMS, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal, whereText, countryName } from "./weather-render.js?v=c98c301e";
 
 const $ = (id) => {

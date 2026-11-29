@@ -635,7 +635,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 /* Carte seule (29/11/2026) : tout est caché sauf la carte, le bouton de retour et le crédit ; la carte prend toute la hauteur
    (ResizeObserver → invalidateSize) ; les boutons du haut passent sous la zone réservée de l'iPhone (îlot, heure). */
 .map-dlg.is-bare > :not(.map-full) { display: none !important; }
-.map-dlg.is-bare .leaflet-control:not(.leaflet-control-attribution):not(.map-bare) { display: none !important; }
+.map-dlg.is-bare .leaflet-control:not(.leaflet-control-attribution):not(.leaflet-control-scale):not(.map-bare) { display: none !important; } /* l'échelle reste (29/11/2026, demandé) */
 .map-dlg.is-bare .leaflet-top { top: env(safe-area-inset-top); }
 .map-bare.is-on a, .map-dlg.is-bare .map-bare a { background: var(--precip-sel) !important; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left)); background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
@@ -672,17 +672,29 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; padding: 8px var(--side) 8px; } /* espaces resserrés le 26/11/2026 : tout tient sur iPhone (402 × 874, zones réservées comprises) */
 .home-zone { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: 0 2px 8px #39433112; }
 .home-alerts { border-color: var(--attention-border); background: var(--attention); color: var(--attention-ink); font-size: 14.5px; line-height: 1.4; } .home-alerts p { margin: 0; } .home-alerts p + p { margin-top: 4px; }
-/* Avertissements sur téléphone (29/11/2026) : une ligne, flèche à droite pour déplier (mesurée : seulement si le texte dépasse) */
-.home-alerts { position: relative; }
+/* Avertissements sur téléphone et sur iOS, iPad compris (29/11/2026) : une ligne, flèche à droite pour déplier (mesurée : seulement si le texte dépasse) */
 .home-alerts-more { display: none; }
+/* La flèche est dans la ligne de texte (flex) : alignée sur la première ligne, quelle que soit la marge de l'encadré (iPad : 28 px). */
 @media (max-width: 699px) {
+  .home-alerts.is-long { display: flex; align-items: flex-start; gap: 10px; }
+  .home-alerts.is-long .home-alerts-text { flex: 1; min-width: 0; }
   .home-alerts:not(.is-open) .home-alerts-text { max-height: 1.4em; overflow: hidden; }
   .home-alerts:not(.is-open) .home-alerts-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .home-alerts.is-long { padding-right: 46px; }
-  .home-alerts-more:not([hidden]) { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 46px; height: 100%; max-height: 56px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .home-alerts-more:not([hidden]) { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 1.4em; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .home-alerts-more::after { content: ""; position: absolute; inset: -14px -12px; } /* zone de toucher : 48 × 50 px environ */
   .home-alerts-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
   .home-alerts.is-open .home-alerts-more svg { transform: rotate(180deg); }
 }
+/* iOS, iPad compris (29/11/2026, demandé) : mêmes règles quelle que soit la largeur (classe is-ios posée par app.js) */
+  html.is-ios .home-alerts.is-long { display: flex; align-items: flex-start; gap: 10px; }
+  html.is-ios .home-alerts.is-long .home-alerts-text { flex: 1; min-width: 0; }
+  html.is-ios .home-alerts:not(.is-open) .home-alerts-text { max-height: 1.4em; overflow: hidden; }
+  html.is-ios .home-alerts:not(.is-open) .home-alerts-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.is-ios .home-alerts-more:not([hidden]) { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 1.4em; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  html.is-ios .home-alerts-more::after { content: ""; position: absolute; inset: -14px -12px; } /* zone de toucher : 48 × 50 px environ */
+  html.is-ios .home-alerts-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  html.is-ios .home-alerts.is-open .home-alerts-more svg { transform: rotate(180deg); }
+
 .home-rain h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; } .home-rain h2.is-unknown { color: var(--muted); } .home-rain p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.4; }
 .home-cap { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--muted); font-size: 12.5px; line-height: 17px; white-space: nowrap; }
 .home-cap i { display: inline-block; width: 7px; height: 13px; margin-right: 5px; border-radius: 2px; background: var(--rain); vertical-align: -2px; } .home-cap i.is-over, .home-bar.is-over { background: var(--alert-red); }

@@ -342,7 +342,7 @@ export function pager(pages, page) {
   return el("div", "home-pager", slide);
 }
 
-// Avertissements (29/11/2026, demandé) : sur téléphone (styles.css, moins de 700 px), une seule ligne ; s'ils en prennent
+// Avertissements (29/11/2026, demandé) : sur téléphone (moins de 700 px) et sur tout appareil iOS, iPad compris (classe is-ios, styles.css), une seule ligne ; s'ils en prennent
 // davantage, une flèche à droite déplie le reste et le replie. La flèche n'apparaît que si le texte dépasse (mesuré à chaque
 // changement de taille). Dépliés une fois, ils le restent jusqu'au prochain lancement (`alertsOpen`), même si l'écran est redessiné.
 let alertsOpen = false;
