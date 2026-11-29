@@ -91,6 +91,11 @@ a { color: var(--link); text-underline-offset: 4px; }
 .card > :last-child { margin-bottom: 0; }
 
 :where(button, a, input, select, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* Écran tactile (29/11/2026, iPhone : la maison de la vue 12 h prenait un gros contour) : un toucher ne donne pas le focus,
+   et quand le code le place (ouverture d'une vue, retour au bouton qui a ouvert une fenêtre), Safari dessine ce contour.
+   Aucun contour de focus au toucher, partout : les boutons gardent leur seul encadrement. Le clavier (Mac, iPad avec
+   trackpad) les garde ; VoiceOver a son propre cadre. Le champ de recherche garde le sien (on y tape). */
+@media (hover: none) { :is(button, a, select, summary):focus-visible { outline: none !important; } }
 button, a, input, select { touch-action: manipulation; }
 
 /* boutons : action ordinaire sauge ; action dominante bleu foncé (rare) ; navigation bleu doux */
@@ -758,7 +763,7 @@ html.home-boot body > main { visibility: hidden; }
 
 /* Téléphone : ni contour de focus (Safari en mettait un énorme à l'ouverture), ni survol qui reste collé après un toucher */
 .home-in:focus { outline: none; }
-@media (hover: none) { .home :is(button, a):focus-visible { outline: none; } .home .btn:hover:not(:disabled) { filter: none; } .home .btn:active { filter: brightness(.94); } }
+@media (hover: none) { .home .btn:hover:not(:disabled) { filter: none; } .home .btn:active { filter: brightness(.94); } }
 
 /* iPad : colonne plus large et tout un peu plus grand */
 @media (min-width: 700px) and (min-height: 700px) {
