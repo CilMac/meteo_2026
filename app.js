@@ -5,8 +5,8 @@ import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=c9370b62";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=8cd1dc38";
-import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=c631804d";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
+import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=096c9e9c";
 import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=c9d2f2ef";
 import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=a913a350";
@@ -188,30 +188,53 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
     // (OpenTopoMap « devrait » afficher sa formule, pas « doit » ; OpenStreetMap exige son nom et le lien vers /copyright).
     const relief = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: MAP_ZOOM.topoMax,
       attribution: "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>, SRTM · © <a href=\"https://opentopomap.org/\">OpenTopoMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/3.0/\">CC-BY-SA</a>)" });
-    let topo = prefs.topo;
+    // « Satellite » (29/11/2026, maquette maquettes/carte-satellite.html, bouton globe choisi) : deux sources superposées, une seule
+    // règle partout. Dessous, EOxCloudless 2025 (Sentinel-2, monde entier, pixels de 10 m : tuiles jusqu'au zoom 17, agrandies au-delà ;
+    // usage personnel non commercial permis, CC BY-NC-SA 4.0, crédit imposé et visible, lu le 29/11/2026 sur cloudless.eox.at).
+    // Dessus, photographies aériennes de l'IGN (Géoplateforme, ORTHOIMAGERY.ORTHOPHOTOS, Licence Ouverte, sans clé, tuiles « non
+    // soumises à limite d'usage » d'après les CGU de cartes.gouv.fr) : France jusqu'au zoom 19, monde entier jusqu'au zoom 12 seulement
+    // (vérifié : Kyoto, Montréal) ; là où l'IGN n'a pas de tuile, elle reste transparente et EOX se voit dessous.
+    // Ce sont des photos prises par beau temps, pas le ciel du jour (dit dans l'aide).
+    const NO_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    const sat = L.layerGroup([
+      L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg", { maxNativeZoom: 17, maxZoom: MAP_ZOOM.max,
+        attribution: "Photos : © <a href=\"https://cartes.gouv.fr/\">IGN</a> (Licence Ouverte) · <a href=\"https://cloudless.eox.at\">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025, <a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">CC BY-NC-SA</a>)" }),
+      L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+        { maxZoom: MAP_ZOOM.max, errorTileUrl: NO_TILE }),
+    ]);
+    // Un seul fond à la fois : plan (par défaut), relief ou satellite ; chaque bouton allume le sien ou revient au plan.
+    const layers = { plan, topo: relief, sat };
+    let fond = prefs.topo ? "topo" : prefs.sat ? "sat" : "plan";
+    const isTopo = () => fond === "topo";
     // Zoom maximal selon le mode : 10 avec Nuages ou Pluie, 17 avec le relief (le « + » se grise de lui-même).
-    const applyMax = () => st.map.setMaxZoom(maxZoomFor({ sky: st.skyOn, topo }));
-    (topo ? relief : plan).addTo(st.map);
-    const base = L.control({ position: "topleft" });
-    base.onAdd = () => {
-      const bar = L.DomUtil.create("div", "leaflet-bar map-base"), b = L.DomUtil.create("a", "", bar);
-      b.href = "#"; b.setAttribute("role", "button");
-      const show = () => {
-        const t = topo ? "Fond relief affiché (OpenTopoMap) : toucher pour revenir au plan" : "Afficher le fond relief (courbes de niveau, sentiers ; OpenTopoMap)";
-        b.title = t; b.setAttribute("aria-label", "Fond relief"); b.setAttribute("aria-pressed", String(topo)); bar.classList.toggle("is-on", topo);
-      };
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 19.5 9 8.5l3.6 6 2.4-3.5 6.5 8.5z"/><path d="m7.2 11.6 1.8 1.4 1.6-1.6"/></svg>';
-      show();
-      L.DomEvent.on(b, "click", (e) => {
-        L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e);
-        topo = !topo;
-        (topo ? relief : plan).addTo(st.map); (topo ? plan : relief).remove();
-        applyMax(); // relief au zoom 18 ou 19 : la carte recule à 17 (le zoom retenu suit)
-        show(); prefs.topo = topo; onSave?.(prefs);
-      });
-      return bar;
+    const applyMax = () => st.map.setMaxZoom(maxZoomFor({ sky: st.skyOn, topo: isTopo() }));
+    layers[fond].addTo(st.map);
+    const BASES = {
+      topo: { cls: "map-base", label: "Fond relief", on: "Fond relief affiché (OpenTopoMap) : toucher pour revenir au plan", off: "Afficher le fond relief (courbes de niveau, sentiers ; OpenTopoMap)",
+        icon: '<path d="M2.5 19.5 9 8.5l3.6 6 2.4-3.5 6.5 8.5z"/><path d="m7.2 11.6 1.8 1.4 1.6-1.6"/>' },
+      sat: { cls: "map-base map-sat", label: "Fond satellite", on: "Fond satellite affiché (photos IGN et EOX) : toucher pour revenir au plan", off: "Afficher le fond satellite (photos aériennes, prises par beau temps : pas le ciel du jour)",
+        icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17 M12 3.5c-2.8 2.6-4 5.5-4 8.5s1.2 5.9 4 8.5 M12 3.5c2.8 2.6 4 5.5 4 8.5s-1.2 5.9-4 8.5"/>' },
     };
-    base.addTo(st.map);
+    const shows = [];
+    for (const [kind, d] of Object.entries(BASES)) {
+      const ctl = L.control({ position: "topleft" });
+      ctl.onAdd = () => {
+        const bar = L.DomUtil.create("div", `leaflet-bar ${d.cls}`), b = L.DomUtil.create("a", "", bar);
+        b.href = "#"; b.setAttribute("role", "button"); b.setAttribute("aria-label", d.label);
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">${d.icon}</svg>`;
+        const show = () => { const on = fond === kind; b.title = on ? d.on : d.off; b.setAttribute("aria-pressed", String(on)); bar.classList.toggle("is-on", on); };
+        shows.push(show); show();
+        L.DomEvent.on(b, "click", (e) => {
+          L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e);
+          const next = fond === kind ? "plan" : kind;
+          layers[next].addTo(st.map); layers[fond].remove(); fond = next;
+          applyMax(); // relief au zoom 18 ou 19 : la carte recule à 17 (le zoom retenu suit)
+          shows.forEach((f) => f()); prefs.topo = fond === "topo"; prefs.sat = fond === "sat"; onSave?.(prefs);
+        });
+        return bar;
+      };
+      ctl.addTo(st.map);
+    }
     st.stations = createStationLayer(L, st.map, {
       getTarget: () => st.target, load: (cc) => fetchStationsForMap(cc), distanceKm, stormWords: STORM_WORDS, metarLines,
       fmtTime: (ms) => formatLocal(new Date(ms), st.target.tz, { hour: "2-digit", minute: "2-digit" }),
@@ -231,7 +254,7 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
     const setZoomQuiet = (z) => { switching = true; st.map.setZoom(z, { animate: false }); switching = false; };
     const toScale = (sky) => {
       st.skyOn = sky;
-      const z = sky ? Math.min(prefs.zoomSky, maxZoomFor({ sky: true, topo })) : Math.min(prefs.zoomPlace, maxZoomFor({ topo }));
+      const z = sky ? Math.min(prefs.zoomSky, maxZoomFor({ sky: true, topo: isTopo() })) : Math.min(prefs.zoomPlace, maxZoomFor({ topo: isTopo() }));
       if (sky) { setZoomQuiet(z); switching = true; applyMax(); switching = false; } else { switching = true; applyMax(); switching = false; setZoomQuiet(z); }
       const l = lock = { zoom: z, until: Date.now() + LOCK_MS, frames: 0 };
       const tick = () => { if (lock === l && ++l.frames < LOCK_FRAMES) requestAnimationFrame(tick); };
@@ -541,7 +564,7 @@ $("home-refresh").addEventListener("click", () => fillHome());
 // Nuages et pluie éteints à chaque ouverture (demandé le 26/11/2026).
 const MAP_KEY = "meteo.map";
 function readMapPrefs() { try { return parseMapPrefs(localStorage.getItem(MAP_KEY)); } catch { return parseMapPrefs(null); } }
-const saveMapPrefs = (p) => { try { localStorage.setItem(MAP_KEY, JSON.stringify({ zoomPlace: p.zoomPlace, zoomSky: p.zoomSky, topo: p.topo === true })); } catch { /* ignoré */ } };
+const saveMapPrefs = (p) => { try { localStorage.setItem(MAP_KEY, JSON.stringify({ zoomPlace: p.zoomPlace, zoomSky: p.zoomSky, topo: p.topo === true, sat: p.sat === true })); } catch { /* ignoré */ } };
 const homeMapDlg = $("home-map-dlg");
 // btn : bouton qui ouvre la carte (désactivé pendant le chargement, puis rendu tel qu'il était) ; target : lieu montré (voir drawMap) ;
 // fail(texte) : où dire que la carte est indisponible. Titre : « à votre position » seulement pour la position actuelle, sinon le nom du lieu.
