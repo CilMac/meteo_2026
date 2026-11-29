@@ -818,7 +818,7 @@ html.home-boot body > main { visibility: hidden; }
 .home-rain p.day-line { display: flex; align-items: flex-start; gap: 7px; }
 .home-rain p.day-line:first-of-type { margin-top: 6px; }
 .day-line-ico { flex: none; width: 1.15em; height: 1.15em; margin-top: .14em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.day-line-ico { color: var(--line-ico); } /* bleu de l'emoji 💧 des observations (29/11/2026, demandé), les trois icônes */
+.day-line-ico { color: var(--line-ico); } .day-line-ico.is-drop { fill: currentColor; } /* goutte pleine, comme l'emoji (29/11/2026, demandé) */ /* bleu de l'emoji 💧 des observations (29/11/2026, demandé), les trois icônes */
 :root { --line-ico: #3a93d8; }
 @media (prefers-color-scheme: dark) { :root { --line-ico: #74b6ea; } }
 .day .home-body { justify-content: flex-start; gap: 10px; padding-top: 12px; }
