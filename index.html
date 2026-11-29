@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=8b45838c">
+<link rel="stylesheet" href="styles.css?v=0c8f779d">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -316,6 +316,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <ul>
         <li>Il s'ouvre au lancement, à votre <strong>position réelle</strong>. La première fois, il demande la permission ; refusée, il ne s'ouvre plus tout seul (la maison le rouvre).</li>
         <li>En haut, le temps du moment. Toucher la <strong>pression</strong> ouvre le baromètre ; toucher le <strong>vent</strong> ouvre la carte des vents. La girouette pointe vers où va le vent.</li>
+        <li>S'il y en a, un <strong>encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) vient juste sous le temps du moment. Sur téléphone, il tient sur une ligne : la <strong>flèche</strong> à sa droite le déplie, puis le replie.</li>
         <li>Dessous, la pluie par quart d'heure puis les heures. <strong>Glisser</strong> vers la gauche, ou toucher ‹ › dans la petite capsule en haut à droite de la pluie, montre la suite : 12 heures en 3 pages, le numéro de la page affichée à droite des flèches.</li>
         <li>Toucher une <strong>heure</strong> (soulignée) ouvre « Balade ? » pour partir à cette heure-là.</li>
         <li>En bas : « Toutes les prévisions » (la page), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> (les 12 prochaines heures), la carte.</li>
@@ -517,7 +518,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T14:25Z" data-v="a4cf6a7a">29 novembre 2026 à 15:25</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T14:38Z" data-v="b7800e82">29 novembre 2026 à 15:38</time></span></p>
   </div>
 </dialog>
 
@@ -540,6 +541,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=e9e01b6e"></script>
+<script type="module" src="app.js?v=efdd5969"></script>
 </body>
 </html>

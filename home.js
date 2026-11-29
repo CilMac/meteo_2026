@@ -342,13 +342,44 @@ export function pager(pages, page) {
   return el("div", "home-pager", slide);
 }
 
+// Avertissements (29/11/2026, demandé) : sur téléphone (styles.css, moins de 700 px), une seule ligne ; s'ils en prennent
+// davantage, une flèche à droite déplie le reste et le replie. La flèche n'apparaît que si le texte dépasse (mesuré à chaque
+// changement de taille). Dépliés une fois, ils le restent jusqu'au prochain lancement (`alertsOpen`), même si l'écran est redessiné.
+let alertsOpen = false;
+export function alertsZone(alerts) {
+  const text = el("div", "home-alerts-text", ...alerts.map((t) => el("p", "", t)));
+  const btn = el("button", "home-alerts-more");
+  btn.type = "button"; btn.hidden = true;
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  path.setAttribute("d", "M5 8.5l7 7 7-7"); svg.append(path); btn.append(svg);
+  const zone = el("section", "home-zone home-alerts", text, btn);
+  const show = () => {
+    zone.classList.toggle("is-open", alertsOpen);
+    const t = alertsOpen ? "Replier" : "Lire la suite";
+    btn.title = t; btn.setAttribute("aria-label", t); btn.setAttribute("aria-expanded", String(alertsOpen));
+  };
+  // Dépasse-t-il une ligne ? Mesuré replié (la classe est retirée le temps de la mesure, sans dessin intermédiaire).
+  const measure = () => {
+    const open = zone.classList.contains("is-open");
+    zone.classList.remove("is-open");
+    const over = text.scrollHeight > text.clientHeight + 1 || [...text.children].some((p) => p.scrollWidth > p.clientWidth + 1); // ligne coupée (…) ou ligne suivante cachée
+    zone.classList.toggle("is-open", open);
+    btn.hidden = !over; zone.classList.toggle("is-long", over);
+  };
+  btn.addEventListener("click", () => { alertsOpen = !alertsOpen; show(); });
+  show();
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(measure).observe(zone);
+  return zone;
+}
+
 // Zones : avertissements s'il y en a, pluie, heures (3 pages de 4 heures qui glissent ensemble), soleil du jour.
 // steps : undefined = en cours de lecture, null = illisibles. page : page affichée (0 à 2).
 export function buildHome({ data, steps, alerts, fmtTime, page = 0, now = Date.now() }) {
   const hours = homeHours(data, HOME_HOURS * HOME_PAGES), out = document.createDocumentFragment();
   const pages = Math.max(1, Math.min(HOME_PAGES, Math.ceil(hours.length / HOME_HOURS)));
   page = Math.max(0, Math.min(pages - 1, page));
-  if (alerts.length) out.append(el("section", "home-zone home-alerts", ...alerts.map((t) => el("p", "", t))));
+  if (alerts.length) out.append(alertsZone(alerts));
   const rainPage = (n) => {
     const st = steps ? steps.slice(n * HOME_STEPS, (n + 1) * HOME_STEPS) : steps;
     const phrase = st ? rainPhrase(st, fmtTime, n === 0 ? data.current.weatherCode : null, homeRisk(data, n)) : { tone: "unknown", title: st === undefined ? "Lecture de la pluie…" : "Pluie par quart d'heure indisponible", detail: st === undefined ? "Par quart d'heure, sur 4 heures." : "Les heures ci-dessous restent valables." };

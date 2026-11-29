@@ -672,6 +672,17 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; padding: 8px var(--side) 8px; } /* espaces resserrés le 26/11/2026 : tout tient sur iPhone (402 × 874, zones réservées comprises) */
 .home-zone { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: 0 2px 8px #39433112; }
 .home-alerts { border-color: var(--attention-border); background: var(--attention); color: var(--attention-ink); font-size: 14.5px; line-height: 1.4; } .home-alerts p { margin: 0; } .home-alerts p + p { margin-top: 4px; }
+/* Avertissements sur téléphone (29/11/2026) : une ligne, flèche à droite pour déplier (mesurée : seulement si le texte dépasse) */
+.home-alerts { position: relative; }
+.home-alerts-more { display: none; }
+@media (max-width: 699px) {
+  .home-alerts:not(.is-open) .home-alerts-text { max-height: 1.4em; overflow: hidden; }
+  .home-alerts:not(.is-open) .home-alerts-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-alerts.is-long { padding-right: 46px; }
+  .home-alerts-more:not([hidden]) { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 46px; height: 100%; max-height: 56px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .home-alerts-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  .home-alerts.is-open .home-alerts-more svg { transform: rotate(180deg); }
+}
 .home-rain h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; } .home-rain h2.is-unknown { color: var(--muted); } .home-rain p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.4; }
 .home-cap { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--muted); font-size: 12.5px; line-height: 17px; white-space: nowrap; }
 .home-cap i { display: inline-block; width: 7px; height: 13px; margin-right: 5px; border-radius: 2px; background: var(--rain); vertical-align: -2px; } .home-cap i.is-over, .home-bar.is-over { background: var(--alert-red); }
