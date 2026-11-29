@@ -29,7 +29,7 @@
   --wind-bg: #f0f4ec; --wind-sel: #e2ebdc; --wind-border: #708868;
 
   /* données météo : teintes douces, petites surfaces uniquement */
-  --rain: #5b8fb0; --wind: #4a9387; --wind-2: #b3d8d1; --alert-yellow: #d9a400; --alert-orange: #d9822b; --alert-red: #c0392b; --extreme: #b5352a; --extreme-text: #b5352a;
+  --rain: #5b8fb0; --wind: #4a9387; --wind-2: #b3d8d1; --alert-yellow: #d9a400; --alert-orange: #d9822b; --alert-red: #c0392b; --extreme: #b5352a; --extreme-text: #b5352a; --fav-fill: #e8b923; --fav-edge: #a07a10; /* étoile des favoris */
   --trend-up: #2f7d4f; --trend-down: #a8412c; --trend-steady: #6f7d73; /* tendance de la pression ; rouge brique, pas celui des alertes */
 
   --fold-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23343c38' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5l7 7 7-7'/%3E%3C/svg%3E");
@@ -65,7 +65,7 @@
     --precip-bg: #27313a; --precip-sel: #33485a; --precip-border: #86a9c0;
     --temp-bg: #342e22; --temp-sel: #4a3f28; --temp-border: #cdab6e;
     --wind-bg: #2a322b; --wind-sel: #3a4b36; --wind-border: #93b08b;
-    --rain: #7fb3d6; --wind: #52c0b0; --wind-2: #2c6a62; --alert-yellow: #e6b800; --alert-orange: #e8923a; --alert-red: #e05a4b; --extreme-text: #f58d80; /* texte rouge lisible sur fond sombre */
+    --rain: #7fb3d6; --wind: #52c0b0; --wind-2: #2c6a62; --alert-yellow: #e6b800; --alert-orange: #e8923a; --alert-red: #e05a4b; --extreme-text: #f58d80; /* texte rouge lisible sur fond sombre */ --fav-fill: #e8b923; --fav-edge: #f3d36b;
     --trend-up: #7cc79a; --trend-down: #f0957b; --trend-steady: #8e9a90;
   }
 }
@@ -105,11 +105,12 @@ button, select, input { font: inherit; color: inherit; }
 .btn.nav { background: var(--navigation); border-color: var(--navigation-border); }
 
 /* A. lieu */
-.place-form { display: grid; grid-template: "lieu lieu search" auto "info baro map" auto / minmax(0, 1fr) auto auto; gap: 12px 10px; align-items: center; } /* 28/11/2026 : mot « Lieu » masqué (lecteur d'écran seulement), loupe à droite de la liste */
+.place-form { display: grid; grid-template: "lieu lieu fav search" auto "info baro baro map" auto / minmax(0, 1fr) auto auto auto; gap: 12px 10px; align-items: center; } /* 28/11/2026 : mot « Lieu » masqué (lecteur d'écran seulement), loupe à droite de la liste */
 .place-form label { font-weight: 600; }
 select, .search-form input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
 select { flex: 1 1 180px; min-width: 0; }
 .place-form .place-search { grid-area: search; }
+.place-form .only-fav { grid-area: fav; }
 .btn.nav-sq.place-search[aria-expanded="true"] { background: var(--help-active); border-color: var(--help-active-border); }
 #place { grid-area: lieu; min-height: 50px; } /* même hauteur que la loupe */
 .place-baro { grid-area: baro; justify-content: center; align-self: start; min-width: 142px; } /* « ≈ 1024 hPa » et « 1024 hPa » avec sa flèche tiennent */
@@ -117,7 +118,7 @@ select { flex: 1 1 180px; min-width: 0; }
 #where { grid-area: info; margin: 0; font-size: 14px; align-self: start; }
 @media (max-width: 450px) { /* téléphone : Lieu + liste, puis pression et carte côte à côte, puis le texte */
   .place-form { display: flex; flex-wrap: wrap; gap: 10px; }
-  #place { flex-basis: calc(100% - 60px); }
+  #place { flex-basis: calc(100% - 120px); } /* liste, « seuls » et loupe sur la première ligne (2 × 50 px + 2 × 10) */
   .place-baro { flex: 1 1 0; min-width: auto; align-self: stretch; padding-inline: 6px; white-space: nowrap; }
   .place-form .place-map { margin-left: auto; } /* reste à droite tant que la pression n'est pas arrivée */
   #where { flex-basis: 100%; }
@@ -232,11 +233,12 @@ h2 .h2-main { display: block; }
 .top-place { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .top-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 25px/1.3 var(--font-title); text-decoration: underline; text-decoration-color: var(--primary); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .pin { font-size: 20px; line-height: 1; flex: none; }
+.top-country { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 15px; } /* pays hors de France (29/11/2026) */
 .top-now { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; }
 .top-now strong { font-size: 18px; }
 .top-icon { font-size: 22px; line-height: 1; }
 .top-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 14px; }
-@media (max-width: 480px) { .top-name { font-size: 16.5px; text-decoration-thickness: 2px; text-underline-offset: 5px; } .pin { font-size: 12px; } .top-place { gap: 4px; } .top-row { gap: 6px; padding: 0; } }
+@media (max-width: 480px) { .top-name { font-size: 16.5px; text-decoration-thickness: 2px; text-underline-offset: 5px; } .pin { font-size: 12px; } .top-place { gap: 4px; } .top-country { font-size: 13px; } .top-row { gap: 6px; padding: 0; } }
 
 /* « Autre lieu » : même langage que replier/déplier (pastille lavande + flèche), avec un libellé qui dit quoi faire */
 .other { border-top: 0; padding-top: 0; margin-top: 14px; }
@@ -824,3 +826,25 @@ html.home-boot body > main { visibility: hidden; }
 .day-cols .home-track:nth-child(6n):not(:last-child) { margin-right: 3px; } /* petit écart entre les moments */
 .day-cols .home-track.is-past { opacity: .4; }
 .day-block-note { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+
+/* Favoris (29/11/2026) : étoile ☆/★ (barre du lieu, résultats, « Gérer mes lieux ») ; filtre « seuls » à côté de la loupe. */
+.fav-star { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fav-star svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.fav-star[aria-pressed="true"] svg, .only-fav svg { fill: var(--fav-fill); stroke: var(--fav-edge); }
+.fav-star:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.top-star { width: 36px; height: 36px; margin: -6px 0; } .top-star svg { width: 21px; height: 21px; }
+.btn.nav-sq.only-fav { flex-direction: column; gap: 0; line-height: 1.05; color: var(--ink); font-size: 11.5px; }
+.only-fav svg { width: 20px; height: 20px; stroke-width: 1.6; stroke-linejoin: round; }
+.btn.nav-sq.only-fav[aria-pressed="true"] { background: var(--precip-sel); border: 1.5px solid var(--precip-border); }
+.btn.nav-sq.only-fav:disabled svg { fill: none; stroke: currentColor; }
+.results li { display: flex; align-items: center; gap: 4px; }
+.results li > button:first-child { flex: 1; min-width: 0; }
+.results li > .res-star { width: 44px; min-height: 44px; }
+.places-row { margin: 10px 0 0; }
+.pl-list, .modal-body .pl-list { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.pl-list li, .modal-body .pl-list li { margin: 0; display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); padding: 2px 0; }
+.pl-name { flex: 1; min-width: 0; padding-left: 4px; } .pl-name small { display: block; color: var(--muted); font-size: 13px; }
+.pl-btn { width: 40px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+.pl-btn:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; }
+.pl-btn.pl-rm { color: var(--extreme-text); }
+.places-modal { width: min(520px, calc(100vw - 24px)); }

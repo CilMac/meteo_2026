@@ -253,6 +253,12 @@ export function whereText(instant, tz, deviceTz, name) {
   const other = tz !== deviceTz;
   return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${time}${other ? `, heure ${name ? `de ${name}` : "du lieu"}` : ""}`;
 }
+// Nom du pays en français d'après son code (pour la barre du lieu) (« JP » → « Japon ») ; null pour la France. Sans code : le nom fourni, s'il y en a un.
+export function countryName(cc, fallback = "") {
+  if (cc === "FR" || (!cc && fallback === "France")) return null;
+  if (!cc) return fallback || null;
+  try { return new Intl.DisplayNames(["fr"], { type: "region" }).of(cc) || fallback || null; } catch { return fallback || null; }
+}
 
 // Modèles des seules valeurs affichées (le lever/coucher du soleil, non affiché, ne compte pas).
 const DAILY_SHOWN = ["weatherCode", "tempMax", "tempMin", "precipSum", "precipProbMax", "windMax", "gustMax", "windDirDominant"];
@@ -332,10 +338,12 @@ function stat(family, label, shortLabel, value, sub = null) {
 // Épingle rouge = position actuelle de l'appareil, et rien d'autre (page principale et vue 🥾).
 export const buildPin = () => h("span", { class: "pin", "aria-hidden": "true", text: "📍" });
 // Ligne fixe du haut : lieu (à gauche) et situation calculée (à droite) ; le bouton de vue est entre les deux.
-export function buildTopPlace(data, { here = false } = {}) {
+// country : pays rappelé après le nom, hors de France (29/11/2026, demandé), en petit et gris ; c'est lui qui se coupe d'abord si la place manque.
+export function buildTopPlace(data, { here = false, country = null } = {}) {
   return h("span", { class: "top-place", title: `${data.location.name} (${data.location.country})` },
     here ? buildPin() : null,
-    h("span", { class: "top-name", text: data.location.name }));
+    h("span", { class: "top-name", text: data.location.name }),
+    country ? h("span", { class: "top-country", text: country }) : null);
 }
 export function buildTopNow(data) {
   const c = data.current;

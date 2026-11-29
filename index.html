@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=ccf1380a">
+<link rel="stylesheet" href="styles.css?v=e61cc210">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -49,6 +49,8 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <label for="place" class="sr-only">Lieu</label>
       <select id="place" title="Choisir un lieu : sa météo s'affiche aussitôt"></select>
       <!-- Haut de la page allégé (28/11/2026, maquette maquettes/haut-page.html, variante B) : « Autre lieu » devient une loupe -->
+      <!-- Filtre « ★ seuls » (29/11/2026) : la liste ne montre que les favoris ; grisé tant qu'aucun lieu n'a d'étoile -->
+      <button type="button" id="only-fav" class="btn nav-sq only-fav" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><span aria-hidden="true">seuls</span></button>
       <button type="button" id="search-open" class="btn nav-sq place-search" aria-expanded="false" aria-controls="other" aria-label="Autre lieu : rechercher une ville" title="Autre lieu : rechercher une ville">
         <svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
       </button>
@@ -66,6 +68,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       </form>
       <p id="search-msg" class="muted small" role="status"></p>
       <ul id="results" class="results"></ul>
+      <p class="places-row"><button type="button" id="places-open" class="btn" aria-haspopup="dialog">Gérer mes lieux…</button></p>
     </div>
   </header>
 
@@ -263,6 +266,23 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
 </div>
 
 <!-- Fenêtre d'information (aide réécrite le 28/11/2026) : Accueil (légende de l'écran d'accueil), Mode d'emploi (court, un écran par section), Sous le capot (détails ; les relevés de test y sont repliés) -->
+<!-- Gérer mes lieux (29/11/2026, maquette maquettes/favoris-mes-lieux.html) -->
+<dialog id="places-dlg" class="modal places-modal" aria-labelledby="places-title">
+  <div class="modal-head">
+    <h2 id="places-title">Mes lieux</h2>
+    <button type="button" id="places-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
+  </div>
+  <div class="modal-body">
+    <p class="muted">Étoile pleine : favori. Avec « seuls » allumé (à côté de la loupe), la liste des lieux ne montre que les favoris.</p>
+    <h3>Lieux proposés</h3>
+    <ul id="places-proposed" class="pl-list"></ul>
+    <h3>Mes lieux</h3>
+    <ul id="places-mine" class="pl-list"></ul>
+    <p id="places-empty" class="muted small">Aucun pour l'instant : cherchez une ville avec la loupe, puis touchez son étoile.</p>
+    <p class="muted small">Gardés sur cet appareil, dans ce navigateur seulement : ni sur un autre téléphone, ni sur l'ordinateur. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.</p>
+  </div>
+</dialog>
+
 <dialog id="info" class="modal" aria-labelledby="info-title">
   <div class="modal-head">
     <h2 id="info-title">À propos de cette application</h2>
@@ -304,7 +324,9 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
 
       <h3>La page « Toutes les prévisions »</h3>
       <ul>
-        <li><strong>Le lieu</strong> : « 📍 Ma position » ou un des huit favoris ; la <strong>loupe</strong> cherche une autre ville (la dernière cherchée reste en bas de la liste). L'épingle rouge marque votre position actuelle, rien d'autre.</li>
+        <li><strong>Le lieu</strong> : « 📍 Ma position », un des « Lieux proposés » ou un de « Mes lieux » ; la <strong>loupe</strong> cherche une autre ville. L'épingle rouge marque votre position actuelle, rien d'autre.</li>
+        <li><strong>L'étoile</strong> ☆ / ★ veut dire « favori », et rien d'autre. Elle se touche à côté du nom du lieu affiché (en haut de la page), à droite de chaque ville trouvée par la loupe, et dans « Gérer mes lieux… » (sous les résultats de la loupe). Le bouton <strong>« ★ seuls »</strong>, à gauche de la loupe, réduit la liste aux favoris d'un seul toucher, et la rend entière au toucher suivant ; il reste grisé tant qu'aucun lieu n'a d'étoile, et s'éteint tout seul quand la dernière étoile est retirée (la liste n'est jamais vide). Filtre éteint, les favoris sont précédés de ★ dans la liste.</li>
+        <li><strong>Mes lieux</strong> : une ville cherchée y entre dès qu'elle reçoit l'étoile ; sans étoile, elle reste seulement en bas de la liste tant qu'elle est affichée. Retirer l'étoile la garde dans « Mes lieux ». Dans « Gérer mes lieux… », ↑ ↓ changent l'ordre, ✕ l'oublie (après confirmation) ; les lieux proposés ne s'oublient pas. Favoris et « Mes lieux » sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
         <li>Sous la liste : le jour et l'heure du lieu, la <strong>pression</strong> (baromètre) et la <strong>carte</strong> du lieu.</li>
         <li><strong>Les onglets</strong> Précipitations, Température, Vent changent ensemble les 24 heures et les 7 jours.</li>
         <li>Les 24 heures défilent de côté. Les 7 jours se lisent en deux blocs : à partir de « Dès J+4 : fiabilité en baisse. », prudence. Le petit <strong>« i »</strong> de chaque bloc explique sa lecture ; la ligne <strong>« Modèles »</strong> dessous dit d'où viennent les valeurs.</li>
@@ -417,7 +439,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
         <li><code>journal.js</code> : relevés de la vue <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> (prévision affichée gardée sur l'appareil) et fichier d'export.</li>
         <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu.</li>
         <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Les adresses des icônes et du manifeste portent aussi un numéro de version, qui change avec l'image. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
-        <li><code>warnings.js</code> : vigilances. <code>places.js</code> : favoris et géocodage. <code>info.js</code> : cette fenêtre (son onglet « Accueil », la légende de l'écran d'accueil, est rempli par <code>app.js</code> à chaque affichage, avec les modèles du moment ; « Mode d'emploi » s'ouvre depuis la page). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
+        <li><code>warnings.js</code> : vigilances. <code>places.js</code> : lieux proposés et géocodage. <code>myplaces.js</code> : favoris et « Mes lieux » (règles testées). <code>info.js</code> : cette fenêtre (son onglet « Accueil », la légende de l'écran d'accueil, est rempli par <code>app.js</code> à chaque affichage, avec les modèles du moment ; « Mode d'emploi » s'ouvre depuis la page). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
       </ul>
 
       <h3>Appels réseau (tous depuis le navigateur)</h3>
@@ -443,6 +465,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <ul>
         <li>Le dernier lieu est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour un lieu libre, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
         <li>La position de l'appareil n'est gardée que sur l'appareil et arrondie à 0,01° : la dernière position de « Ma position » (<code>meteo.position</code>) et celle de chaque relevé de test (<code>meteo.journal</code>). L'écran d'accueil ne garde que votre choix de l'ouvrir ou non (<code>meteo.home</code>).</li>
+        <li>Favoris, « Mes lieux » et filtre « ★ seuls » : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori.</li>
         <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
         <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
       </ul>
@@ -450,7 +473,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <h3>Qualité</h3>
       <ul>
         <li>Près de 200 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
-        <li>Un script de contrôle sur de vraies données pour les 8 favoris (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
+        <li>Un script de contrôle sur de vraies données pour les 9 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
         <li>Accessibilité : onglets et fenêtre utilisables au clavier, états signalés autrement que par la couleur, zones tactiles d'au moins 44 px, contrastes texte et fond mesurés au-dessus de 4,5:1.</li>
       </ul>
 
@@ -493,7 +516,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-28T18:12Z" data-v="0ff6b7b8">28 novembre 2026 à 19:12</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T10:37Z" data-v="519129ef">29 novembre 2026 à 11:37</time></span></p>
   </div>
 </dialog>
 
@@ -516,6 +539,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=63965326"></script>
+<script type="module" src="app.js?v=f8ae7e93"></script>
 </body>
 </html>
