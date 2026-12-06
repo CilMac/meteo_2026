@@ -334,7 +334,14 @@ const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone,
 function renderHomeHead(s) {
   homeDlg.classList.toggle("is-there", !s.here);
   homeDlg.setAttribute("aria-label", s.here ? "Météo de maintenant et des 24 prochaines heures, à votre position" : "Météo du lieu choisi");
-  $("home-switch").textContent = s.here ? "Ailleurs" : "Ici";
+  // Bouton du bas (06/12/2026, choix B) : sur Ailleurs, « Ici » et, dessous en petit italique gris, le nom de la position (s'il est connu).
+  // Sur Ici (06/12/2026, choix A) : « Ailleurs » et, dessous, « dernier : Paris » (le dernier lieu choisi, celui qu'Ailleurs affichera).
+  const thereName = state.place?.name ?? "";
+  const hereName = s.here ? (thereName ? `dernier\u00a0: ${thereName}` : "") : geo.data ? geo.data.location.name : "";
+  const sw = $("home-switch"), main = document.createElement("span");
+  main.textContent = s.here ? "Ailleurs" : "Ici";
+  sw.replaceChildren(main);
+  if (hereName) { const sub = document.createElement("span"), i = document.createElement("i"); sub.className = "sw-sub"; i.textContent = hereName; sub.append(i); sw.append(sub); }
   $("home-switch").title = s.here ? "Choisir un autre lieu" : "Revenir à votre position";
   $("home-refresh").title = s.here ? "Relire la position et recharger la météo" : "Recharger la météo du lieu choisi";
   $("home-mini").title = `Balade ? Partir maintenant ou à une autre heure, ${s.here ? "à votre position" : "au lieu choisi"}`;

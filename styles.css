@@ -446,7 +446,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-when { margin: 2px 110px 0 0; /* place des deux boutons du haut (2 × 50 + 10) */ font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .home-now { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 #home-now { display: flow-root; min-height: 82px; } .home-head { min-height: 27px; } .home-place:empty::before { content: "\00a0"; } /* place gardée pendant la recherche : le bandeau ne saute pas */
-.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 0; border: 0; background: none; font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
+.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 4px 6px; border: 1px solid var(--home-edge); border-radius: 16px; background: color-mix(in srgb, var(--surface) 55%, transparent); /* 06/12/2026, choix B : pastille discrète, comme la pression et le vent, pour montrer que l'icône se touche */ font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
 .home-desc { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; } .home-desc strong { font-size: 18px; font-weight: 600; line-height: 1.25; } .home-desc span { color: var(--muted); font-size: 17px; }
 .home-msg { margin: 10px calc(var(--side) + 6px) 0; color: var(--muted); font-size: 15px; } .home-msg:empty { display: none; }
 .home-body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; padding: 8px var(--side) 8px; } /* espaces resserrés le 26/11/2026 : tout tient sur iPhone (402 × 874, zones réservées comprises) */
@@ -692,3 +692,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 /* Bouton ↑ « Revenir en haut » : en bas à droite, au-dessus des boutons du bas (hauteur mesurée : --foot-h) */
 .btn.nav-sq.to-top { position: fixed; z-index: 7; right: calc(var(--side) + 2px); bottom: calc(var(--foot-h, 80px) + 10px); background: var(--surface); box-shadow: 0 2px 8px #39433133; }
 .btn.nav-sq.to-top[hidden] { display: none; }
+/* Bouton Ici / Ailleurs (06/12/2026, choix B) : libellé, puis le nom du lieu en petit italique gris dessous ; un nom trop long finit par « … » */
+#home-switch { flex-direction: column; gap: 0; }
+#home-switch > span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#home-switch .sw-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
