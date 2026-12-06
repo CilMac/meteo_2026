@@ -539,6 +539,26 @@ $("home-info").addEventListener("click", () => info?.openHome($("home-info")));
 // Détail d'un jour (28/11/2026) : le nom d'un jour de la page ouvre son écran plein écran (day.js) ; ‹ › passe au jour voisin.
 // Un seul écouteur (les lignes sont redessinées à chaque changement d'onglet). Le focus revient au nom touché à la fermeture.
 const dayDlg = $("day");
+
+// Retour en haut (06/12/2026, demandé) : l'écran (Ici / Ailleurs) et le détail d'un jour défilent sous leur bandeau du haut, resté
+// fixe ; dès que le contenu a commencé à passer dessous, un bouton ↑ apparaît en bas à droite, juste au-dessus des boutons du bas.
+function wireToTop(dlg) {
+  const foot = dlg.querySelector(".home-foot"), inner = dlg.querySelector(".home-in");
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn nav-sq to-top"; b.hidden = true;
+  b.setAttribute("aria-label", "Revenir en haut"); b.title = "Revenir en haut";
+  b.innerHTML = '<svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+  inner.append(b);
+  const show = () => { b.hidden = dlg.scrollTop < 4; };
+  dlg.addEventListener("scroll", show, { passive: true });
+  new ResizeObserver(() => dlg.style.setProperty("--foot-h", `${foot.offsetHeight}px`)).observe(foot);
+  b.addEventListener("click", () => {
+    inner.focus({ preventScroll: true }); // le bouton va disparaître : le focus reste dans l'écran
+    dlg.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+}
+wireToTop(homeDlg);
+wireToTop(dayDlg);
 const dayView = { i: 0, from: null, home: false, data: null }; // home : ouvert depuis l'écran d'accueil (position), sinon la page ; data : prévision dessinée
 // Source du détail : la page (lieu affiché) ou, depuis les 7 jours de l'écran d'accueil (06/12/2026), la position de l'appareil.
 const daySrc = () => (dayView.home ? { d: geo.data, place: geo.place } : { d: state.data, place: state.place });

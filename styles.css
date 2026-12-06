@@ -429,6 +429,9 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .map-dlg .stn-status { padding-top: 0; }
 .map-center a { display: flex !important; align-items: center; justify-content: center; color: var(--primary) !important; } .map-center svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; } .map-center .dot { fill: currentColor; stroke: none; }
 /* Ailleurs (06/12/2026, lot 4a) : la liste des lieux à la place du nom ; dessous, l'heure puis l'étoile du lieu, « ★ seuls » et la loupe */
+/* Bandeau vert sauge pastel sur « Ailleurs » (06/12/2026, choix C sur maquettes/ailleurs-couleur.html) : Ici reste crème, le détail d'un jour bleu-gris. */
+.home.is-there { --home-top: #e3ecdc; --home-edge: #c6d6bb; }
+@media (prefers-color-scheme: dark) { .home.is-there { --home-top: #22362a; --home-edge: #3d5a47; } } /* sombre : #232d26 de la maquette se confondait avec le crème sombre d'Ici (#2b2f28) */
 .home-select { display: none; } .home-tools { display: none; } .home-other { display: none; } #there-star { display: contents; }
 .home.is-there .home-place { display: none; }
 .home.is-there .home-select { display: block; flex: 1 1 auto; min-width: 0; min-height: 50px; margin: -4px 0 0 -6px; font-weight: 700; color: var(--primary); }
@@ -678,3 +681,14 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .pl-btn:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; }
 .pl-btn.pl-rm { color: var(--extreme-text); }
 .places-modal { width: min(520px, calc(100vw - 24px)); }
+
+/* Bandeau du haut fixe au défilement (06/12/2026, demandé) : écran Ici / Ailleurs et détail d'un jour ; le contenu passe dessous.
+   Pas sur un écran bas (téléphone couché) : le bandeau en prendrait presque tout. Recherche ouverte : il redevient normal,
+   sinon une longue liste de résultats resterait cachée sous lui. */
+@media (min-height: 600px) {
+  .home-top { position: sticky; top: 0; z-index: 6; }
+  .home-top:has(#other:not([hidden])) { position: static; }
+}
+/* Bouton ↑ « Revenir en haut » : en bas à droite, au-dessus des boutons du bas (hauteur mesurée : --foot-h) */
+.btn.nav-sq.to-top { position: fixed; z-index: 7; right: calc(var(--side) + 2px); bottom: calc(var(--foot-h, 80px) + 10px); background: var(--surface); box-shadow: 0 2px 8px #39433133; }
+.btn.nav-sq.to-top[hidden] { display: none; }
