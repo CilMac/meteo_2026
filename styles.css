@@ -365,23 +365,13 @@ dialog.walk-modal { width: min(480px, calc(100vw - 24px)); }
 .walk-msg { margin: 8px 0; }
 .walk-msg.is-err { padding: 8px 10px; border-radius: 8px; background: var(--error); border: 1px solid var(--error-border); }
 
-/* Sélecteur d'heure de départ : à droite du titre de « Balade dans l'heure ? » */
-.walk-head { flex-wrap: wrap; }
-.walk-head h2 { flex: 0 1 auto; }
-.walk-head #walk-close { margin-left: auto; }
-.walk-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.walk-step-btn { width: 34px; min-height: 34px; padding: 0; font-size: 22px; line-height: 1; border: 1.5px solid var(--btn-edge); }
-.walk-step-btn:disabled { opacity: .4; cursor: default; }
-.walk-when { min-width: 4.6em; text-align: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
-.walk-when-day { display: block; margin-bottom: 1px; color: var(--primary); font-size: 11px; letter-spacing: -0.01em; font-weight: 600; line-height: 1.1; } /* départ le lendemain (06/12/2026) */
-/* Tout tient sur une ligne : titre court, sélecteur compact, croix de fermeture */
-.walk-head { flex-wrap: nowrap; }
-@media (max-width: 520px) {
-  .walk-head { gap: 8px; }
-  .walk-head h2 { font-size: 20px; }
-  .walk-step-btn { width: 30px; min-height: 30px; font-size: 20px; }
-  .walk-when { min-width: 0; font-size: 13px; padding: 0 2px; }
-}
+/* En-tête de « Balade ? » (06/12/2026, choix A) : titre et « lieu · départ … » à gauche ; capsule ‹ | › | ✕ du détail d'un jour à droite */
+.walk-head { flex-wrap: nowrap; align-items: flex-start; }
+.walk-titles { flex: 1 1 auto; min-width: 0; }
+.walk-titles h2 { margin: 0; }
+.walk-where { margin: 2px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.walk-caps { display: flex; flex: none; height: 50px; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); overflow: hidden; }
+@media (max-width: 520px) { .walk-head { gap: 8px; } .walk-head h2 { font-size: 20px; } }
 
 /* Écran d'accueil (25/11/2026) : plein écran, une zone par sujet, tons crème */
 dialog.home { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }

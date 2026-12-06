@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=5316cd85">
+<link rel="stylesheet" href="styles.css?v=c0ae2f96">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -124,13 +124,14 @@
 <!-- Balade dans l'heure : s'ouvre en touchant une heure du tableau de la vue Rando -->
 <dialog id="walk" class="modal walk-modal" aria-labelledby="walk-title">
   <div class="modal-head walk-head">
-    <h2 id="walk-title">Balade ?</h2>
-    <div class="walk-step" role="group" aria-label="Heure de départ">
-      <button type="button" id="walk-prev" class="btn walk-step-btn" aria-label="Partir une heure plus tôt" title="Une heure plus tôt" disabled>‹</button>
-      <output id="walk-when" class="walk-when" aria-live="polite">Dans l'heure</output>
-      <button type="button" id="walk-next" class="btn walk-step-btn" aria-label="Partir une heure plus tard" title="Une heure plus tard">›</button>
+    <!-- En-tête refait le 06/12/2026 (choix A) : titre, puis « lieu · départ … » ; à droite la capsule ‹ | › | ✕ du détail d'un jour -->
+    <div class="walk-titles">
+      <h2 id="walk-title">Balade ?</h2>
+      <p class="walk-where"><span id="walk-place"></span><span id="walk-sep"> · </span><output id="walk-when" aria-live="polite">départ dans l'heure</output></p>
     </div>
-    <button type="button" id="walk-close" class="btn nav-sq nav-x" aria-label="Fermer" title="Fermer">✕</button>
+    <div class="walk-caps" role="group" aria-label="Heure de départ">
+      <button type="button" id="walk-prev" class="day-chev" aria-label="Partir une heure plus tôt" title="Une heure plus tôt" disabled><svg viewBox="0 0 9 16" aria-hidden="true"><path d="M7.5 1.5 1.5 8l6 6.5"/></svg></button><button type="button" id="walk-next" class="day-chev" aria-label="Partir une heure plus tard" title="Une heure plus tard"><svg viewBox="0 0 9 16" aria-hidden="true"><path d="M1.5 1.5 7.5 8l-6 6.5"/></svg></button><button type="button" id="walk-close" class="day-chev day-x" aria-label="Fermer" title="Fermer">✕</button>
+    </div>
   </div>
   <div class="modal-body walk-body" id="walk-body" aria-live="polite"></div>
 </dialog>
@@ -354,7 +355,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-06T18:53Z" data-v="74a9a6ee">6 décembre 2026 à 19:53</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-06T19:06Z" data-v="a17f7e5e">6 décembre 2026 à 20:06</time></span></p>
   </div>
 </dialog>
 
@@ -377,6 +378,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=a79b8b9b"></script>
+<script type="module" src="app.js?v=877ce3a3"></script>
 </body>
 </html>

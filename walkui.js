@@ -68,10 +68,10 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const isNow = anchor === null && offset === 0;
     prev.disabled = isNow; next.disabled = start + HOUR_MS > latestMs() + 60000; // une minute de marge : la dernière heure du tableau reste atteignable
     const day = isTomorrow(start) ? "demain " : "";
-    // « demain » en petit au-dessus de l'heure (06/12/2026) : sur une ligne, « demain 18:00 » écrasait le titre à 320 px
-    if (day && !isNow && anchor !== null) when.replaceChildren(el("span", "walk-when-day", "demain"), fmtTime(start));
-    else when.textContent = isNow ? "Dans l'heure" : anchor !== null ? fmtTime(start) : `+${offset} h`;
-    when.title = isNow ? "Départ maintenant" : `Départ ${day}à ${fmtTime(start)}`;
+    // Sous le titre (06/12/2026, choix A) : « L'Isle-en-Rigault · départ à 21:00 » ; le lieu rappelle de quel endroit il s'agit.
+    when.textContent = isNow ? "départ dans l'heure" : `départ ${day}à ${fmtTime(start)}`;
+    const name = getHere()?.name ?? "";
+    $("walk-place").textContent = name; $("walk-sep").hidden = !name;
   }
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.

@@ -7,7 +7,7 @@ import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=168ff01d";
+import { initWalk } from "./walkui.js?v=8851c587";
 import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=0f6bc463";
 import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=88df08bd";
 import { localToMs, fetchNextHour } from "./walk.js?v=ca3afc49";
@@ -302,7 +302,7 @@ const walk = initWalk({
   fallbackFocus: () => $("home-refresh"), // si l'heure touchée n'existe plus (écran d'accueil redessiné), le curseur revient sur Actualiser
   // mêmes modèles que l'écran d'accueil (selon le pays de la position)
   // Ici : la position ; Ailleurs : le lieu choisi (06/12/2026). Mêmes modèles que l'écran (selon le pays).
-  getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here } : null; },
+  getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here, name: s.data.location.name } : null; },
   getStorms: () => src().storms, // orages observés par les stations (repris en tête de « Balade ? »)
   getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
   fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
