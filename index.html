@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=b0e4b953">
+<link rel="stylesheet" href="styles.css?v=82aed536">
 <script>
 // Tous les appareils : la page reste masquée le temps d'ouvrir l'écran d'accueil (app.js), 4 s au plus, pour ne pas apparaître une fraction de seconde avant lui.
 // Même règle que homeMode (home.js) : rien seulement si l'écran a été refusé ou décliné (un test le vérifie).
@@ -209,6 +209,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
     <div id="home-body" class="home-body"></div>
     <div class="home-foot">
       <button type="button" id="home-all" class="btn primary" title="Ouvrir la page des prévisions">Toutes les prévisions</button>
+      <button type="button" id="home-day-btn" class="btn" aria-haspopup="dialog" aria-label="Aujourd'hui en détail, à votre position" title="Aujourd'hui en détail, à votre position" disabled><svg class="mini-svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><rect x="3.2" y="5" width="17.6" height="15.8" rx="2.6"/><path d="M3.2 9.6h17.6M8 3.2v3.6M16 3.2v3.6"/><text id="home-day-n" x="12" y="18.6" text-anchor="middle"></text></svg></button>
       <button type="button" id="home-mini" class="btn go" aria-label="Rando ici : météo des 12 prochaines heures" title="Météo des 12 prochaines heures, à votre position"><svg class="ico-walk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-walk"/></svg></button>
       <button type="button" id="home-map-btn" class="btn" aria-haspopup="dialog" aria-label="Carte de votre position" title="Carte de votre position, avec nuages, pluie et vent" disabled><svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg></button>
       <p class="home-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://www.openstreetmap.org/copyright" rel="noopener">©&nbsp;OpenStreetMap</a></p>
@@ -315,11 +316,11 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
       <h3>Écran d'accueil</h3>
       <ul>
         <li>Il s'ouvre au lancement, à votre <strong>position réelle</strong>. La première fois, il demande la permission ; refusée, il ne s'ouvre plus tout seul (la maison le rouvre).</li>
-        <li>En haut, le temps du moment. Toucher la <strong>pression</strong> ouvre le baromètre ; toucher le <strong>vent</strong> ouvre la carte des vents. La girouette pointe vers où va le vent.</li>
+        <li>En haut, le temps du moment. Toucher l'<strong>icône du ciel</strong> ouvre la carte de la pluie ; toucher la <strong>pression</strong> ouvre le baromètre ; toucher le <strong>vent</strong> ouvre la carte des vents. La girouette pointe vers où va le vent.</li>
         <li>S'il y en a, un <strong>encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) vient juste sous le temps du moment. Sur téléphone, iPhone et iPad, il tient sur une ligne : la <strong>flèche</strong> à sa droite le déplie, puis le replie.</li>
         <li>Dessous, la pluie par quart d'heure puis les heures. <strong>Glisser</strong> vers la gauche, ou toucher ‹ › dans la petite capsule en haut à droite de la pluie, montre la suite : 12 heures en 3 pages, le numéro de la page affichée à droite des flèches.</li>
         <li>Toucher une <strong>heure</strong> (soulignée) ouvre « Balade ? » pour partir à cette heure-là.</li>
-        <li>En bas : « Toutes les prévisions » (la page), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> (les 12 prochaines heures), la carte.</li>
+        <li>En bas : « Toutes les prévisions » (la page), le calendrier (aujourd'hui en détail, à votre position ; il porte le numéro du jour), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> (les 12 prochaines heures), la carte.</li>
         <li>Chaque symbole est expliqué dans l'onglet <strong>Accueil</strong> de cette aide.</li>
       </ul>
 
@@ -518,7 +519,7 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-11-29T15:16Z" data-v="e143c27f">29 novembre 2026 à 16:16</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-06T11:18Z" data-v="18600838">6 décembre 2026 à 12:18</time></span></p>
   </div>
 </dialog>
 
@@ -541,6 +542,6 @@ try { if (localStorage.getItem("meteo.home") !== "no") { document.documentElemen
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=3409c522"></script>
+<script type="module" src="app.js?v=e6cdb182"></script>
 </body>
 </html>

@@ -254,11 +254,20 @@ const said = (text) => el("span", "sr-only", text); // lu par les lecteurs d'éc
 
 // Haut de l'écran : la situation à l'instant T, à la position de l'appareil.
 // Dessous : pression (bouton du baromètre) et vent (girouette, vitesse, rafales, d'où il vient).
+// Icône du ciel (06/12/2026, demandé) : bouton qui ouvre la carte plein écran, calque « Pluie » allumé (écouteur délégué dans app.js).
+// Même allure qu'avant : pas de cadre, l'emoji seul ; le ciel en mots reste dit à côté (home-desc).
+function skyBtn(info) {
+  const b = el("button", "home-icon", hidden(el("span", "", info.icon)));
+  b.type = "button";
+  b.title = "Toucher pour ouvrir la carte de la pluie";
+  b.setAttribute("aria-label", "Carte de la pluie");
+  return b;
+}
 export function buildHomeNow(data, pressureEl) {
   const c = data.current, info = weatherInfo(c.weatherCode, c.time ? isNight(c.time, data.daily) : false), from = windFrom(c.windDir);
   const out = document.createDocumentFragment();
   out.append(el("div", "home-now",
-    hidden(el("span", "home-icon", info.icon)),
+    skyBtn(info),
     el("span", `home-temp${isExtremeTemp(c.temp) ? " is-extreme" : ""}`, isExtremeTemp(c.temp) ? RED() : null, deg(c.temp)),
     el("div", "home-desc", el("strong", "", info.label), el("span", "", `Ressenti ${deg(c.apparent)}`))));
   // Bouton (27/11/2026) : ouvre la carte plein écran, calque « Vent » (barbules) allumé (écouteur délégué dans app.js).
@@ -469,7 +478,7 @@ export function homeLegend(data, steps) {
   return {
     sections: [
       { title: "Situation actuelle", note: `valeurs de modèle${time ? `, ${time}` : ""}`, rows: [
-        { sym: "temp", text: "Température de l'air et ressenti, à votre position" },
+        { sym: "temp", text: "Température de l'air et ressenti, à votre position", sub: "Toucher l'icône du ciel\u00a0: carte, calque «\u00a0Pluie\u00a0» allumé." },
         { sym: "baro", text: "Pression au niveau de la mer, station la plus proche", sub: "«\u00a0≈\u00a0»\u00a0: valeur de modèle. Ouvre le baromètre." },
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },

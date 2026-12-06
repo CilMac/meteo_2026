@@ -8,8 +8,8 @@ import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=096c9e9c";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=65184d59";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=713aee58";
+import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=4b06e8b2";
+import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=3deed6ee";
 import { localToMs, fetchNextHour } from "./walk.js?v=d841e16c";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, storedGeoPlace, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
@@ -120,7 +120,7 @@ function renderAll() {
   renderTabs();
   renderTabbed();
   renderWarnings();
-  if (dayDlg.open) renderDay(); // nouvelles données (actualisation au retour) : le détail ouvert suit
+  if (dayDlg.open && !dayView.home) renderDay(); // nouvelles données (actualisation au retour) : le détail ouvert suit
   $("refresh").disabled = false; // ↻ de la barre du haut : actif dès qu'un lieu est affiché
   $("place-map-btn").disabled = false;
   updateFreshness();
@@ -504,6 +504,9 @@ function renderHome() {
   showPressure(homeBaroBtn.lastElementChild, geo.pressure);
   homeBaroBtn.disabled = geo.pressure.hpa === null; // sans valeur, rien à montrer sur le cadran
   $("home-map-btn").disabled = !geo.coords;
+  $("home-day-btn").disabled = !data.daily?.length;
+  $("home-day-n").textContent = data.daily?.[0] ? String(Number(data.daily[0].date.slice(8, 10))) : ""; // numéro du jour (fuseau de la position)
+  if (dayDlg.open && dayView.home && dayView.data !== data) renderDay(); // nouvelle prévision à la position : le détail ouvert suit
   const baroHadFocus = document.activeElement === homeBaroBtn; // redessiner l'écran le lui ferait perdre
   const storm = stormText(geo.storms, homeTime);
   const precip = precipText(geo.precip, homeTime);
@@ -589,7 +592,7 @@ const saveMapPrefs = (p) => { try { localStorage.setItem(MAP_KEY, JSON.stringify
 const homeMapDlg = $("home-map-dlg");
 // btn : bouton qui ouvre la carte (désactivé pendant le chargement, puis rendu tel qu'il était) ; target : lieu montré (voir drawMap) ;
 // fail(texte) : où dire que la carte est indisponible. Titre : « à votre position » seulement pour la position actuelle, sinon le nom du lieu.
-// layer : calque allumé dès l'ouverture (« wind » depuis la pastille du vent de l'écran d'accueil), échelle « météo » comme au toucher.
+// layer : calque allumé dès l'ouverture (« wind » depuis la pastille du vent de l'écran d'accueil, « rain » depuis l'icône du ciel), échelle « météo » comme au toucher.
 async function openMap(btn, target, fail, layer = null) {
   const was = btn.disabled;
   btn.disabled = true;
@@ -605,10 +608,10 @@ async function openMap(btn, target, fail, layer = null) {
   finally { btn.disabled = was; }
 }
 $("home-map-btn").addEventListener("click", () => { if (geo.coords) openMap($("home-map-btn"), geoTarget(), (t) => { $("home-msg").textContent = t; }); });
-// Pastille du vent (refaite à chaque dessin de l'écran) : la même carte, calque « Vent » allumé.
+// Pastille du vent et icône du ciel (refaites à chaque dessin de l'écran) : la même carte, calque « Vent » ou « Pluie » allumé.
 $("home-now").addEventListener("click", (e) => {
-  const b = e.target.closest("button.home-wind");
-  if (b && geo.coords) openMap(b, geoTarget(), (t) => { $("home-msg").textContent = t; }, "wind");
+  const b = e.target.closest("button.home-wind, button.home-icon"); // vent : calque « Vent » ; icône du ciel : calque « Pluie »
+  if (b && geo.coords) openMap(b, geoTarget(), (t) => { $("home-msg").textContent = t; }, b.classList.contains("home-wind") ? "wind" : "rain");
 });
 // Page principale : carte du lieu affiché. « Ma position » réellement trouvée (comme l'épingle rouge : sans « dernière position
 // connue ») = votre position, avec les coordonnées précises gardées en mémoire (state.posCoords, jamais stockées) ; sinon le lieu.
@@ -639,7 +642,9 @@ $("home-info").addEventListener("click", () => info?.openHome($("home-info")));
 // Détail d'un jour (28/11/2026) : le nom d'un jour de la page ouvre son écran plein écran (day.js) ; ‹ › passe au jour voisin.
 // Un seul écouteur (les lignes sont redessinées à chaque changement d'onglet). Le focus revient au nom touché à la fermeture.
 const dayDlg = $("day");
-const dayView = { i: 0, from: null };
+const dayView = { i: 0, from: null, home: false, data: null }; // home : ouvert depuis l'écran d'accueil (position), sinon la page ; data : prévision dessinée
+// Source du détail : la page (lieu affiché) ou, depuis le calendrier de l'écran d'accueil (06/12/2026), la position de l'appareil.
+const daySrc = () => (dayView.home ? { d: geo.data, place: geo.place } : { d: state.data, place: state.place });
 // Glissement (28/11/2026, demandé ; refait le même jour sur le modèle exact de l'écran d'accueil) : les cartes restent en place et
 // leur contenu glisse dedans. Une piste de 7 jours par carte (pager + wireHomePages de home.js) : pluie, bâtons et moments suivent
 // le doigt ensemble, calage au lâcher (swipeTarget), trackpad à deux doigts. Au calage, le reste (bandeau du haut, encadré
@@ -647,7 +652,8 @@ const dayView = { i: 0, from: null };
 const DAY_TILES = [".home-rain", ".day-rain-h", ".home-hours"];
 let dayGo = null, dayParts = [];
 function renderDay() {
-  const d = state.data, src = state.place ? officialSource(state.place) : null;
+  const { d, place } = daySrc(), src = place ? officialSource(place) : null;
+  dayView.data = d;
   const opts = { now: localIso(Date.now(), d.location.timezone), official: src ? [src, src.extra].filter(Boolean) : [] };
   dayView.i = Math.max(0, Math.min(dayView.i, d.daily.length - 1));
   dayParts = d.daily.map((_, j) => { const box = document.createElement("div"); box.append(buildDayBody(d, j, opts)); return box; });
@@ -662,7 +668,7 @@ function renderDay() {
   dayDlg.scrollTop = 0;
 }
 function showDay(i) {
-  const d = state.data, place = state.place?.name ?? d.location.name, body = $("day-body"), part = dayParts[i];
+  const { d, place: at } = daySrc(), place = at?.name ?? d.location.name, body = $("day-body"), part = dayParts[i];
   dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
   $("day-when").textContent = `${place} · ${dayRelative(i)}`;
@@ -690,7 +696,7 @@ new ResizeObserver(() => { if (dayDlg.open) fitDay(); }).observe($("day-body"));
 $("content").addEventListener("click", (e) => {
   const btn = e.target.closest(".day-open");
   if (!btn || !state.data) return;
-  dayView.i = Number(btn.dataset.day); dayView.from = btn;
+  Object.assign(dayView, { i: Number(btn.dataset.day), from: btn, home: false });
   renderDay();
   dayDlg.showModal();
   fitDay(); // fenêtre fermée : pas de hauteur mesurable avant
@@ -700,6 +706,15 @@ const dayStep = (by, self, other) => { dayGo?.(dayView.i + by); if ($(self).disa
 $("day-prev").addEventListener("click", () => dayStep(-1, "day-prev", "day-next"));
 $("day-next").addEventListener("click", () => dayStep(1, "day-next", "day-prev"));
 $("day-close").addEventListener("click", () => dayDlg.close());
+// Calendrier de l'écran d'accueil (06/12/2026, maquette maquettes/accueil-aujourdhui.html, variante A) : aujourd'hui en détail,
+// à la position de l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). ‹ › et le glissement restent.
+$("home-day-btn").addEventListener("click", () => {
+  if (!geo.data) return;
+  Object.assign(dayView, { i: 0, from: $("home-day-btn"), home: true });
+  renderDay();
+  dayDlg.showModal();
+  fitDay();
+});
 dayDlg.addEventListener("close", () => {
   // Le nom touché a pu être redessiné (actualisation) : on rend le focus au nom du même jour.
   const back = dayView.from?.isConnected ? dayView.from : $("compact").querySelector(`.day-open[data-day="${dayView.i}"]`);
