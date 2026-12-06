@@ -9,7 +9,7 @@ import { modelShort } from "./weather-provider.js?v=cbbf652c";
 const API = "https://api.open-meteo.com/v1/forecast";
 export const STEP_MS = 15 * 60 * 1000;
 export const WINDOW_MS = 60 * 60 * 1000;
-export const MAX_OFFSET_H = 12;   // on peut avancer le départ jusqu'à 12 h (les 12 heures de « Lieu actuel »)
+export const MAX_OFFSET_H = 24;   // on peut avancer le départ jusqu'à 24 h (les 24 heures de l'écran d'accueil, 06/12/2026 ; 12 h avant)
 export const MIN_STEPS = 3;       // en dessous, la fenêtre est trop pauvre pour conclure
 export const WET_MM = 0.1;        // pluie : cumul d'un pas de 15 min à partir duquel il « pleut » (0,4 mm/h)
 export const LIGHT_MMH = 1;       // pluie < 1 mm/h : faible ; < 4 mm/h : modérée ; au-delà : forte (seuils propres à l'application, pas des seuils officiels)
@@ -218,9 +218,10 @@ const WORDS = {
 };
 
 // Verdict. Niveaux : go, caution, short, light, wait, shower, mixed, no, storm, ice, unknown.
-// `now` est le début de la fenêtre (maintenant, ou le départ décalé de quelques heures) ; ctx.depart = « 20:54 » quand le départ est décalé.
+// `now` est le début de la fenêtre (maintenant, ou le départ décalé de quelques heures) ; ctx.depart = « 20:54 » quand le départ est décalé,
+// ctx.departTomorrow = ce départ tombe le lendemain (« Départ demain à 14:00 : »).
 export function walkAdvice(rows, ctx = {}, now = Date.now()) {
-  const { prob = null, depth = null, uv = null, depart = null, observedWet = false } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
+  const { prob = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
   const later = depart !== null;
   const steps = windowSteps(rows, now);
   if (steps.length < MIN_STEPS || steps.some((s) => s.mm === null)) {
@@ -248,7 +249,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const tmin = min(steps.map((s) => s.temp)), fmin = min(steps.map((s) => s.feels));
   if (Number.isFinite(tmin)) facts.push(`Température : ${Math.round(tmin)} °C${Number.isFinite(fmin) ? `, ressentie ${Math.round(fmin)} °C au plus bas` : ""}.`);
   const danger = remarks.some((r) => r.sev === "danger");
-  const out = (level, title, text) => ({ level, title, text: later ? `Départ à ${depart} : ${text}` : text, steps, facts, remarks, kind });
+  const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });
 
   if (kind === "freezing") return out("ice", "Pluie verglaçante : ne sortez pas", "Les modèles annoncent de la pluie ou de la bruine verglaçante dans l'heure qui suit : chaussées et trottoirs deviennent une patinoire. La sortie est déconseillée.");
   if (thunder) {

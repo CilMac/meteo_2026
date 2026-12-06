@@ -1,14 +1,15 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=d841e16c";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=ca3afc49";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
-import { next24h, modelShort } from "./weather-provider.js?v=cbbf652c";
-import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf } from "./weather-render.js?v=c98c301e";
+import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, weekSummary, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=d47fb33c";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
-// 12 heures en 3 pages de 4 heures (27/11/2026) : la pluie et les heures glissent ensemble, une page à la fois.
-export const HOME_PAGES = 3;
+// 24 heures en 6 pages de 4 heures (27/11/2026 : 12 h en 3 pages ; 24 h depuis le 06/12/2026, maquette maquettes/ici-ailleurs.html) :
+// la pluie et les heures glissent ensemble, une page à la fois.
+export const HOME_PAGES = 6;
 
 // Au lancement : « go » (écran, position cherchée aussitôt), « ask » (écran d'invitation : la demande de position ne surgit qu'au toucher
 // d'un bouton, pour qui n'a jamais donné sa position), « none » (page habituelle : position refusée ou déclinée sur cet appareil).
@@ -103,7 +104,7 @@ export function homeAlerts(data, steps, fmtTime) {
 }
 
 // { pct: 57, text: « Probabilité la plus forte entre 14 h et 15 h (57 %). » } si l'une des 4 heures de la page atteint RISK_PCT
-// (même seuil et mêmes mots que la page principale, lexique du 28/11/2026).
+// (même seuil et mêmes mots que le détail d'un jour, lexique du 28/11/2026).
 export function homeRisk(data, page = 0) {
   const best = next24h(data).slice(page * HOME_HOURS, (page + 1) * HOME_HOURS).filter((x) => isNum(x.precipProb?.value)).reduce((m, x) => (!m || x.precipProb.value > m.precipProb.value ? x : m), null);
   if (!best || best.precipProb.value < RISK_PCT) return null;
@@ -115,8 +116,10 @@ export function homeRisk(data, page = 0) {
 export const isExtremeTemp = (v) => isNum(v) && (Math.round(v) >= EXTREME.hot || Math.round(v) <= EXTREME.cold);
 export const isExtremeGust = (v) => isNum(v) && Math.round(v) >= EXTREME.gust;
 
-// Les prochaines heures, 4 par défaut (mêmes valeurs et même convention que la vue 🥾 : « 11 h » = pluie et rafales de 10 h à 11 h).
+// Les prochaines heures, 4 par défaut (même convention partout : « 11 h » = pluie et rafales de 10 h à 11 h).
+// next : l'heure tombe le lendemain (date locale du lieu après celle de maintenant) ; « 0 h » = minuit qui ouvre le lendemain.
 export function homeHours(data, count = HOME_HOURS) {
+  const today = typeof data.current?.time === "string" ? data.current.time.slice(0, 10) : null;
   return next24h(data).slice(0, count).map((x) => {
     const w = weatherInfo(x.weatherCode.value, isNight(x.time, data.daily));
     return {
@@ -125,8 +128,37 @@ export function homeHours(data, count = HOME_HOURS) {
       pct: isNum(x.precipProb?.value) ? x.precipProb.value : null, prob: isNum(x.precipProb?.value) ? `${num0(x.precipProb.value)}\u00a0%` : "—\u00a0%",
       gust: isNum(x.gust.value) ? num0(x.gust.value) : "—", dir: isNum(x.windDir?.value) ? x.windDir.value : null,
       tempRed: isExtremeTemp(x.temp.value), gustRed: isExtremeGust(x.gust.value), sun: hourSun(x.time, data.daily),
+      next: today !== null && x.time.slice(0, 10) > today,
     };
   });
+}
+
+// 7 jours (06/12/2026, lot 3 de la refonte « Ici / Ailleurs », maquette maquettes/ici-ailleurs.html) : une ligne par jour, les
+// valeurs du jour telles que la page les donne (modèle retenu valeur par valeur) : ciel, min / max, mm et %, vent max et rafales max.
+// sep : la ligne ouvre le bloc « fiabilité en baisse » (J+4). alert : sujets hors du commun du jour (nom en rouge, expliqués dans le détail).
+export function weekRows(data) {
+  return firstWeek(data).map((d) => {
+    const w = weatherInfo(d.weatherCode.value, false), x = extremeDay(d), mm = d.precipSum.value, p = d.precipProbMax?.value;
+    return {
+      i: d.dayIndex, label: d.dayIndex === 0 ? "Auj." : dayLabel(d.date), date: d.date, icon: w.icon, sky: w.label,
+      tmin: deg(d.tempMin.value), tmax: deg(d.tempMax.value), minRed: isExtremeTemp(d.tempMin.value), maxRed: isExtremeTemp(d.tempMax.value),
+      mm: isNum(mm) ? `${num1(mm)}\u00a0mm` : "—\u00a0mm", wet: isNum(mm) && mm > 0, prob: isNum(p) ? `${num0(p)}\u00a0%` : "—\u00a0%",
+      wind: isNum(d.windMax.value) ? `${num0(d.windMax.value)}\u00a0km/h` : "—\u00a0km/h", gust: isNum(d.gustMax.value) ? num0(d.gustMax.value) : "—",
+      gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
+      alert: x ? x.title.replace(/^Hors du commun\u00a0: /, "") : null, sep: d.dayIndex === COMPACT_BLOCKS[1][0],
+    };
+  });
+}
+// Ligne « Modèles » des 7 jours : chaque valeur garde son modèle ; champs regroupés quand leur suite de modèles est la même
+// (« Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF »).
+export function weekModels(data) {
+  const days = firstWeek(data), at = (i) => `au ${dayLabel(days[i].date)}`, groups = new Map();
+  for (const [label, key] of [["températures", "tempMax"], ["mm", "precipSum"], ["%", "precipProbMax"], ["vent", "gustMax"]]) {
+    const run = modelRun(days.map((d) => d[key]?.model ?? null), at);
+    groups.set(run, [...(groups.get(run) ?? []), label]);
+  }
+  if (groups.size === 1) { const run = [...groups.keys()][0]; return `${run.includes(", puis ") ? "Modèles" : "Modèle"} : ${run}`; }
+  return `Modèles : ${[...groups].map(([run, labels]) => `${labels.join(", ")} ${run}`).join(" · ")}`;
 }
 
 // Vent : windFrom et la girouette (vane) sont dans weather-render.js depuis le 28/11/2026, communs à toutes les vues.
@@ -201,7 +233,7 @@ export function sunNow(data, now) {
 // Part restante (0 à 1) ; illisible : null.
 const share = (left, span) => (Number.isFinite(left) && Number.isFinite(span) && span > 0 ? Math.max(0, Math.min(1, left / span)) : null);
 
-// « Heures : Météo-France. Probabilité : ECMWF. Quarts d'heure : Météo-France. » (les 12 heures des 3 pages)
+// « Heures : Météo-France. Probabilité : ECMWF. Quarts d'heure : Météo-France. » (les 24 heures des 6 pages)
 export function homeSources(data, steps) {
   const names = (ms) => [...new Set(ms.filter(Boolean).map(modelShort))].join(", ") || "modèle indisponible", hours = next24h(data).slice(0, HOME_HOURS * HOME_PAGES);
   return `Heures\u00a0: ${names(modelsOf(hours, ["weatherCode", "temp", "precip", "gust"]))}. Probabilité\u00a0: ${names(modelsOf(hours, ["precipProb"]))}. Quarts d'heure\u00a0: ${names(steps.map((s) => s.src?.mm))}.`;
@@ -319,19 +351,20 @@ function sunPill(sun, hour) {
 // L'heure en tête de colonne, bouton souligné d'un trait fin (27/11/2026) : même action que dans la vue 🥾, « Balade ? » pour un départ
 // à cette heure-là ; la toute première colonne (heure en cours) = « Dans l'heure ». Le clic est traité dans app.js (data-time, data-now).
 function hourBtn(x, first) {
-  const label = first ? "Départ maintenant" : `Départ à ${x.hour}`;
+  const label = first ? "Départ maintenant" : `Départ ${x.next ? "demain " : ""}à ${x.hour}`;
   const b = el("button", "home-h-walk", x.sun ? sunPill(x.sun, x.hour) : el("span", "home-h-hour", x.hour));
   b.type = "button"; b.dataset.time = x.time; if (first) b.dataset.now = "1";
   b.title = `Balade ? ${label}${x.sun ? ` (${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time})` : ""}`;
-  b.setAttribute("aria-label", `${x.hour} : balade ? ${label.toLowerCase()}${x.sun ? `, ${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : ""}`);
+  b.setAttribute("aria-label", `${x.hour}${x.next ? " demain" : ""} : balade ? ${label.toLowerCase()}${x.sun ? `, ${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : ""}`);
   return b;
 }
 // Une heure du tableau (colonne).
+// Heures du lendemain (06/12/2026) : « demain » au-dessus de l'heure ; une page qui en contient réserve la ligne dans chaque colonne.
 const hourCol = (x, first) => el("div", "home-hour",
-  hourBtn(x, first), hidden(el("span", "home-h-icon", x.icon)), el("span", "sr-only", x.sky), el("span", `home-h-temp${x.tempRed ? " is-extreme" : ""}`, x.tempRed ? RED() : null, x.temp),
+  hidden(el("span", "home-h-day", x.next ? "demain" : "")), hourBtn(x, first), hidden(el("span", "home-h-icon", x.icon)), el("span", "sr-only", x.sky), el("span", `home-h-temp${x.tempRed ? " is-extreme" : ""}`, x.tempRed ? RED() : null, x.temp),
   el("span", `home-h-mm${x.wet ? " is-wet" : ""}`, x.mm),
   el("span", "home-h-prob", said("Probabilité de pluie : "), x.prob), probBar(x.pct), el("span", `home-h-gust${x.gustRed ? " is-extreme" : ""}`, vane(x.dir, true), x.dir === null ? null : said(`vent ${windFrom(x.dir)}, `), x.gustRed ? RED() : null, "raf. ", x.gust));
-// Capsule ‹ | › | 1/3 sur la ligne du titre de la tuile de pluie, à droite (28/11/2026, demandée : même dessin que celle du détail
+// Capsule ‹ | › | 1/6 sur la ligne du titre de la tuile de pluie, à droite (28/11/2026, demandée : même dessin que celle du détail
 // d'un jour, le numéro de page à la place de ✕). Dessins, pas des caractères (emoji possibles sur iOS).
 // Au bout, la flèche est désactivée et grisée : la capsule garde sa forme.
 function chevron(dir, off) {
@@ -382,8 +415,8 @@ export function alertsZone(alerts) {
   return zone;
 }
 
-// Zones : avertissements s'il y en a, pluie, heures (3 pages de 4 heures qui glissent ensemble), soleil du jour.
-// steps : undefined = en cours de lecture, null = illisibles. page : page affichée (0 à 2).
+// Zones : avertissements s'il y en a, pluie, heures (6 pages de 4 heures qui glissent ensemble), soleil du jour.
+// steps : undefined = en cours de lecture, null = illisibles. page : page affichée (0 à 5).
 export function buildHome({ data, steps, alerts, fmtTime, page = 0, now = Date.now() }) {
   const hours = homeHours(data, HOME_HOURS * HOME_PAGES), out = document.createDocumentFragment();
   const pages = Math.max(1, Math.min(HOME_PAGES, Math.ceil(hours.length / HOME_HOURS)));
@@ -401,11 +434,44 @@ export function buildHome({ data, steps, alerts, fmtTime, page = 0, now = Date.n
   if (pages > 1) rain.append(el("div", "home-caps", chevron("prev", page === 0), chevron("next", page === pages - 1), pageMark(page, pages)));
   out.append(el("section", "home-zone home-rain home-swipe", rain));
   if (hours.length) {
-    out.append(el("section", "home-zone home-hours home-swipe", pager(range.map((n) => [el("div", "home-hgrid", ...hours.slice(n * HOME_HOURS, (n + 1) * HOME_HOURS).map((x, i) => hourCol(x, n === 0 && i === 0)))]), page)));
+    out.append(el("section", "home-zone home-hours home-swipe", pager(range.map((n) => { const hs = hours.slice(n * HOME_HOURS, (n + 1) * HOME_HOURS); return [el("div", `home-hgrid${hs.some((x) => x.next) ? " has-next" : ""}`, ...hs.map((x, i) => hourCol(x, n === 0 && i === 0)))]; }), page)));
   } else out.append(el("p", "home-zone muted", "Données horaires indisponibles."));
   const band = buildSunBand(data, now);
   if (band) out.append(band);
+  if (data.daily?.length) out.append(buildWeek(data));
   return out;
+}
+
+// Carte des 7 jours (06/12/2026, lot 3) : le nom de chaque jour ouvre son détail, à la position (écouteur délégué dans app.js),
+// souligné comme sur la page, sur fond rouge si le jour est hors du commun. Séparateur « fiabilité en baisse » avant J+4,
+// puis la ligne Modèles, l'écart des rafales (⚠, jamais corrigé) et le résumé de la semaine.
+const LONG_DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+function weekDayBtn(r) {
+  const b = el("button", `day-open${r.alert ? " day-alert" : ""}`, r.label, said(`, détail du jour${r.alert ? `, hors du commun : ${r.alert}` : ""}`));
+  b.type = "button"; b.dataset.day = r.i; b.setAttribute("aria-haspopup", "dialog");
+  b.title = `Détail du ${LONG_DAY.format(new Date(`${r.date}T12:00:00Z`))}${r.alert ? ` (${r.alert})` : ""}`;
+  return b;
+}
+const redIf = (red, text) => el("span", red ? "is-extreme" : "", red ? RED() : null, text);
+function buildWeek(data) {
+  const rows = weekRows(data), grid = el("div", "home-wk-grid");
+  grid.append(hidden(el("div", "home-wk-row is-hd", el("span", ""), el("span", ""), ...["Temp.", "Pluie", "Vent max"].map((t) => el("span", "", t)))));
+  for (const r of rows) {
+    if (r.sep) grid.append(el("p", "compact-sep home-wk-sep", COMPACT_SEP_TEXT));
+    grid.append(el("div", "home-wk-row",
+      el("span", "home-wk-name", weekDayBtn(r)),
+      el("span", "home-wk-icon", hidden(el("span", "", r.icon)), said(`${r.sky}, `)),
+      el("span", "home-wk-t", said("minimale "), redIf(r.minRed, r.tmin), " / ", said("maximale "), redIf(r.maxRed, r.tmax)),
+      el("span", "home-wk-r", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob),
+      el("span", "home-wk-w", el("span", "nw", vane(r.dir, true), r.dir === null ? null : said(`vent ${windFrom(r.dir)}, `), said("vent max "), r.wind), el("br"),
+        el("span", `nw${r.gustRed ? " is-extreme" : ""}`, r.gustRed ? RED() : null, "raf.\u00a0", r.gust,
+          r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
+  }
+  const odd = rows.filter((r) => r.odd), text = weekSummary(firstWeek(data));
+  return el("section", "home-zone home-week", el("h2", "", "7 jours"), grid,
+    el("p", "muted small models-line", weekModels(data)),
+    odd.length ? el("p", "muted small gust-note", `⚠ ${odd.map((r) => r.label).join(", ")} : rafales max inférieures au vent max (écart de la source, non corrigé).`) : null,
+    text ? el("p", "home-wk-sum", text) : null);
 }
 
 // Glissement (27/11/2026) : un seul numéro de page pour les deux tuiles. Pendant le geste, les deux pistes suivent le doigt ensemble ;
@@ -482,11 +548,11 @@ export function homeLegend(data, steps) {
         { sym: "baro", text: "Pression au niveau de la mer, station la plus proche", sub: "«\u00a0≈\u00a0»\u00a0: valeur de modèle. Ouvre le baromètre." },
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },
-      { title: "Pluie par quart d'heure", note: "12 heures, 4 par page, en mm", rows: [
-        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. «\u00a0—\u00a0»\u00a0: donnée absente." },
+      { title: "Pluie par quart d'heure", note: "24 heures, 4 par page, en mm", rows: [
+        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. «\u00a0—\u00a0»\u00a0: donnée absente. Vrais quarts d'heure seulement en France, sur environ 6\u00a0h (Météo-France)\u00a0; au-delà et ailleurs, la pluie de l'heure partagée en 4." },
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures de la page`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
-      { title: "Prévision horaire", note: "12 prochaines heures, 4 par page", rows: [
-        { sym: "swipe", text: "Glisser la pluie ou les heures vers la gauche\u00a0: 4 heures suivantes (3 pages)", sub: "Les deux tuiles glissent ensemble. En haut à droite de la pluie, la capsule ‹ | › | 1/3\u00a0: les flèches changent de page (grisée au bout), «\u00a01/3\u00a0» est le numéro de la page affichée." },
+      { title: "Prévision horaire", note: "24 prochaines heures, 4 par page", rows: [
+        { sym: "swipe", text: "Glisser la pluie ou les heures vers la gauche\u00a0: 4 heures suivantes (6 pages)", sub: "Les deux tuiles glissent ensemble. En haut à droite de la pluie, la capsule ‹ | › | 1/6\u00a0: les flèches changent de page (grisée au bout), «\u00a01/6\u00a0» est le numéro de la page affichée. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
         { sym: "hour", text: "Température et ciel à 16\u00a0h\u00a0; précipitations et rafales de 15\u00a0h à\u00a016\u00a0h", sub: "Heure soulignée\u00a0: la toucher ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là (première colonne\u00a0: dans l'heure)." },
         { sym: "mm", text: "Cumul de précipitations" },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },
@@ -496,6 +562,11 @@ export function homeLegend(data, steps) {
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
+      { title: "7 jours", note: "à votre position", rows: [
+        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail. ‹\u00a0›, ou glisser, y passent aux autres jours.` },
+        { sym: "minmax", text: "Température minimale / maximale du jour" },
+        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: "Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle." },
+        { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
       { title: "Boutons", rows: [
         { sym: "map", text: "Carte plein écran", sub: "Point bleu\u00a0: position\u00a0; disque\u00a0: précision. «\u00a0Nuages\u00a0» et «\u00a0Pluie\u00a0»\u00a0: valeurs de modèles à l'instant ou heure par heure (réglette), interpolées. «\u00a0Vent\u00a0»\u00a0: barbules en km/h (demi-trait 5, trait 10, triangle 50\u00a0; hampe vers d'où vient le vent\u00a0; «\u00a0i\u00a0» de la carte pour les lire), qui suivent la réglette. Cible\u00a0: recentrer. Montagne\u00a0: fond relief (OpenTopoMap). Manche à air\u00a0: stations d'aéroport (pression mesurée, éclair si orage observé ; toucher une station : son dernier relevé décodé). Radar\u00a0: pluie observée des 2 dernières heures (RainViewer), seul à l'écran." }] },
       { title: "Valeurs signalées", note: "hors vigilance officielle", rows: [
@@ -530,6 +601,8 @@ const SYMBOLS = {
   moon: () => { const s = draw(); s.innerHTML = MOON; s.classList.add("is-moon"); return s; },
   map: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg>'; return s; },
   red: () => { const s = text("105"); s.classList.add("is-red"); s.prepend(said("En rouge, comme ")); return s; },
+  dayname: () => { const s = text("lun 07/12"); s.classList.add("is-walk"); return s; }, minmax: () => text("2°\u00a0/\u00a06°"),
+  mmday: () => { const s = text("1\u00a0mm"); s.append(el("span", "", "44\u00a0%")); return s; },
   alert: () => { const s = el("span", "hl-sym", el("span", "hl-frame", said("Encadré jaune"))); return s; },
 };
 export function buildLegend(sections) {

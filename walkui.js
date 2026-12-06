@@ -1,9 +1,9 @@
 // Fenêtre « Balade dans l'heure ? » : lit la pluie, la neige et le contexte à 15 minutes à la position de l'appareil (walk.js) et affiche
 // le verdict, avec un sélecteur pour avancer le départ d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, WalkError } from "./walk.js?v=d841e16c";
+import { fetchNextHour, walkAdvice, walkSources, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, WalkError } from "./walk.js?v=ca3afc49";
 import { stormText, precipText } from "./observation.js?v=9b23b237";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { MINI_MM_FULL, foldTip } from "./weather-render.js?v=c98c301e";
+import { MINI_MM_FULL, foldTip } from "./weather-render.js?v=d47fb33c";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -50,8 +50,9 @@ function timeline(steps, fmtTime) {
   return wrap;
 }
 
-// Ouverture : seulement par openAt (toucher une heure du tableau de la vue 🥾) ; le bouton parapluie a été retiré le 23/11/2026.
-export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip = () => null, fallbackFocus = () => null }) {
+// Ouverture : seulement par openAt (marcheur de l'écran d'accueil, ou toucher une de ses heures ; la vue des 12 heures a été retirée le 06/12/2026) ; le bouton parapluie a été retiré le 23/11/2026.
+// isTomorrow(ms) : l'instant tombe le lendemain, dans le fuseau du lieu (06/12/2026 : départ possible jusqu'à 24 h → « demain 14:00 »).
+export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, fallbackFocus = () => null }) {
   const $ = (id) => {
     const e = document.getElementById(id);
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
@@ -66,8 +67,11 @@ export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip =
   function syncStepper(start) {
     const isNow = anchor === null && offset === 0;
     prev.disabled = isNow; next.disabled = start + HOUR_MS > latestMs() + 60000; // une minute de marge : la dernière heure du tableau reste atteignable
-    when.textContent = isNow ? "Dans l'heure" : anchor !== null ? fmtTime(start) : `+${offset} h`;
-    when.title = isNow ? "Départ maintenant" : `Départ à ${fmtTime(start)}`;
+    const day = isTomorrow(start) ? "demain " : "";
+    // « demain » en petit au-dessus de l'heure (06/12/2026) : sur une ligne, « demain 18:00 » écrasait le titre à 320 px
+    if (day && !isNow && anchor !== null) when.replaceChildren(el("span", "walk-when-day", "demain"), fmtTime(start));
+    else when.textContent = isNow ? "Dans l'heure" : anchor !== null ? fmtTime(start) : `+${offset} h`;
+    when.title = isNow ? "Départ maintenant" : `Départ ${day}à ${fmtTime(start)}`;
   }
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.
@@ -126,7 +130,7 @@ export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip =
       const lines = [
         "Un bâton = un quart d'heure, entre les deux heures de l'axe.",
         "Le chiffre = les mm d'eau tombés pendant ce quart d'heure : additionnés, ils donnent le cumul.",
-        `Bâton plein = ${nf2.format(FULL_MMH / 4)} mm en 15 min (${FULL_MMH} mm/h, même échelle que le tableau) ; rouge = davantage.`,
+        `Bâton plein = ${nf2.format(FULL_MMH / 4)} mm en 15 min (${FULL_MMH} mm/h, même échelle que les bâtons de l'écran) ; rouge = davantage.`,
       ];
       if (snowy) lines.push(`Neige comptée en eau : 1 mm d'eau ≈ ${nf1.format(SNOW_CM_PER_MM)} cm de neige.`);
       lines.forEach((t) => help.append(el("li", "", t)));
@@ -146,7 +150,7 @@ export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip =
     more.append(el("summary", "", "Modèles et précautions"));
     foldTip(more, "les modèles utilisés et les précautions");
     if (sources) more.append(el("p", "small walk-sources", sources));
-    more.append(el("p", "muted small walk-note", `Calculé à ${fmtTime(at)} avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour le tableau (modèles ci-dessus), pour votre position arrondie à 1 km. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
+    more.append(el("p", "muted small walk-note", `Calculé à ${fmtTime(at)} avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour l'écran (modèles ci-dessus), ${getHere()?.here === false ? "pour le lieu choisi, arrondi à 1 km" : "pour votre position arrondie à 1 km"}. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
     kids.push(more);
     body.replaceChildren(...kids);
   }
@@ -156,7 +160,7 @@ export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip =
     const start = startMs();
     syncStepper(start);
     const at = hourlyAt(cache.hourly, start);
-    const ctx = { ...at, depart: anchor !== null || offset > 0 ? fmtTime(start) : null };
+    const ctx = { ...at, depart: anchor !== null || offset > 0 ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
     // pluie observée EN CE MOMENT par une station proche (pas « dans l'heure passée ») : ne vaut que pour un départ maintenant
     ctx.observedWet = ctx.depart === null && (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
     const advice = walkAdvice(cache.rows, ctx, start);
@@ -167,7 +171,7 @@ export function initWalk({ getHere, fmtTime, getStorms = () => null, getPrecip =
 
   async function load() {
     const here = getHere();
-    if (!here) { body.replaceChildren(el("p", "walk-msg is-err", "Position indisponible : ouvrez d'abord la « Météo des 12 prochaines heures » et attendez la position.")); return; }
+    if (!here) { body.replaceChildren(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
     const key = `${here.lat.toFixed(2)},${here.lon.toFixed(2)},${(here.models ?? []).join("+")}`;
     if (cache && Date.now() - cache.at < CACHE_MS && cache.key === key) { show(); return; }
     const id = ++seq;

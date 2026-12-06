@@ -9,10 +9,10 @@ const $ = (id) => {
 // homeTab : afficher l'onglet « Accueil » (légende de l'écran d'accueil), seulement là où cet écran existe ;
 // fillHome : remplit cet onglet (appelé à chaque fois qu'il est montré). Renvoie openHome(bouton) : ouvrir l'aide sur cet onglet.
 export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
-  const dlg = $("info"), openBtn = $("info-open"), homeT = $("m-tab-home");
+  const dlg = $("info"), homeT = $("m-tab-home");
   homeT.hidden = !homeTab;
   const tabs = [...dlg.querySelectorAll(".m-tab")].filter((t) => !t.hidden);
-  let returnTo = openBtn; // le focus revient au bouton « i » qui a ouvert la fenêtre
+  let returnTo = $("home-info"); // le focus revient au bouton « i » qui a ouvert la fenêtre (celui de l'écran : la page n'existe plus, lot 4b)
 
   function selectTab(tab, focus = false) {
     if (tab === homeT) fillHome();
@@ -34,10 +34,8 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
       selectTab(tabs[(next + tabs.length) % tabs.length], true);
     });
   });
-  // Les relevés de test (repliés en bas de « Sous le capot ») se referment à chaque ouverture.
-  const open = (tab, from) => { returnTo = from; $("log-more").open = false; selectTab(tab); dlg.showModal(); };
+  const open = (tab, from) => { returnTo = from; selectTab(tab); dlg.showModal(); };
 
-  openBtn.addEventListener("click", () => open($("m-tab-how"), openBtn)); // page principale : « Mode d'emploi »
   $("info-close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("close", () => returnTo.focus());
   // Clic sur le voile : fermeture. Seule la cible « le dialogue lui-même » compte : un bouton activé au clavier envoie

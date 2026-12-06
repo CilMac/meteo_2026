@@ -1,24 +1,23 @@
-// Orchestration : lieu, un appel réseau par validation, onglets qui re-rendent sans appel réseau.
+// Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=4db79912";
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, setOnly, removeAdded, moveAdded, listGroups, isFav, anyFav, findAdded, addedId } from "./myplaces.js?v=656d8c78";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=c9370b62";
+import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=096c9e9c";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=4b06e8b2";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=3deed6ee";
-import { localToMs, fetchNextHour } from "./walk.js?v=d841e16c";
+import { initWalk } from "./walkui.js?v=168ff01d";
+import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=0f6bc463";
+import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=88df08bd";
+import { localToMs, fetchNextHour } from "./walk.js?v=ca3afc49";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
-import { getPosition, reverseGeocode, placeFromPosition, storedGeoPlace, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
-import { shouldRefresh, STALE_MS, TRY_GAP_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
+import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
+import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
-import { makeRecord, saveRecord, loadJournal, exportText, exportName } from "./journal.js?v=16bbc0ec";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { TABS, foldTip, buildPin, buildTopPlace, buildTopNow, buildCurrent, buildHourly, hourHelpItems, buildCompact, buildMini, COMPACT_HELP_ITEMS, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal, whereText, countryName } from "./weather-render.js?v=c98c301e";
+import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=d47fb33c";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -26,10 +25,11 @@ const $ = (id) => {
   if (!el) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
   return el;
 };
-const PLACE_KEY = "meteo.lastPlace", CUSTOM_KEY = "meteo.customPlace", POSITION_KEY = "meteo.position", TAB_DEFAULT = "precip";
+const PLACE_KEY = "meteo.lastPlace", CUSTOM_KEY = "meteo.customPlace", POSITION_KEY = "meteo.position";
 
 const loader = createLoader($("loader"));
-const state = { place: null, data: null, warnings: null, pressure: null, tab: TAB_DEFAULT, loading: false, searching: 0, loadId: 0, posCoords: null, my: null, customPlace: null };
+// Lieu choisi pour « Ailleurs » et sa prévision (chargée par load).
+const state = { place: null, data: null, warnings: null, pressure: null, loading: false, loadId: 0, my: null, customPlace: null };
 
 // Dernier « autre lieu » choisi, relu et revalidé (jamais pris tel quel dans le stockage) ; absent ou illisible : null.
 function readCustomPlace() {
@@ -52,84 +52,32 @@ function saveLastPlace(place) {
   try {
     localStorage.setItem(PLACE_KEY, place.id);
     if (place.id === CUSTOM_ID) localStorage.setItem(CUSTOM_KEY, JSON.stringify(place));
-    if (place.id === GEO_ID) localStorage.setItem(POSITION_KEY, JSON.stringify(place));
   } catch { /* ignoré */ }
 }
 const lastPlaceId = () => { try { return localStorage.getItem(PLACE_KEY); } catch { return null; } };
-// Dernière position connue (« Ma position »), relue et revalidée ; absente ou illisible : null.
-function readStoredPosition() {
-  try { return storedGeoPlace(JSON.parse(localStorage.getItem(POSITION_KEY))); } catch { return null; }
+
+// Messages du lieu choisi (chargement, échec, données périmées) : sous le haut de l'écran quand « Ailleurs » est affiché ;
+// gardés pour le moment où on y revient.
+function setStatus(text) {
+  state.status = text;
+  if (view.there) $("home-msg").textContent = text;
 }
 
-function setStatus(text, kind = "") { const s = $("status"); s.className = kind; s.textContent = text; }
-
-// Onglets : seul `state.tab` change, aucun appel réseau.
-function renderTabs() {
-  const box = $("tabs");
-  box.replaceChildren();
-  for (const t of TABS) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = `tab fam-${t.id}`; b.id = `tab-${t.id}`; b.textContent = t.label; b.title = t.tip;
-    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t.id === state.tab));
-    b.setAttribute("aria-controls", "hourly"); b.tabIndex = t.id === state.tab ? 0 : -1;
-    b.addEventListener("click", () => selectTab(t.id));
-    b.addEventListener("keydown", (e) => {
-      const i = TABS.findIndex((x) => x.id === state.tab);
-      const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null;
-      if (next === null) return;
-      e.preventDefault();
-      selectTab(TABS[(next + TABS.length) % TABS.length].id, true);
-    });
-    box.append(b);
-  }
-}
-function selectTab(id, focus = false) {
-  state.tab = id;
-  renderTabs();
-  renderTabbed();
-  if (focus) $(`tab-${id}`).focus();
-}
-// Bandeau 24 h : en changeant d'onglet, on reste sur les mêmes heures ; nouvelles données
-// (autre lieu, Actualiser) : retour au début. Les cases ont la même largeur dans les trois onglets, la position suffit.
-let stripScroll = { data: null, left: 0 };
-function renderTabbed() {
-  if (!state.data) return;
-  const oldStrip = $("hourly").querySelector(".strip");
-  if (oldStrip) stripScroll = { data: stripScroll.data, left: oldStrip.scrollLeft };
-  if (stripScroll.data !== state.data) stripScroll = { data: state.data, left: 0 };
-  $("hourly").setAttribute("aria-labelledby", `tab-${state.tab}`);
-  $("hourly").replaceChildren(buildHourly(state.data, state.tab));
-  const newStrip = $("hourly").querySelector(".strip");
-  if (newStrip) newStrip.scrollLeft = stripScroll.left;
-  $("compact").replaceChildren(buildCompact(state.data, state.tab));
-  fillHelp("hourly-help", hourHelpItems(state.tab)); // « i » des 24 heures : selon l'onglet
-}
-
-// Fuseau de l'appareil : la ligne de date ne nomme l'heure du lieu que s'il est différent.
+// Fuseau de l'appareil : « heure de … » n'est écrit sous le lieu choisi que s'il est différent.
 const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
-function renderAll() {
-  const d = state.data;
-  $("content").hidden = false;
-  $("where").textContent = whereText(new Date(), d.location.timezone, DEVICE_TZ, d.location.name);
-  $("current").replaceChildren(buildCurrent(d));
-  // Épingle : seulement à la position actuelle (pas un lieu de la liste, ni une « dernière position connue »).
-  const top = buildTopPlace(d, { here: state.place?.id === GEO_ID && !state.note, country: countryName(state.place?.countryCode, state.place?.country) }), star = topStar();
-  if (star) top.append(star); // étoile juste après le nom (et le pays)
-  $("top-place").replaceChildren(top);
-  $("top-now").replaceChildren(buildTopNow(d));
-  renderTabs();
-  renderTabbed();
-  renderWarnings();
-  if (dayDlg.open && !dayView.home) renderDay(); // nouvelles données (actualisation au retour) : le détail ouvert suit
-  $("refresh").disabled = false; // ↻ de la barre du haut : actif dès qu'un lieu est affiché
-  $("place-map-btn").disabled = false;
-  updateFreshness();
+// Position réelle de l'appareil et sa prévision (écran d'accueil, Balade, carte « à votre position ») ; la position n'est jamais stockée
+// (mémoire seulement) ; la prévision est celle de la position, pas du lieu choisi dans la liste. La vue des 12 heures a été retirée le 06/12/2026.
+const geo = { at: 0, data: null, coords: null, named: true, pressure: null, storms: null, precip: null, warnings: null, loadId: 0 };
+// Écran affiché (06/12/2026, lot 4a de la refonte « Ici / Ailleurs ») : « Ici » = position de l'appareil (`geo`) ; « Ailleurs » = lieu
+// choisi dans la liste (`state`, chargé par load), plus ses quarts d'heure et ses observations (`there`). Même écran, mêmes blocs.
+const view = { there: false };
+const there = { steps: undefined, of: null, storms: null, precip: null }; // of : prévision à laquelle se rapportent steps, storms et precip
+function src() {
+  if (!view.there) return { here: true, data: geo.data, at: geo.at, coords: geo.coords, place: geo.place, pressure: geo.pressure, storms: geo.storms, precip: geo.precip, warnings: geo.warnings, steps: geo.data && home.data === geo.data ? home.steps : undefined };
+  const p = state.place, d = state.data, mine = d !== null && there.of === d;
+  return { here: false, data: d, at: d ? Date.parse(d.metadata.fetchedAt) : 0, coords: p && d ? { latitude: p.latitude, longitude: p.longitude, accuracy: null } : null, place: p, pressure: state.pressure,
+    storms: mine ? there.storms : null, precip: mine ? there.precip : null, warnings: state.warnings, steps: mine ? there.steps : undefined };
 }
-
-// Vue minimale : les prochaines heures à la position réelle de l'appareil ; remplace la page tant qu'elle est ouverte.
-// La position n'est jamais stockée (mémoire seulement) ; la prévision est celle de la position, pas du lieu choisi dans la liste.
-const geo = { at: 0, shown: false, data: null, coords: null, named: true, pressure: null, storms: null, precip: null, loadId: 0 };
-function miniMessage(text, kind = "") { const m = $("mini-msg"); m.hidden = !text; m.textContent = text; m.className = `mini-msg${kind ? ` is-${kind}` : ""}`; }
 // Carte : Leaflet est chargé au premier clic seulement (aucun appel réseau tant qu'on ne l'ouvre pas).
 const LEAFLET = {
   css: { href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" },
@@ -306,11 +254,6 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
     : [L.circleMarker(here, { radius: 7, color: "#285775", weight: 3, fillColor: "#ffffff", fillOpacity: 1 })]).addTo(st.map);
   st.map.invalidateSize();
 }
-// « sam. 21/11 17:42 » : dernière actualisation (position + météo), à l'heure de l'appareil.
-const refreshedText =(ms, tz) => formatLocal(new Date(ms), tz, { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-// Titre de la vue 🥾 : ce qu'elle montre vraiment (position de l'appareil, ou, à défaut, lieu choisi sur la page).
-const MINI_TITLE = "Météo des 12 prochaines heures, à votre position";
-const MINI_TITLE_FALLBACK = "Météo des 12 prochaines heures, au lieu choisi";
 // Pression et sa tendance : flèche verte (hausse) ou rouge (baisse), simple trait si stable (dessinés : le caractère ↗ devient un pictogramme bleu sur iPhone), dite aussi aux lecteurs d'écran.
 function showPressure(el, p) {
   el.textContent = p?.text ?? "… hPa";
@@ -323,30 +266,8 @@ function showPressure(el, p) {
 // Textes de la pression à l'heure du lieu ; la tendance arrive un peu après la mesure et complète l'affichage.
 const pressureOf = (data, observed, trend = null) => pressureDisplay(data.current.pressure, observed, (ms) => formatLocal(new Date(ms), data.location.timezone, { hour: "2-digit", minute: "2-digit" }), trend);
 const trendOf = (observedP) => observedP.then((o) => (o ? fetchPressureTrend(o) : null)).catch(() => null); // sans tendance : ni flèche ni aiguille dorée
-function showMiniPlace(data, coords, named, pressure, at) {
-  geo.shown = true;
-  $("mini-title").textContent = MINI_TITLE;
-  $("mini-tools").hidden = false; // baromètre et carte : seulement quand la vraie position est connue
-  const pb = $("mini-pressure");
-  showPressure(pb, pressure); pb.title = pressure.title;
-  $("mini-baro-btn").disabled = pressure.hpa === null; // sans valeur, rien à montrer sur le cadran
-  $("mini-place").replaceChildren(buildPin(), `${data.location.name}${data.location.country ? ` (${data.location.country})` : ""}`);
-  // L'heure d'actualisation suit la ligne GPS ; sur téléphone, elle passe à la ligne d'un seul bloc (jamais coupée).
-  const when = document.createElement("span");
-  when.className = "mini-when"; when.title = "Dernière actualisation de la position et de la météo";
-  when.textContent = `· actualisé ${refreshedText(at, data.location.timezone)}`; // le « · » part avec l'heure : jamais seul en fin de ligne
-  $("mini-gps").replaceChildren(`GPS : ${formatCoords(coords.latitude, coords.longitude)}${coords.accuracy !== null ? ` · précision ± ${Math.round(coords.accuracy)} m` : ""}${named ? "" : " · nom du lieu indisponible"} `, when);
-  $("mini-body").replaceChildren(buildMini(data, undefined, { walk: true })); // position réelle : chaque heure ouvre « Balade ? »
-  $("mini-lead").textContent = "Touchez une heure pour savoir si vous pouvez partir marcher à ce moment-là.";
-  // Orage OBSERVÉ par une station d'aéroport à moins de 50 km (message de moins d'une heure) : bandeau ; sinon rien.
-  const st = stormText(geo.storms, (ms) => formatLocal(new Date(ms), data.location.timezone, { hour: "2-digit", minute: "2-digit" }));
-  $("mini-storm").hidden = !st; $("mini-storm").textContent = st ?? "";
-  // Pluie, bruine ou neige OBSERVÉE par une station à moins de 50 km (même lecture) : bandeau plus discret ; sinon rien.
-  const pr = precipText(geo.precip, (ms) => formatLocal(new Date(ms), data.location.timezone, { hour: "2-digit", minute: "2-digit" }));
-  $("mini-precip").hidden = !pr; $("mini-precip").textContent = pr ? `${pr} C'est une observation, pas une prévision.` : "";
-}
 function setHomeFlag(v) { try { localStorage.setItem(HOME_KEY, v); } catch { /* ignoré */ } }
-// Position de l'appareil, puis prévision, pression et orages à cet endroit, rangés dans `geo` (vue 🥾 et écran d'accueil).
+// Position de l'appareil, puis prévision, pression et orages à cet endroit, rangés dans `geo` (écran d'accueil).
 // Rend false si une autre recherche a pris le relais ; toute erreur est remontée.
 async function readHere(id, onFound = () => {}) {
   const coords = await getPosition();
@@ -364,116 +285,35 @@ async function readHere(id, onFound = () => {}) {
   const stormsP = observedP.then(() => fetchObservedStorms(where)).catch(() => null); // null = inconnu (rien affiché)
   const precipP = observedP.then(() => fetchObservedPrecip(where)).catch(() => null);
   const trendP = trendOf(observedP);
+  const warningsP = loadWarnings(place); // vigilances de la position (bas de l'écran) : ne bloque rien, ne lève jamais
   const [data, observed, storms, precip] = await Promise.all([fetchForecast(place), observedP, stormsP, precipP]);
   if (id !== geo.loadId) return false;
   setHomeFlag("ok"); // position accordée : l'écran d'accueil peut s'ouvrir au lancement
-  Object.assign(geo, { at: Date.now(), data, coords, place, named: Boolean(named), pressure: pressureOf(data, observed), storms, precip, recorded: false, cc: place.countryCode });
+  Object.assign(geo, { at: Date.now(), data, coords, place, named: Boolean(named), pressure: pressureOf(data, observed), storms, precip, warnings: null, cc: place.countryCode });
+  warningsP.then((w) => { if (geo.data !== data) return; geo.warnings = w; if (homeDlg.open && !view.there) renderHomeInfo(); });
   trendP.then((t) => {
     if (!t || geo.data !== data) return; // une autre position a été chargée entre-temps
     geo.pressure = pressureOf(data, observed, t);
-    if (geo.shown) { showPressure($("mini-pressure"), geo.pressure); $("mini-pressure").title = geo.pressure.title; }
     if (homeDlg.open) renderHome();
   });
   return true;
 }
-// Carnet de relevés : la prévision affichée dans la vue 🥾 est gardée sur l'appareil (une fois), pour la comparer plus tard aux observations.
-function recordHere() {
-  if (geo.recorded) return;
-  geo.recorded = true;
-  const saved = saveRecord(makeRecord(geo.data, geo.coords, { named: geo.named, at: geo.at }));
-  showJournal(saved.ok ? null : "Relevé non enregistré : stockage de l'appareil plein ou bloqué.");
-}
-// quiet : retour dans l'application, l'ancien tableau (avec son heure d'actualisation) reste à l'écran pendant la recherche.
-async function locate(force = false, { quiet = false } = {}) {
-  if (!force && geo.data && Date.now() - geo.at < GEO_MAX_AGE_MS) { showMiniPlace(geo.data, geo.coords, geo.named, geo.pressure, geo.at); miniMessage(""); $("mini-map-btn").disabled = false; recordHere(); return; }
-  const id = ++geo.loadId;
-  $("mini-refresh").disabled = true;
-  if (!quiet) {
-    $("mini-map-btn").disabled = true;
-    geo.shown = false;
-    $("mini-title").textContent = MINI_TITLE; $("mini-tools").hidden = true; $("mini-place").textContent = ""; $("mini-gps").textContent = ""; $("mini-pressure").textContent = ""; $("mini-baro-btn").disabled = true; $("mini-lead").textContent = ""; $("mini-storm").hidden = true; $("mini-body").replaceChildren();
-  }
-  miniMessage(quiet ? "Mise à jour de votre position et de la météo…" : "Recherche de votre position…");
-  try {
-    if (!await readHere(id, () => { if (!quiet) miniMessage("Position trouvée, chargement de la météo…"); })) return;
-    showMiniPlace(geo.data, geo.coords, geo.named, geo.pressure, geo.at);
-    miniMessage("");
-    recordHere();
-    $("mini-map-btn").disabled = false;
-    if ($("home-map-dlg").open && mapState.target?.here && globalThis.L) drawMap(globalThis.L, geoTarget(), { keepZoom: true }); // carte de la position ouverte (mise à jour au retour) : recentrée
-  } catch (e) {
-    if (id !== geo.loadId) return;
-    if (quiet) { // l'ancien tableau reste, daté ; il n'est plus présenté comme étant « ici et maintenant »
-      miniMessage(`Mise à jour impossible : ${e.message}${e.kind === "denied" ? ` ${deniedHelp(isIOS())}` : ""} Le tableau est celui du ${refreshedText(geo.at, geo.data.location.timezone)}, à votre position d'alors.`, "err");
-      return false;
-    }
-    // Échec : dit pourquoi, et ne montre pas pour autant une autre ville comme si c'était la position réelle.
-    miniMessage(`Position actuelle indisponible : ${e.message}${e.kind === "denied" ? ` ${deniedHelp(isIOS())}` : ""}`, "err");
-    if (state.data) {
-      $("mini-title").textContent = MINI_TITLE_FALLBACK;
-      $("mini-place").textContent = `${state.data.location.name}${state.data.location.country ? ` (${state.data.location.country})` : ""}`;
-      $("mini-gps").textContent = "Lieu choisi sur la page : ce n'est pas votre position actuelle.";
-      $("mini-body").replaceChildren(buildMini(state.data));
-      $("mini-lead").textContent = "";
-    }
-  } finally { if (id === geo.loadId) $("mini-refresh").disabled = false; }
-}
-// Carnet de relevés : nombre gardé sur l'appareil, et export (feuille de partage si possible, sinon téléchargement).
-function showJournal(note = null) {
-  const n = loadJournal().length;
-  $("journal-export").disabled = n === 0;
-  $("journal-info").textContent = note ?? (n ? `${n} relevé${n > 1 ? "s" : ""} gardé${n > 1 ? "s" : ""} sur cet appareil.` : "Aucun relevé gardé pour l'instant.");
-}
-async function exportJournal() {
-  const list = loadJournal();
-  if (!list.length) return showJournal();
-  const at = Date.now();
-  const name = exportName(at);
-  const blob = new Blob([exportText(list, at)], { type: "application/json" });
-  const file = typeof File === "function" ? new File([blob], name, { type: "application/json" }) : null;
-  try {
-    if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); showJournal(`${list.length} relevé${list.length > 1 ? "s" : ""} partagé${list.length > 1 ? "s" : ""} (${name}).`); return; }
-  } catch (e) {
-    if (e?.name === "AbortError") return showJournal(); // partage annulé par l'utilisateur
-    // autre échec du partage : repli sur le téléchargement
-  }
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  showJournal(`Fichier ${name} téléchargé (${list.length} relevé${list.length > 1 ? "s" : ""}).`);
-}
-// La vue 12 h ne s'ouvre que depuis l'écran d'accueil (28/11/2026 : le marcheur de la page a été retiré) ; sa maison (⌂) y ramène.
-function setMini(open) {
-  document.querySelector("main.shell").hidden = open;
-  $("mini").hidden = !open;
-  window.scrollTo({ top: 0 });
-  if (open) { showJournal(); locate(false); preloadDial(); $("mini-close").focus(); } else { geo.loadId++; $("mini-refresh").disabled = false; autoRefresh(); openHome("go", { asked: true }); } // fermer abandonne une recherche en cours ; la page principale a pu vieillir entre-temps
-}
-// Hauteur du haut de page fixe de « Lieu actuel » : les titres de colonnes se collent juste dessous.
-if (typeof ResizeObserver !== "undefined") { const top = document.querySelector(".mini-top"); new ResizeObserver(() => $("mini").style.setProperty("--mini-top-h", `${top.offsetHeight}px`)).observe(top); }
 const walk = initWalk({
-  fallbackFocus: () => (homeDlg.open ? $("home-refresh") : $("mini-close")), // si l'heure touchée n'existe plus (tableau ou écran d'accueil redessiné), le curseur revient sur Actualiser ou la maisonour
-  // mêmes modèles que le tableau « Lieu actuel » (selon le pays de la position)
-  getHere: () => (geo.coords ? { lat: geo.coords.latitude, lon: geo.coords.longitude, models: geo.data?.metadata?.modelsRequested ?? [] } : null),
-  getStorms: () => geo.storms, // orages observés par les stations (repris en tête de « Balade ? »)
-  getPrecip: () => geo.precip, // pluie, bruine, neige observées (idem)
-  fmtTime: (ms) => formatLocal(new Date(ms), geo.data?.location.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, { hour: "2-digit", minute: "2-digit" }),
+  fallbackFocus: () => $("home-refresh"), // si l'heure touchée n'existe plus (écran d'accueil redessiné), le curseur revient sur Actualiser
+  // mêmes modèles que l'écran d'accueil (selon le pays de la position)
+  // Ici : la position ; Ailleurs : le lieu choisi (06/12/2026). Mêmes modèles que l'écran (selon le pays).
+  getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here } : null; },
+  getStorms: () => src().storms, // orages observés par les stations (repris en tête de « Balade ? »)
+  getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
+  fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
+  isTomorrow: (ms) => { const tz = src().data?.location.timezone ?? DEVICE_TZ; return localIso(ms, tz).slice(0, 10) > localIso(Date.now(), tz).slice(0, 10); },
 });
-// Toucher une heure du tableau : « Balade ? » pour un départ à cette heure (heure locale du lieu → instant).
-$("mini-body").addEventListener("click", (e) => {
-  const b = e.target.closest("button.mini-walk");
-  if (!b || !geo.coords || !geo.data) return; // les heures ne sont cliquables qu'avec la vraie position (buildMini … { walk: true })
-  if (b.dataset.now) { walk.openAt(null, b); return; } // première ligne (heure en cours) : « Dans l'heure »
-  const at = localToMs(b.dataset.time, geo.data.location.timezone);
-  if (at !== null) walk.openAt(at, b);
-});
-// Écran d'accueil : toucher une heure fait de même (27/11/2026) ; la première colonne est l'heure en cours.
+// Écran d'accueil : toucher une heure ouvre « Balade ? » pour un départ à cette heure (27/11/2026) ; la première colonne est l'heure en cours.
 $("home-body").addEventListener("click", (e) => {
-  const b = e.target.closest("button.home-h-walk");
-  if (!b || !geo.coords || !geo.data) return;
+  const b = e.target.closest("button.home-h-walk"), s = src();
+  if (!b || !s.coords || !s.data) return;
   if (b.dataset.now) { walk.openAt(null, b); return; }
-  const at = localToMs(b.dataset.time, geo.data.location.timezone);
+  const at = localToMs(b.dataset.time, s.data.location.timezone);
   if (at !== null) walk.openAt(at, b);
 });
 // Pression de l'écran d'accueil : un seul bouton, replacé à chaque dessin de l'écran.
@@ -481,50 +321,84 @@ const homeBaroBtn = Object.assign(document.createElement("button"), { type: "but
 homeBaroBtn.setAttribute("aria-haspopup", "dialog");
 homeBaroBtn.innerHTML = '<svg class="mini-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-baro"/></svg><span class="sr-only">Baromètre, pression : </span><span></span>';
 initBarometer([
-  { openBtn: $("mini-baro-btn"), getPressure: () => geo.pressure },
-  { openBtn: $("place-baro-btn"), getPressure: () => state.pressure },
-  { openBtn: homeBaroBtn, getPressure: () => geo.pressure },
+  { openBtn: homeBaroBtn, getPressure: () => src().pressure },
 ]);
-$("mini-close").addEventListener("click", () => setMini(false));
-$("mini-refresh").addEventListener("click", () => locate(true));
-$("mini-map-btn").addEventListener("click", () => { if (geo.coords) openMap($("mini-map-btn"), geoTarget(), (t) => miniMessage(t, "err")); });
-$("journal-export").addEventListener("click", exportJournal);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("mini").hidden) setMini(false); });
 
 // Écran d'accueil (25/11/2026) : les 4 heures à venir à la position de l'appareil, au lancement sur téléphone.
 // « Toutes les prévisions » marche tout de suite : la page se charge dessous.
 const homeDlg = $("home");
 const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : page des 12 heures affichée (pageOf : pour quelle prévision)
-const homeTime = (ms) => formatLocal(new Date(ms), geo.data.location.timezone, { hour: "2-digit", minute: "2-digit" });
+const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
+// Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, la liste des lieux tient lieu de nom
+// (le nom n'est pas écrit deux fois), l'étoile du lieu à côté de « ★ seuls » et de la loupe.
+function renderHomeHead(s) {
+  homeDlg.classList.toggle("is-there", !s.here);
+  homeDlg.setAttribute("aria-label", s.here ? "Météo de maintenant et des 24 prochaines heures, à votre position" : "Météo du lieu choisi");
+  $("home-switch").textContent = s.here ? "Ailleurs" : "Ici";
+  $("home-switch").title = s.here ? "Choisir un autre lieu" : "Revenir à votre position";
+  $("home-refresh").title = s.here ? "Relire la position et recharger la météo" : "Recharger la météo du lieu choisi";
+  $("home-mini").title = `Balade ? Partir maintenant ou à une autre heure, ${s.here ? "à votre position" : "au lieu choisi"}`;
+  $("home-mini").setAttribute("aria-label", $("home-mini").title);
+  $("home-map-btn").title = s.here ? "Carte de votre position, avec nuages, pluie et vent" : "Carte du lieu choisi, avec nuages, pluie et vent";
+  $("home-map-btn").setAttribute("aria-label", s.here ? "Carte de votre position" : "Carte du lieu choisi");
+  const star = s.here ? null : topStar();
+  $("there-star").replaceChildren(...(star ? [star] : []));
+  if (s.here) { if (s.data) $("home-place").replaceChildren(buildPin(), s.data.location.name); }
+  else $("home-place").replaceChildren();
+  // Ailleurs : l'heure du lieu, nommée si son fuseau n'est pas celui de l'appareil (comme sur l'ancienne page).
+  const tz = s.data?.location.timezone;
+  $("home-when").textContent = !s.data ? (s.here ? "À votre position" : "")
+    : `Actualisé à ${homeTime(s.at)}${s.here ? ", à votre position" : tz !== DEVICE_TZ ? `, heure de ${s.data.location.name}` : ""}`;
+}
 function renderHome() {
-  const { data } = geo;
-  $("home-place").replaceChildren(buildPin(), data.location.name);
-  $("home-when").textContent = `Actualisé à ${homeTime(geo.at)}, à votre position`;
-  const steps = home.data === data ? home.steps : undefined;
-  showPressure(homeBaroBtn.lastElementChild, geo.pressure);
-  homeBaroBtn.disabled = geo.pressure.hpa === null; // sans valeur, rien à montrer sur le cadran
-  $("home-map-btn").disabled = !geo.coords;
-  $("home-day-btn").disabled = !data.daily?.length;
-  $("home-day-n").textContent = data.daily?.[0] ? String(Number(data.daily[0].date.slice(8, 10))) : ""; // numéro du jour (fuseau de la position)
-  if (dayDlg.open && dayView.home && dayView.data !== data) renderDay(); // nouvelle prévision à la position : le détail ouvert suit
+  const s = src(), { data } = s;
+  renderHomeHead(s);
+  if (!data) { $("home-now").replaceChildren(); $("home-body").replaceChildren(); return; } // Ailleurs, lieu en cours de chargement
+  const { steps } = s;
+  showPressure(homeBaroBtn.lastElementChild, s.pressure);
+  homeBaroBtn.disabled = typeof s.pressure?.hpa !== "number"; // sans valeur, rien à montrer sur le cadran
+  $("home-map-btn").disabled = !s.coords;
+  if (s.here && dayDlg.open && dayView.home && dayView.data !== data) renderDay(); // nouvelle prévision à la position : le détail ouvert suit
   const baroHadFocus = document.activeElement === homeBaroBtn; // redessiner l'écran le lui ferait perdre
-  const storm = stormText(geo.storms, homeTime);
-  const precip = precipText(geo.precip, homeTime);
+  const storm = stormText(s.storms, homeTime);
+  const precip = precipText(s.precip, homeTime);
   $("home-now").replaceChildren(buildHomeNow(data, homeBaroBtn)); // bouton « icône, valeur, tendance » : ouvre le baromètre
   if (home.pageOf !== data) Object.assign(home, { page: 0, pageOf: data }); // nouvelles valeurs : retour aux 4 premières heures
   // Avertissements : les 4 premières heures seulement (leurs textes disent « dans les 4 heures »).
   $("home-body").replaceChildren(buildHome({ data, steps, page: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
   wireHomePages($("home-body"), home.page, (n) => { home.page = n; });
+  renderHomeInfo();
   if (baroHadFocus) homeBaroBtn.focus();
   tickSun();
+}
+// Bas de l'écran (06/12/2026, lot 4a) : vigilances et sources, repliées, puis les attributions obligatoires (ECCC si ses alertes sont
+// affichées). Mêmes blocs qu'avant sur la page ; Ici, ce sont celles de la position. Redessinées seules quand la vigilance arrive.
+function foldZone(cls, title, status, alert, body) {
+  const d = document.createElement("details"), sum = document.createElement("summary"), h2 = document.createElement("h2"), st = document.createElement("span");
+  d.className = `home-zone fold home-fold ${cls}`; h2.textContent = title; st.className = `fold-status${alert ? " is-alert" : ""}`; st.textContent = status;
+  sum.append(h2, st); d.append(sum, body);
+  return foldTip(d, `« ${title} »`);
+}
+function renderHomeInfo() {
+  const s = src(), body = $("home-body");
+  if (!s.data || !body.childElementCount) return;
+  const old = body.querySelector(".home-info"), wasOpen = [...(old?.querySelectorAll("details.home-fold") ?? [])].map((d) => d.open);
+  const st = warningsStatus(s.data, s.warnings), box = document.createElement("div");
+  box.className = "home-info";
+  box.append(foldZone("home-warn", "Vigilances et informations utiles", st.text, st.alert, buildWarnings(s.data, s.warnings)),
+    foldZone("home-sources", "Sources et limites", "Modèles utilisés, dates, données manquantes, limites", false, buildSources(s.data, s.warnings)),
+    buildAttribution(s.data, s.warnings));
+  box.querySelectorAll("details.home-fold").forEach((d, i) => { d.open = wasOpen[i] ?? false; }); // un redessin ne referme pas ce qui était ouvert
+  if (old) old.replaceWith(box); else body.append(box);
 }
 // Carte du soleil (27/11/2026) : compte à rebours et barre du jour à l'heure réelle, recalculés à chaque minute tant que l'écran
 // d'accueil est ouvert (seule cette carte est remplacée : la page des 12 heures et le focus ne bougent pas).
 let sunTick = 0;
 function tickSun() {
   clearTimeout(sunTick);
-  if (!homeDlg.open || !geo.data) return;
-  const old = $("home-body").querySelector(".home-today"), band = buildSunBand(geo.data, Date.now());
+  const { data } = src();
+  if (!homeDlg.open || !data) return;
+  const old = $("home-body").querySelector(".home-today"), band = buildSunBand(data, Date.now());
   if (old) { if (band) old.replaceWith(band); else old.remove(); }
   sunTick = setTimeout(tickSun, 60000 - (Date.now() % 60000) + 50); // juste après le changement de minute
 }
@@ -535,10 +409,12 @@ async function fillHome({ force = true, asked = false } = {}) {
   const id = ++geo.loadId, msg = $("home-msg"), btn = $("home-refresh");
   const fresh = !force && geo.data && Date.now() - geo.at < GEO_MAX_AGE_MS;
   msg.textContent = fresh ? "" : geo.data ? "Mise à jour…" : "Recherche de votre position…";
+  if (!fresh && !geo.data) renderHome(); // Ici sans valeurs encore : en-tête de « Ici », corps vide
   btn.disabled = true;
   try {
     if (!fresh && !await readHere(id, () => { if (!geo.data) msg.textContent = "Chargement de la météo…"; })) return;
     const { data, coords, at } = geo;
+    if (view.there) return; // passé à « Ailleurs » entre-temps : la position est gardée pour le retour
     msg.textContent = "";
     renderHome(); preloadDial();
     if (home.data === data && home.steps) return; // pluie par quart d'heure déjà lue pour ces valeurs
@@ -549,40 +425,63 @@ async function fillHome({ force = true, asked = false } = {}) {
     } catch { /* « indisponible » affiché */ }
     if (geo.data !== data) return;
     Object.assign(home, { data, steps });
-    renderHome();
+    if (!view.there) renderHome();
   } catch (e) {
-    if (id !== geo.loadId || !homeDlg.open) return;
-    if (e.kind === "denied") setHomeFlag("no"); // ne plus l'ouvrir au lancement, jusqu'à ce que la position réussisse (maison, vue 🥾)
-    if (e.kind === "denied" && !geo.data && !asked) { homeDlg.close(); return; } // position refusée : la page habituelle, jamais une autre ville présentée comme ici
+    if (id !== geo.loadId || !homeDlg.open || view.there) return;
+    if (e.kind === "denied") setHomeFlag("no"); // ne plus l'ouvrir au lancement, jusqu'à ce que la position réussisse
+    if (e.kind === "denied" && !geo.data && !asked) { setView(true); return; } // position refusée : « Ailleurs » (dernier lieu), jamais une autre ville présentée comme ici
     msg.textContent = `${geo.data ? `Mise à jour impossible (valeurs de ${homeTime(geo.at)})` : "Position ou météo indisponible"} : ${e.message}${e.kind === "denied" ? ` ${deniedHelp(isIOS())}` : ""}`;
   } finally { if (id === geo.loadId) btn.disabled = false; }
 }
 function openHome(mode, { asked = false } = {}) {
-  homeDlg.showModal();
+  if (!homeDlg.open) homeDlg.showModal();
+  view.there = false;
   home.page = 0; // chaque ouverture repart des 4 premières heures
-  document.documentElement.classList.remove("home-boot"); // la page était masquée le temps d'ouvrir l'écran (index.html)
   $("home-ask").hidden = mode !== "ask"; homeDlg.classList.toggle("is-ask", mode === "ask");
   if (mode !== "ask") fillHome({ force: false, asked }); // aucun bouton n'est mis au premier plan (autofocus sur le conteneur) : Safari l'entourerait d'un gros contour
 }
 $("home-ask-btn").addEventListener("click", () => { $("home-ask").hidden = true; homeDlg.classList.remove("is-ask"); fillHome(); });
-// Maison, à gauche du « i » : revenir à l'écran d'accueil (tous les appareils ; toucher la maison vaut accord pour chercher la position).
-$("home-open").addEventListener("click", () => openHome("go", { asked: true }));
-// « Toutes les prévisions » (28/11/2026) : la page s'ouvre sur « Ma position », puisque l'écran d'accueil est à la position de l'appareil.
-// Invitation déclinée : la page reste sur son lieu (on ne demande pas la position à qui vient de la refuser).
-$("home-all").addEventListener("click", () => {
-  const declined = homeDlg.classList.contains("is-ask");
-  if (declined) setHomeFlag("no"); // invitation déclinée : elle ne revient pas
-  homeDlg.close();
-  if (declined) return;
-  const shownHere = select.value === GEO_ID && state.place?.id === GEO_ID && !state.note;
-  const recent = geo.place && geo.coords && Date.now() - geo.at < GEO_MAX_AGE_MS;
-  if (shownHere && (!recent || state.place.latitude === geo.place.latitude && state.place.longitude === geo.place.longitude)) return; // déjà là
-  clearTimeout(changeTimer);
-  select.value = GEO_ID;
-  showPosition({ known: recent ? { coords: geo.coords, place: geo.place, at: geo.at } : null });
+// Ailleurs (06/12/2026, lot 4a) : le même écran, au lieu choisi dans la liste (chargé à la première demande, puis gardé).
+function setView(toThere) {
+  if (!homeDlg.open) homeDlg.showModal();
+  view.there = toThere;
+  home.page = 0;
+  $("home-ask").hidden = true; homeDlg.classList.remove("is-ask");
+  homeDlg.scrollTop = 0;
+  if (!toThere) { renderHome(); fillHome({ force: false, asked: true }); return; } // anciennes valeurs de la position (ou rien) pendant la relecture
+  setSearch(false);
+  $("home-msg").textContent = state.data ? state.status ?? "" : "Chargement…";
+  renderHome();
+  if (!state.data && !state.loading) load(selectedPlace() ?? readLastPlaceOrDefault());
+  else if (state.data && there.of !== state.data) loadThere(state.place, state.data, state.loadId);
+}
+// Ailleurs : quarts d'heure (pour la pluie et les avertissements) et observations des stations au lieu choisi, après sa prévision.
+async function loadThere(place, data, id) {
+  there.of = data; there.steps = undefined; there.storms = null; there.precip = null;
+  const where = { latitude: place.latitude, longitude: place.longitude, countryCode: place.countryCode };
+  const obs = Promise.all([fetchObservedStorms(where).catch(() => null), fetchObservedPrecip(where).catch(() => null)])
+    .then(([storms, precip]) => { if (there.of !== data) return; Object.assign(there, { storms, precip }); if (view.there && id === state.loadId) renderHome(); });
+  let steps = null;
+  try {
+    const { rows } = await fetchNextHour({ lat: place.latitude, lon: place.longitude, models: data.metadata.modelsRequested });
+    steps = homeSteps(rows, Date.parse(data.metadata.fetchedAt), HOME_STEPS * HOME_PAGES);
+  } catch { /* « indisponible » affiché */ }
+  if (there.of !== data) return;
+  there.steps = steps;
+  if (view.there && id === state.loadId) renderHome();
+  await obs;
+}
+// Bouton du bas « Ailleurs » / « Ici » (06/12/2026, remplace « Toutes les prévisions ») : passe d'un écran à l'autre.
+// Invitation déclinée (« Ailleurs » sous « Utiliser ma position ») : elle ne revient pas.
+$("home-switch").addEventListener("click", () => {
+  if (homeDlg.classList.contains("is-ask")) setHomeFlag("no");
+  setView(!view.there);
 });
-$("home-mini").addEventListener("click", () => { homeDlg.close(); setMini(true); });
-$("home-refresh").addEventListener("click", () => fillHome());
+// La touche Échap ne ferme pas l'écran : il n'y a rien dessous.
+homeDlg.addEventListener("cancel", (e) => e.preventDefault());
+// Marcheur (06/12/2026) : « Balade ? » directement, départ maintenant (‹ › pour une autre heure, jusqu'à 24 h). La vue des 12 heures n'existe plus.
+$("home-mini").addEventListener("click", () => { const s = src(); if (s.coords && s.data) walk.openAt(null, $("home-mini")); });
+$("home-refresh").addEventListener("click", () => { if (!view.there) fillHome(); else if (state.place) load(state.place); });
 // Carte plein écran : Leaflet chargé au premier toucher, carte créée une fois (après l'ouverture : il lui faut sa taille), recentrée à chaque ouverture.
 // Zoom et fond (plan ou relief) retenus sur l'appareil (meteo.map) ; au départ, zone d'environ 200 km, plan.
 // Nuages et pluie éteints à chaque ouverture (demandé le 26/11/2026).
@@ -607,28 +506,26 @@ async function openMap(btn, target, fail, layer = null) {
   } catch (e) { fail(`Carte indisponible : ${e.message}`); }
   finally { btn.disabled = was; }
 }
-$("home-map-btn").addEventListener("click", () => { if (geo.coords) openMap($("home-map-btn"), geoTarget(), (t) => { $("home-msg").textContent = t; }); });
+// Ailleurs : le lieu choisi (anneau blanc cerclé de bleu, titre = son nom).
+function thereTarget() {
+  const p = state.place, d = state.data;
+  return p && d ? { lat: p.latitude, lon: p.longitude, accuracy: null, here: false, name: placeName(d.location), tz: d.location.timezone, cc: p.countryCode } : null;
+}
+const homeTarget = () => (view.there ? thereTarget() : geo.coords ? geoTarget() : null); // Ici : la position ; Ailleurs : le lieu choisi
+$("home-map-btn").addEventListener("click", () => { const t = homeTarget(); if (t) openMap($("home-map-btn"), t, (m) => { $("home-msg").textContent = m; }); });
 // Pastille du vent et icône du ciel (refaites à chaque dessin de l'écran) : la même carte, calque « Vent » ou « Pluie » allumé.
 $("home-now").addEventListener("click", (e) => {
   const b = e.target.closest("button.home-wind, button.home-icon"); // vent : calque « Vent » ; icône du ciel : calque « Pluie »
-  if (b && geo.coords) openMap(b, geoTarget(), (t) => { $("home-msg").textContent = t; }, b.classList.contains("home-wind") ? "wind" : "rain");
+  const t = b ? homeTarget() : null;
+  if (t) openMap(b, t, (m) => { $("home-msg").textContent = m; }, b.classList.contains("home-wind") ? "wind" : "rain");
 });
-// Page principale : carte du lieu affiché. « Ma position » réellement trouvée (comme l'épingle rouge : sans « dernière position
-// connue ») = votre position, avec les coordonnées précises gardées en mémoire (state.posCoords, jamais stockées) ; sinon le lieu.
-function pageTarget() {
-  const p = state.place, d = state.data;
-  if (!p || !d) return null;
-  const here = p.id === GEO_ID && !state.note, c = here ? state.posCoords : null;
-  return { lat: c?.latitude ?? p.latitude, lon: c?.longitude ?? p.longitude, accuracy: c?.accuracy ?? null, here, name: placeName(d.location), tz: d.location.timezone, cc: p.countryCode };
-}
-$("place-map-btn").addEventListener("click", () => { const t = pageTarget(); if (t) openMap($("place-map-btn"), t, (m) => setStatus(m, "err")); });
 $("home-map-close").addEventListener("click", () => homeMapDlg.close());
 // Fermer ou Échap : la lecture des heures s'arrête et les calques s'éteignent (la carte se rouvre toujours sans nuages ni pluie).
 homeMapDlg.addEventListener("close", () => { mapState.setBare?.(false); mapState.sky?.pause(); mapState.sky?.off(); mapState.stations?.off(); });
 // Légende de l'écran d'accueil : onglet « Accueil » de l'aide (27/11/2026), rempli chaque fois qu'il est montré, avec les modèles du moment.
 function fillHomeLegend() {
-  const { data } = geo;
-  const { sections, notes } = homeLegend(data, data && home.data === data ? home.steps : null);
+  const { data, steps } = src();
+  const { sections, notes } = homeLegend(data, data ? steps ?? null : null);
   $("home-legend").replaceChildren(buildLegend(sections));
   $("home-notes").replaceChildren(...notes.map(([what, text]) => {
     const li = document.createElement("li"), b = document.createElement("strong");
@@ -643,7 +540,7 @@ $("home-info").addEventListener("click", () => info?.openHome($("home-info")));
 // Un seul écouteur (les lignes sont redessinées à chaque changement d'onglet). Le focus revient au nom touché à la fermeture.
 const dayDlg = $("day");
 const dayView = { i: 0, from: null, home: false, data: null }; // home : ouvert depuis l'écran d'accueil (position), sinon la page ; data : prévision dessinée
-// Source du détail : la page (lieu affiché) ou, depuis le calendrier de l'écran d'accueil (06/12/2026), la position de l'appareil.
+// Source du détail : la page (lieu affiché) ou, depuis les 7 jours de l'écran d'accueil (06/12/2026), la position de l'appareil.
 const daySrc = () => (dayView.home ? { d: geo.data, place: geo.place } : { d: state.data, place: state.place });
 // Glissement (28/11/2026, demandé ; refait le même jour sur le modèle exact de l'écran d'accueil) : les cartes restent en place et
 // leur contenu glisse dedans. Une piste de 7 jours par carte (pager + wireHomePages de home.js) : pluie, bâtons et moments suivent
@@ -693,65 +590,33 @@ function fitDay() {
   });
 }
 new ResizeObserver(() => { if (dayDlg.open) fitDay(); }).observe($("day-body"));
-$("content").addEventListener("click", (e) => {
-  const btn = e.target.closest(".day-open");
-  if (!btn || !state.data) return;
-  Object.assign(dayView, { i: Number(btn.dataset.day), from: btn, home: false });
-  renderDay();
-  dayDlg.showModal();
-  fitDay(); // fenêtre fermée : pas de hauteur mesurable avant
-});
 // Au bout de la semaine, le chevron touché est grisé : le focus passe à l'autre (sinon il se perd).
 const dayStep = (by, self, other) => { dayGo?.(dayView.i + by); if ($(self).disabled && document.activeElement === $(self)) $(other).focus(); };
 $("day-prev").addEventListener("click", () => dayStep(-1, "day-prev", "day-next"));
 $("day-next").addEventListener("click", () => dayStep(1, "day-next", "day-prev"));
 $("day-close").addEventListener("click", () => dayDlg.close());
-// Calendrier de l'écran d'accueil (06/12/2026, maquette maquettes/accueil-aujourdhui.html, variante A) : aujourd'hui en détail,
-// à la position de l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). ‹ › et le glissement restent.
-$("home-day-btn").addEventListener("click", () => {
-  if (!geo.data) return;
-  Object.assign(dayView, { i: 0, from: $("home-day-btn"), home: true });
+// 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
+// l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). ‹ › et le glissement restent.
+$("home-body").addEventListener("click", (e) => {
+  const btn = e.target.closest(".day-open");
+  if (!btn || !src().data) return;
+  Object.assign(dayView, { i: Number(btn.dataset.day), from: btn, home: !view.there }); // Ailleurs : le lieu choisi (state)
   renderDay();
   dayDlg.showModal();
   fitDay();
 });
 dayDlg.addEventListener("close", () => {
   // Le nom touché a pu être redessiné (actualisation) : on rend le focus au nom du même jour.
-  const back = dayView.from?.isConnected ? dayView.from : $("compact").querySelector(`.day-open[data-day="${dayView.i}"]`);
+  const back = dayView.from?.isConnected ? dayView.from : $("home-body").querySelector(`.day-open[data-day="${dayView.i}"]`);
   back?.focus({ preventScroll: true });
 });
 
-// Vigilances et sources : redessinés ensemble, car les sources citent ECCC si ses alertes sont affichées.
-function renderWarnings() {
-  if (!state.data) return;
-  $("warnings").replaceChildren(buildWarnings(state.data, state.warnings));
-  const st = warningsStatus(state.data, state.warnings);
-  $("warnings-status").textContent = st.text;
-  $("warnings-status").classList.toggle("is-alert", st.alert);
-  $("sources").replaceChildren(buildSources(state.data, state.warnings));
-  $("attribution").replaceChildren(buildAttribution(state.data, state.warnings));
-}
 
-// Pression du lieu affiché (bouton à côté de la carte) ; null = mesure en cours de lecture, jamais la pression du lieu précédent.
+
+// Pression du lieu choisi (bouton de l'écran, Ailleurs) ; null = mesure en cours de lecture, jamais la pression du lieu précédent.
 function renderPressure() {
-  const btn = $("place-baro-btn"), p = state.pressure;
-  btn.hidden = !state.data;
-  btn.disabled = typeof p?.hpa !== "number";
-  btn.title = p?.title ?? "Lecture de la pression…";
-  showPressure($("place-pressure"), p);
-  // Rappel discret, non cliquable, à droite du lever et du coucher du soleil : même valeur que le bouton.
-  const sun = $("current").querySelector(".cur-sun");
-  if (sun) {
-    let el = sun.querySelector(".cur-pressure");
-    if (!el) {
-      el = document.createElement("span");
-      el.className = "cur-pressure"; el.innerHTML = '<span class="sr-only">Pression : </span><span></span>';
-      sun.append(el);
-    }
-    el.title = btn.title;
-    showPressure(el.lastElementChild, p);
-  }
-  if (!btn.disabled) preloadDial();
+  if (typeof state.pressure?.hpa === "number") preloadDial();
+  if (view.there && homeDlg.open && state.data) { showPressure(homeBaroBtn.lastElementChild, state.pressure); homeBaroBtn.disabled = typeof state.pressure?.hpa !== "number"; }
 }
 
 // Données périmées ou premier jour ≠ aujourd'hui : signalé, jamais masqué.
@@ -759,15 +624,14 @@ function updateFreshness() {
   const d = state.data;
   if (!d || state.loading) return;
   const age = Date.now() - new Date(d.metadata.fetchedAt).getTime();
-  if (d.daily[0]?.date !== localDateISO(new Date(), d.location.timezone)) setStatus("Ces données ne commencent plus à la date locale d'aujourd'hui : actualisez.", "warn");
-  else if (age > STALE_MS) setStatus(`Données récupérées il y a ${Math.round(age / 60000)} min : actualisez pour les mettre à jour.`, "warn");
-  else setStatus(state.note?.text ?? "", state.note?.kind ?? ""); // message propre au lieu affiché (ex. « dernière position connue »)
+  if (d.daily[0]?.date !== localDateISO(new Date(), d.location.timezone)) setStatus("Ces données ne commencent plus à la date locale d'aujourd'hui : actualisez.");
+  else if (age > STALE_MS) setStatus(`Données récupérées il y a ${Math.round(age / 60000)} min : actualisez pour les mettre à jour.`);
+  else setStatus("");
 }
 
-// note : message affiché après un chargement réussi (ex. « dernière position connue »), au lieu de vider la zone d'état.
 // quiet : retour dans l'application. Les anciennes valeurs restent à l'écran, sans fenêtre de chargement, jusqu'à ce que tout soit arrivé.
 // Rend true (affiché), false (échec, dit à l'écran) ou undefined (un autre chargement a pris le relais).
-async function load(place, { note = "", kind = "", quiet = false } = {}) {
+async function load(place, { quiet = false } = {}) {
   const id = ++state.loadId;
   state.loading = true;
   setStatus(quiet ? "Mise à jour des prévisions…" : "Chargement…");
@@ -784,19 +648,17 @@ async function load(place, { note = "", kind = "", quiet = false } = {}) {
       await Promise.race([Promise.allSettled([warningsP, trendP]), new Promise((r) => setTimeout(r, QUIET_WAIT_MS))]);
       if (id !== state.loadId) return;
     }
-    const focusId = document.activeElement?.id; // redessiner les onglets leur ferait perdre le curseur
     state.place = place; state.data = data; state.warnings = null; state.pressure = null; state.loading = false;
-    state.note = note ? { text: note, kind } : null; // reste affiché tant que ces données sont à l'écran (renderAll → état « périmé »)
-    renderAll();
-    renderPressure();
-    if (quiet && focusId && document.activeElement === document.body) document.getElementById(focusId)?.focus({ preventScroll: true });
+    updateFreshness();
+    if (dayDlg.open && !dayView.home) renderDay(); // nouvelles données (actualisation au retour) : le détail ouvert suit
+    if (view.there) { renderHome(); loadThere(place, data, id); } // quarts d'heure et observations : seulement si « Ailleurs » est affiché (sinon à son ouverture)
     observedP.then((o) => {
       if (id !== state.loadId) return;
       state.pressure = pressureOf(data, o);
       renderPressure();
       trendP.then((t) => { if (t && id === state.loadId) { state.pressure = pressureOf(data, o, t); renderPressure(); } });
     });
-    warningsP.then((w) => { if (id === state.loadId) { state.warnings = w; renderWarnings(); loader.done("warnings", true); } });
+    warningsP.then((w) => { if (id === state.loadId) { state.warnings = w; loader.done("warnings", true); if (view.there && homeDlg.open) renderHomeInfo(); } });
 
     return true;
   } catch (e) {
@@ -804,7 +666,7 @@ async function load(place, { note = "", kind = "", quiet = false } = {}) {
     loader.fail(); // l'erreur est affichée ci-dessous : la fenêtre de chargement se ferme
     state.loading = false;
     // L'erreur reste visible ; les anciennes données éventuelles restent affichées mais signalées.
-    setStatus(`Impossible de récupérer la météo (${e.kind ?? "erreur"}) : ${e.message}.${state.data ? ` Les données affichées (${state.data.location.name}) sont celles de la dernière consultation réussie.` : ""}`, "err");
+    setStatus(`Impossible de récupérer la météo (${e.kind ?? "erreur"}) : ${e.message}.${state.data ? ` Les données affichées (${state.data.location.name}) sont celles de la dernière consultation réussie.` : ""}`);
     return false;
   }
 }
@@ -813,14 +675,11 @@ const select = $("place");
 // Liste des lieux (29/11/2026, favoris) : « 📍 Ma position », groupe « Lieux proposés » (en dur), groupe « Mes lieux » (cet appareil),
 // filtrés par « ★ seuls » ; filtre éteint, un ★ devant les favoris. Le lieu choisi absent de la liste (cherché sans étoile, ou masqué
 // par le filtre) est ajouté en bas tant qu'il est affiché. Reconstruite à chaque changement (fillSelect), le choix est gardé.
-const POSITION_LABEL = "📍 Ma position";
-let positionLabel = POSITION_LABEL;
-const setPositionLabel = (place) => { positionLabel = place ? `${POSITION_LABEL} (${place.name})` : POSITION_LABEL; const o = select.querySelector(`option[value="${GEO_ID}"]`); if (o) o.text = positionLabel; };
 const proposedLabel = (p) => `${p.name} (${p.country})`;
 const placeById = (id) => (id === CUSTOM_ID ? state.customPlace : FAVORITES.find((p) => p.id === id) ?? findAdded(state.my, id));
 const labelOf = (p) => (FAVORITES.includes(p) ? proposedLabel(p) : placeLabel(p));
 function fillSelect(keep = select.value) {
-  const opts = [new Option(positionLabel, GEO_ID)], g = listGroups(state.my, FAVORITES);
+  const opts = [], g = listGroups(state.my, FAVORITES); // « 📍 Ma position » retirée le 06/12/2026 : c'est le bouton « Ici »
   const group = (label, items) => {
     if (!items.length) return;
     const og = document.createElement("optgroup"); og.label = label;
@@ -831,7 +690,7 @@ function fillSelect(keep = select.value) {
   select.replaceChildren(...opts);
   const extra = keep && keep !== GEO_ID && !select.querySelector(`option[value="${CSS.escape(keep)}"]`) ? placeById(keep) : null;
   if (extra) select.add(new Option(labelOf(extra), keep));
-  select.value = extra || select.querySelector(`option[value="${CSS.escape(keep ?? "")}"]`) ? keep : GEO_ID;
+  select.value = extra || select.querySelector(`option[value="${CSS.escape(keep ?? "")}"]`) ? keep : DEFAULT_PLACE.id;
   renderOnly();
 }
 // Lieu cherché : affiché sans être gardé (il n'entre dans « Mes lieux » qu'avec une étoile) ; déjà dans « Mes lieux » : celui-là.
@@ -842,68 +701,25 @@ function setCustomPlace(place) {
   fillSelect(CUSTOM_ID);
 }
 state.my = readMyPlaces();
-const initial = readLastPlace();
+const initial = readLastPlace(); // un ancien « 📍 Ma position » mémorisé donne le lieu par défaut (readLastPlace)
 if (initial.id === CUSTOM_ID) state.customPlace = initial;
 fillSelect(initial.id);
 
-// Choisir un lieu dans la liste suffit à le valider : la météo se charge aussitôt (choix de l'utilisateur, 22/11/2026, écart avec le
-// cahier v1.1 qui demandait un bouton « Afficher la météo »). Petit délai : si l'on fait défiler la liste fermée au clavier
-// (une flèche = un changement), seul le dernier lieu est chargé.
-// Position réelle de l'appareil pour la page principale. Échec : le motif est affiché ; avec une position déjà connue, celle-ci est
-// montrée en le disant (« dernière position connue ») ; sans, le lieu affiché ne change pas : jamais une autre ville présentée comme ici.
-let posSeq = 0;
-// known : position et lieu que l'écran d'accueil vient de lire ({ coords, place, at }), repris sans nouvelle demande.
-async function showPosition({ quiet = false, known = null } = {}) {
-  const seq = ++posSeq;
-  state.searching++;
-  const stillWanted = () => seq === posSeq && select.value === GEO_ID;
-  setStatus("Recherche de votre position…");
-  try {
-    const coords = known?.coords ?? await getPosition();
-    if (!stillWanted()) return;
-    state.posCoords = coords; // précises, en mémoire seulement : pour la carte (le lieu gardé est arrondi à 0,01°)
-    let named = null;
-    if (!known) try { named = await reverseGeocode(coords.latitude, coords.longitude); } catch { /* repli : « Position GPS » */ }
-    if (!stillWanted()) return;
-    const place = known?.place ?? placeFromPosition(coords, named);
-    if (!place) throw new Error("coordonnées ou fuseau horaire invalides");
-    const stamped = { ...place, at: known?.at ?? Date.now() };
-    setPositionLabel(stamped);
-    saveLastPlace(stamped);
-    return await load(stamped, { quiet });
-  } catch (e) {
-    if (!stillWanted()) return;
-    const why = `Position indisponible : ${e.message}${e.kind === "denied" ? ` ${deniedHelp(isIOS())}` : ""}`;
-    const stored = readStoredPosition();
-    if (stored) {
-      setPositionLabel(stored);
-      const when = stored.at ? ` (${formatLocal(new Date(stored.at), Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })})` : "";
-      // l'essentiel d'abord (ce qui est affiché), puis le motif et l'aide
-      return await load(stored, { note: `Dernière position connue${when}, qui n'est peut-être plus la vôtre. ${why}`, kind: "warn", quiet });
-    } else {
-      const back = state.place ?? readLastPlaceOrDefault();
-      fillSelect(back.id === GEO_ID ? DEFAULT_PLACE.id : back.id);
-      setStatus(`${why} Le lieu affiché n'a pas changé.`, "err");
-      if (!state.data) load(back.id === GEO_ID ? DEFAULT_PLACE : back);
-    }
-  } finally { state.searching--; }
-}
-const readLastPlaceOrDefault = () => { const p = readLastPlace(); return p.id === GEO_ID ? DEFAULT_PLACE : p; };
+const readLastPlaceOrDefault = readLastPlace;
+// Choisir un lieu dans la liste suffit à le valider : la météo se charge aussitôt (choix de l'utilisateur, 22/11/2026). Petit délai :
+// si l'on fait défiler la liste fermée au clavier (une flèche = un changement), seul le dernier lieu est chargé.
 
 const CHANGE_DELAY_MS = 400;
 let changeTimer = null;
 const selectedPlace = () => placeById(select.value);
 function showSelected() {
   clearTimeout(changeTimer);
-  if (select.value === GEO_ID) { showPosition(); return; }
-  posSeq++; // une recherche de position en cours est abandonnée
   const place = selectedPlace();
   if (!place) return;
   saveLastPlace(place);
   load(place);
 }
 select.addEventListener("change", () => { clearTimeout(changeTimer); changeTimer = setTimeout(showSelected, CHANGE_DELAY_MS); });
-$("form").addEventListener("submit", (ev) => { ev.preventDefault(); showSelected(); }); // Entrée dans le formulaire : tout de suite
 
 // « Autre lieu » (loupe, 28/11/2026) : ouvre ou ferme la recherche sous le bloc du lieu ; à l'ouverture, le curseur va dans le champ.
 function setSearch(open) {
@@ -960,7 +776,7 @@ function starButton(place, cls) {
   b.addEventListener("click", (e) => { e.stopPropagation(); toggleFav(place); });
   return b;
 }
-// Étoile à côté du nom du lieu affiché (barre du lieu) ; pas pour « Ma position », toujours en tête.
+// Étoile du lieu choisi (Ailleurs, sous la liste).
 function topStar() {
   const p = state.place;
   return p && p.id !== GEO_ID ? starButton(p, "top-star") : null;
@@ -976,6 +792,7 @@ function changed() {
     state.place = { ...p, id: CUSTOM_ID }; state.customPlace = state.place; saveLastPlace(state.place);
   }
   fillSelect(state.place?.id ?? select.value);
+  if (view.there && homeDlg.open) renderHomeHead(src());
   document.querySelectorAll(".fav-star").forEach((b) => paintStar(b, isFav(state.my, b.dataset.key), b.dataset.name));
   if ($("places-dlg").open) renderPlacesDlg();
 }
@@ -1021,60 +838,34 @@ $("places-close").addEventListener("click", () => placesDlg.close());
 placesDlg.addEventListener("click", (e) => { if (e.target === placesDlg) placesDlg.close(); });
 placesDlg.addEventListener("close", () => $("places-open").focus({ preventScroll: true }));
 
-$("refresh").addEventListener("click", () => { if (select.value === GEO_ID) showPosition(); else if (state.place) load(state.place); }); // « Ma position » : la position est recherchée à nouveau
 // Retour dans l'application (icône de l'écran d'accueil, changement d'onglet, appareil réveillé) : des prévisions périmées sont relues
-// d'elles-mêmes ; en attendant, les anciennes restent affichées. Vue 🥾 ouverte : c'est elle qui est relue (position comprise).
-const lastAutoTry = { page: null, mini: null };
+// d'elles-mêmes ; en attendant, les anciennes restent affichées.
+const lastAutoTry = { page: null };
 async function autoRefresh({ retry = true } = {}) {
   if (document.hidden) return;
-  if (homeDlg.open && geo.data && Date.now() - geo.at >= GEO_MAX_AGE_MS) fillHome(); // écran d'accueil resté ouvert : relu lui aussi
+  if (homeDlg.open && !view.there && geo.data && Date.now() - geo.at >= GEO_MAX_AGE_MS) fillHome(); // Ici resté ouvert : relu lui aussi
   if (homeDlg.open) tickSun(); // minuteur suspendu pendant l'absence : le compte à rebours est remis à l'heure tout de suite
-  const now = Date.now(), view = $("mini").hidden ? "page" : "mini", lastTryMs = retry ? lastAutoTry[view] : null;
+  const now = Date.now(), lastTryMs = retry ? lastAutoTry.page : null;
   let ok;
-  if (view === "mini") {
-    const busy = !geo.shown || $("mini-refresh").disabled; // rien à garder à l'écran, ou recherche déjà en cours
-    if (busy || now - geo.at < GEO_MAX_AGE_MS || (lastTryMs !== null && now - lastTryMs < TRY_GAP_MS)) return;
-    lastAutoTry.mini = now;
-    ok = await locate(true, { quiet: true });
-  } else {
-    const d = state.data;
-    const due = shouldRefresh({
-      hasData: Boolean(d), busy: state.loading || state.searching > 0, lastTryMs, now,
-      fetchedAtMs: Date.parse(d?.metadata.fetchedAt), firstDay: d?.daily[0]?.date, today: d ? localDateISO(new Date(now), d.location.timezone) : null,
-    });
-    if (!due) { if ($("status").className !== "err") updateFreshness(); return; } // une erreur affichée reste lisible
-    lastAutoTry.page = now;
-    if (select.value === GEO_ID) ok = await showPosition({ quiet: Boolean(d) });
-    else {
-      const place = selectedPlace() ?? state.place; // le lieu de la liste, même si son premier chargement avait échoué
-      if (place) ok = await load(place, { quiet: Boolean(d) && place.id === state.place?.id });
-    }
-  }
+  const d = state.data;
+  const due = shouldRefresh({
+    hasData: Boolean(d), busy: state.loading, lastTryMs, now,
+    fetchedAtMs: Date.parse(d?.metadata.fetchedAt), firstDay: d?.daily[0]?.date, today: d ? localDateISO(new Date(now), d.location.timezone) : null,
+  });
+  if (!due) { if (!state.status?.startsWith("Impossible")) updateFreshness(); return; } // une erreur affichée reste lisible
+  lastAutoTry.page = now;
+  const place = selectedPlace() ?? state.place; // le lieu de la liste, même si son premier chargement avait échoué
+  if (place) ok = await load(place, { quiet: Boolean(d) && place.id === state.place?.id });
   if (ok === false && retry) setTimeout(() => autoRefresh({ retry: false }), RETRY_MS);
 }
 document.addEventListener("visibilitychange", () => autoRefresh());
 window.addEventListener("pageshow", (e) => { if (e.persisted) autoRefresh(); }); // page ressortie de la mémoire du navigateur
 
-// Une seule vue depuis le 28/11/2026 (l'ancienne vue détaillée est retirée ; son choix mémorisé est effacé plus bas).
-// Petits « i » des 24 heures et des 7 jours : une liste courte qui s'ouvre et se ferme sous le titre.
-function fillHelp(id, items) {
-  const ul = document.createElement("ul");
-  for (const t of items) { const li = document.createElement("li"); li.textContent = t; ul.append(li); }
-  $(id).replaceChildren(ul);
-}
-fillHelp("compact-help", COMPACT_HELP_ITEMS);
-for (const [btn, box] of [["compact-info-btn", "compact-help"], ["hourly-info-btn", "hourly-help"]]) {
-  $(btn).addEventListener("click", () => {
-    const open = $(box).hidden; // hidden = fermé : un clic l'ouvre
-    $(box).hidden = !open;
-    $(btn).setAttribute("aria-expanded", String(open));
-  });
-}
-// Sections repliables (bouton à flèche seule) : l'infobulle dit ce que fera le clic, selon l'état.
-for (const d of document.querySelectorAll("details.fold")) {
-  foldTip(d, `« ${(d.querySelector("h2 .h2-main") ?? d.querySelector("h2")).textContent.trim()} »`);
-}
-try { localStorage.removeItem("meteo.theme"); localStorage.removeItem("meteo.view"); } catch { /* ignoré */ }
+// Carnet de relevés supprimé le 06/12/2026 : ses relevés (positions arrondies comprises) sont effacés de l'appareil. Dernière position
+// de l'ancienne « 📍 Ma position » (lot 4b, même jour) : elle ne sert plus qu'à savoir que la position a déjà servi, puis est effacée.
+let usedPosition = false;
+try { usedPosition = Boolean(localStorage.getItem(POSITION_KEY)); } catch { /* ignoré */ }
+try { for (const k of ["meteo.theme", "meteo.view", "meteo.journal", POSITION_KEY]) localStorage.removeItem(k); } catch { /* ignoré */ }
 {
   let flag = null;
   try { flag = localStorage.getItem(HOME_KEY); } catch { /* stockage indisponible */ }
@@ -1082,10 +873,10 @@ try { localStorage.removeItem("meteo.theme"); localStorage.removeItem("meteo.vie
   info = initInfo({ homeTab: true, fillHome: fillHomeLegend }); // onglet « Accueil » : l'écran d'accueil existe sur tous les appareils (28/11/2026)
   const mode = homeMode({
     forced, flag,
-    used: lastPlaceId() === GEO_ID || Boolean(readStoredPosition()) || loadJournal().length > 0,
+    used: lastPlaceId() === GEO_ID || usedPosition,
   });
-  if (mode !== "none") openHome(mode);
-  document.documentElement.classList.remove("home-boot");
+  // Sans position (refusée, ou jamais acceptée et invitation déjà déclinée) : « Ailleurs », au dernier lieu choisi.
+  if (mode !== "none") openHome(mode); else setView(true);
 }
-// Premier lancement : lieu mémorisé (Bar-le-Duc par défaut).
-if (lastPlaceId() === GEO_ID) { select.value = GEO_ID; setPositionLabel(readStoredPosition()); showPosition(); } else load(readLastPlace());
+// Lieu de « Ailleurs » : le dernier choisi (Bar-le-Duc par défaut), chargé dès le lancement.
+if (!state.loading && !state.data) load(initial);
