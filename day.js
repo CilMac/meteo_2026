@@ -4,8 +4,8 @@
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=d47fb33c";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=a0d086a7";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=597f8b1e";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=0e60ad20";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -146,6 +146,12 @@ export const dayRelative = (i) => ["aujourd'hui", "demain"][i] ?? `dans ${i} jou
 export const tempRange = (m) => (!isNum(m.tmin) ? "—" : num0(m.tmin) === num0(m.tmax) ? deg(m.tmin) : `${deg(m.tmin)} à ${deg(m.tmax)}`);
 // Réglette des jours (07/12/2026) : « Auj. », puis le jour de la semaine en 3 lettres (« Mar »).
 export const dayShort = (iso, i) => (i === 0 ? "Auj." : new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/\.$/, "").replace(/^./, (c) => c.toUpperCase()));
+// Ligne repliée du détail d'un jour (07/12/2026) : « Ven. 11 déc. », ciel et minimale / maximale.
+export function dayMiniText(data, i) {
+  const d = data.daily[i], info = weatherInfo(d.weatherCode.value, false);
+  const date = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.date}T12:00:00Z`)).replace(/^./, (c) => c.toUpperCase());
+  return { date, icon: info.icon, label: info.label, temps: `${deg(d.tempMin.value)} / ${deg(d.tempMax.value)}` };
+}
 export const longDay = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const dayButton = (data, i) => (i === 0 ? "Auj." : cap(dayLabel(data.daily[i].date)));

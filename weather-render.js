@@ -91,46 +91,6 @@ export function modelRun(models, at) {
 // Une valeur non nulle reste visible (4 % minimum) ; un vrai zéro donne une barre vide.
 export const minVisible = (pct) => (pct > 0 ? Math.max(pct, 4) : 0);
 
-// Mot d'un jour pour le résumé (28/11/2026) : « pluie probable » dès LIKELY_PCT, « pluie possible » dès RISK_PCT ; en dessous, avec de l'eau :
-// « quelques gouttes » sous 1 mm, « pluie peu probable » à partir de 1 mm (ou « pluie » sans probabilité). 0 mm et moins de RISK_PCT : non cité.
-export function rainDayWord(mm, p) {
-  if (isNum(p) && p >= RISK_PCT) return `pluie ${probWord(p)}`;
-  if (!isNum(mm) || mm <= 0) return null;
-  if (mm < 1) return "quelques gouttes";
-  return isNum(p) ? "pluie peu probable" : "pluie";
-}
-const joinFr = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} et ${a[a.length - 1]}`);
-// Jours cités d'un groupe, regroupés par mot, chacun avec ses chiffres : « pluie possible mer 02/12 (0,7 mm, 63 %) et jeu 03/12 (4,1 mm, 61 %) ».
-// Plus de deux jours : les deux plus marqués (probabilité, puis quantité), suivis de « … ».
-function citeRainDays(days) {
-  const cited = days.map((d) => ({ d, word: rainDayWord(d.precipSum.value, d.precipProbMax?.value) })).filter((x) => x.word);
-  if (!cited.length) return null;
-  const mark = (x) => (x.d.precipProbMax?.value ?? 0) * 1000 + (x.d.precipSum.value ?? 0);
-  const kept = cited.length > 2 ? [...cited].sort((a, b) => mark(b) - mark(a)).slice(0, 2).sort((a, b) => a.d.dayIndex - b.d.dayIndex) : cited;
-  const nums = (d) => [isNum(d.precipSum.value) ? `${num1(d.precipSum.value)}\u00a0mm` : null, isNum(d.precipProbMax?.value) ? `${num0(d.precipProbMax.value)}\u00a0%` : null].filter(Boolean).join(", ");
-  const groups = [];
-  for (const x of kept) { const g = groups.find((y) => y.word === x.word); if (g) g.items.push(x); else groups.push({ word: x.word, items: [x] }); }
-  return groups.map((g) => `${g.word} ${joinFr(g.items.map((x) => `${dayLabel(x.d.date)} (${nums(x.d)})`))}`).join(", ") + (cited.length > 2 ? ", …" : "");
-}
-const capFirst = (t) => t[0].toUpperCase() + t.slice(1);
-// Résumé des 7 jours : températures, puis la pluie jour par jour (aujourd'hui à J+3, puis « Moins fiable : » J+4 à J+6), jamais « sec » avec de l'eau.
-export function weekSummary(days) {
-  const maxes = days.map((d) => d.tempMax.value).filter(isNum);
-  const parts = [];
-  if (maxes.length) parts.push(`Maximales de ${num0(Math.min(...maxes))} à ${num0(Math.max(...maxes))} °C sur la période.`);
-  const near = days.filter((d) => d.dayIndex <= RAIN_MM_UNTIL), far = days.filter((d) => d.dayIndex > RAIN_MM_UNTIL);
-  const allDry = (list) => list.length > 0 && list.every((d) => d.precipSum.value === 0 && !(d.precipProbMax?.value >= RISK_PCT));
-  const a = citeRainDays(near), b = citeRainDays(far);
-  if (!a && !b && allDry(days)) parts.push(`Sec sur les ${days.length} jours.`);
-  else {
-    if (a) parts.push(`${capFirst(a)}.`);
-    else if (allDry(near)) parts.push(near.length > 1 ? `Sec jusqu'à ${dayLabel(near[near.length - 1].date)}.` : "Sec aujourd'hui.");
-    if (b) parts.push(`Moins fiable : ${b}.`);
-    if ([...near, ...far].some((d) => !isNum(d.precipSum.value))) parts.push("Pluie inconnue certains jours.");
-  }
-  return parts.join(" ");
-}
-
 // Jours marqués d'une pastille rouge : seuils propres à l'application (pas une vigilance officielle), un sujet par onglet.
 // Pluie : jusqu'à J+3 seulement (quantité non fiable au-delà, mesuré) ; température et vent : jusqu'à J+6, dernier jour affiché (page coupée à 7 jours le 28/11/2026).
 // La valeur comparée est la valeur AFFICHÉE (arrondie), pour qu'un « 90 km/h » lu soit toujours marqué.
@@ -284,7 +244,7 @@ export function buildWarnings(data, warnings) {
   if (warnings.status !== "confirmed") {
     card.append(h("p", { class: "w-status", text: "Vigilance officielle : non confirmée" }),
       h("p", { class: "muted small", text: warnings.reason }),
-      h("p", {}, link(warnings.link, `${warnings.linkName} ↗`), warnings.extra ? [" · ", link(warnings.extra.url, `${warnings.extra.name} ↗`)] : null),
+      h("p", { class: "w-links" }, link(warnings.link, `${warnings.linkName} ↗`), warnings.extra ? link(warnings.extra.url, `${warnings.extra.name} ↗`) : null), // côte à côte s'ils tiennent, sinon l'un sous l'autre (plus de « · » orphelin en bout de ligne, 07/12/2026)
       h("p", { class: "muted small", text: "Le beau temps prévu ne permet pas de conclure à l'absence de vigilance." }));
     return card;
   }

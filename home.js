@@ -3,7 +3,7 @@
 import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=ca3afc49";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
-import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, weekSummary, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=d47fb33c";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=597f8b1e";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -325,6 +325,11 @@ function skyBtn(info) {
   b.setAttribute("aria-label", "Carte de la pluie");
   return b;
 }
+// Ligne repliée du haut (07/12/2026) : ciel et température de maintenant, en bref.
+export function homeMiniText(data) {
+  const c = data.current, info = weatherInfo(c.weatherCode, c.time ? isNight(c.time, data.daily) : false);
+  return { icon: info.icon, label: info.label, temp: deg(c.temp) };
+}
 export function buildHomeNow(data, pressureEl) {
   const c = data.current, info = weatherInfo(c.weatherCode, c.time ? isNight(c.time, data.daily) : false), from = windFrom(c.windDir);
   const out = document.createDocumentFragment();
@@ -495,7 +500,7 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
 
 // Carte des 7 jours (06/12/2026, lot 3) : le nom de chaque jour ouvre son détail, à la position (écouteur délégué dans app.js),
 // souligné comme sur la page, sur fond rouge si le jour est hors du commun. Séparateur « fiabilité en baisse » avant J+4,
-// puis la ligne Modèles, l'écart des rafales (⚠, jamais corrigé) et le résumé de la semaine.
+// puis la ligne Modèles, l'écart des rafales (⚠, jamais corrigé). Plus de résumé de la semaine (07/12/2026 : il répétait les lignes).
 const LONG_DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 function weekDayBtn(r) {
   const b = el("button", `day-open${r.alert ? " day-alert" : ""}`, r.label, said(`, détail du jour${r.alert ? `, hors du commun : ${r.alert}` : ""}`));
@@ -518,11 +523,10 @@ function buildWeek(data) {
         el("span", `nw${r.gustRed ? " is-extreme" : ""}`, r.gustRed ? RED() : null, "raf.\u00a0", r.gust,
           r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
   }
-  const odd = rows.filter((r) => r.odd), text = weekSummary(firstWeek(data));
+  const odd = rows.filter((r) => r.odd);
   return el("section", "home-zone home-week", el("h2", "", "7 jours"), grid,
     el("p", "muted small models-line", weekModels(data)),
-    odd.length ? el("p", "muted small gust-note", `⚠ ${odd.map((r) => r.label).join(", ")} : rafales max inférieures au vent max (écart de la source, non corrigé).`) : null,
-    text ? el("p", "home-wk-sum", text) : null);
+    odd.length ? el("p", "muted small gust-note", `⚠ ${odd.map((r) => r.label).join(", ")} : rafales max inférieures au vent max (écart de la source, non corrigé).`) : null);
 }
 
 // Glissement (27/11/2026) : un seul numéro de page pour les deux tuiles. Pendant le geste, les deux pistes suivent le doigt ensemble ;

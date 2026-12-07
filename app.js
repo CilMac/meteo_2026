@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=8851c587";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=a0d086a7";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, longDay } from "./day.js?v=210970bb";
+import { initWalk } from "./walkui.js?v=807263d2";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=0e60ad20";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=0fc51244";
 import { localToMs, fetchNextHour } from "./walk.js?v=ca3afc49";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
@@ -17,7 +17,7 @@ import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=d47fb33c";
+import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=597f8b1e";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -360,7 +360,7 @@ function renderHomeHead(s) {
 function renderHome() {
   const s = src(), { data } = s;
   renderHomeHead(s);
-  if (!data) { $("home-now").replaceChildren(); $("home-body").replaceChildren(); return; } // Ailleurs, lieu en cours de chargement
+  if (!data) { $("home-now").replaceChildren(); $("home-body").replaceChildren(); homeBar.replaceChildren(); return; } // Ailleurs, lieu en cours de chargement
   const { steps } = s;
   showPressure(homeBaroBtn.lastElementChild, s.pressure);
   homeBaroBtn.disabled = typeof s.pressure?.hpa !== "number"; // sans valeur, rien à montrer sur le cadran
@@ -370,6 +370,7 @@ function renderHome() {
   const storm = stormText(s.storms, homeTime);
   const precip = precipText(s.precip, homeTime);
   $("home-now").replaceChildren(buildHomeNow(data, homeBaroBtn)); // bouton « icône, valeur, tendance » : ouvre le baromètre
+  fillHomeBar(s);
   if (home.pageOf !== data) Object.assign(home, { page: 0, pageOf: data }); // nouvelles valeurs : retour aux 4 premières heures
   // Avertissements : les 4 premières heures seulement (leurs textes disent « dans les 4 heures »).
   $("home-body").replaceChildren(buildHome({ data, steps, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
@@ -379,21 +380,27 @@ function renderHome() {
   tickSun();
 }
 // Bas de l'écran (06/12/2026, lot 4a) : vigilances et sources, repliées, puis les attributions obligatoires (ECCC si ses alertes sont
-// affichées). Mêmes blocs qu'avant sur la page ; Ici, ce sont celles de la position. Redessinées seules quand la vigilance arrive.
-function foldZone(cls, title, status, alert, body) {
-  const d = document.createElement("details"), sum = document.createElement("summary"), h2 = document.createElement("h2"), st = document.createElement("span");
-  d.className = `home-zone fold home-fold ${cls}`; h2.textContent = title; st.className = `fold-status${alert ? " is-alert" : ""}`; st.textContent = status;
-  sum.append(h2, st); d.append(sum, body);
+// affichées). Ici, ce sont celles de la position. Redessinées seules quand la vigilance arrive.
+// Une seule tuile depuis le 07/12/2026 (demandé : deux tuiles regroupées, flèche plus discrète) : sous le titre, une ligne d'état
+// par partie (la vigilance reste lisible repliée) ; dépliée, ces lignes disparaissent (sinon tout était dit deux fois : « confus »)
+// et chaque partie commence par son petit titre : l'état de la vigilance, puis « Sources et limites ».
+function foldZone(cls, title, statuses, ...body) {
+  const d = document.createElement("details"), sum = document.createElement("summary"), h2 = document.createElement("h2");
+  d.className = `home-zone fold home-fold ${cls}`; h2.textContent = title; sum.append(h2);
+  for (const [text, alert] of statuses) { const st = document.createElement("span"); st.className = `fold-status${alert ? " is-alert" : ""}`; st.textContent = text; sum.append(st); }
+  d.append(sum, ...body);
   return foldTip(d, `« ${title} »`);
 }
+const foldPart = (title) => { const h = document.createElement("h3"); h.className = "home-fold-part"; h.textContent = title; return h; };
 function renderHomeInfo() {
   const s = src(), body = $("home-body");
   if (!s.data || !body.childElementCount) return;
   const old = body.querySelector(".home-info"), wasOpen = [...(old?.querySelectorAll("details.home-fold") ?? [])].map((d) => d.open);
   const st = warningsStatus(s.data, s.warnings), box = document.createElement("div");
   box.className = "home-info";
-  box.append(foldZone("home-warn", "Vigilances et informations utiles", st.text, st.alert, buildWarnings(s.data, s.warnings)),
-    foldZone("home-sources", "Sources et limites", "Modèles utilisés, dates, données manquantes, limites", false, buildSources(s.data, s.warnings)),
+  box.append(foldZone("home-more-info", "Vigilances, sources et limites",
+    [[st.text, st.alert], ["Modèles utilisés, dates, données manquantes, limites", false]],
+    buildWarnings(s.data, s.warnings), foldPart("Sources et limites"), buildSources(s.data, s.warnings)),
     buildAttribution(s.data, s.warnings));
   box.querySelectorAll("details.home-fold").forEach((d, i) => { d.open = wasOpen[i] ?? false; }); // un redessin ne referme pas ce qui était ouvert
   if (old) old.replaceWith(box); else body.append(box);
@@ -566,6 +573,36 @@ function wireToTop(dlg) {
 }
 wireToTop(homeDlg);
 wireToTop(dayDlg);
+// Ligne repliée (07/12/2026, maquette maquettes/bandeau-compact.html, choix C) : le bandeau du haut ne reste plus fixé ; quand il est
+// sorti de l'écran (Ici, Ailleurs) ou dès que la pilule de retour est sortie (détail d'un jour, qui défile peu), une ligne fixe de 52 px glisse
+// à sa place, par-dessus le contenu (rien ne saute). watched : l'élément dont la sortie la fait apparaître.
+function wireMiniBar(dlg, watched) {
+  const bar = document.createElement("div");
+  bar.className = "mini-bar"; bar.inert = true;
+  dlg.querySelector(".home-in").prepend(bar);
+  new IntersectionObserver(([e]) => {
+    const on = dlg.open && !e.isIntersecting && e.boundingClientRect.height > 0 && e.boundingClientRect.bottom < 60; // parti vers le haut, pas caché
+    bar.classList.toggle("is-on", on); bar.inert = !on;
+  }, { root: dlg, rootMargin: "-52px 0px 0px 0px" }).observe(watched);
+  return bar;
+}
+const homeBar = wireMiniBar(homeDlg, homeDlg.querySelector(".home-top"));
+const dayBar = wireMiniBar(dayDlg, dayDlg.querySelector(".day-nav")); // dès que la pilule de retour sort : le retour reste toujours à portée
+const barText = (cls, text, title) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; if (title) s.title = title; return s; };
+// Ici : épingle et nom de la position ; Ailleurs : nom du lieu choisi. Puis ciel et température, ↻ et « i » (mêmes actions que le bandeau).
+function fillHomeBar(s) {
+  const m = homeMiniText(s.data), name = barText("mb-name", "");
+  if (s.here) name.append(buildPin());
+  name.append(s.here ? s.data.location.name : state.place?.name ?? s.data.location.name);
+  const copy = (id) => {
+    const b = document.createElement("button"), src = $(id);
+    b.type = "button"; b.className = `btn nav-sq${id === "home-info" ? " home-i" : ""}`; b.innerHTML = src.innerHTML;
+    b.title = src.title; b.setAttribute("aria-label", src.getAttribute("aria-label"));
+    b.addEventListener("click", () => (id === "home-info" ? info?.openHome(b) : src.click())); // l'aide rend le focus à ce bouton-ci
+    return b;
+  };
+  homeBar.replaceChildren(name, barText("mb-wx", `${m.icon}\u00a0${m.temp}`, m.label), barText("mb-sp", ""), copy("home-refresh"), copy("home-info"));
+}
 const dayView = { i: 0, from: null, home: false, data: null }; // home : ouvert depuis l'écran d'accueil (position), sinon la page ; data : prévision dessinée
 // Source du détail : la page (lieu affiché) ou, depuis les 7 jours de l'écran d'accueil (06/12/2026), la position de l'appareil.
 const daySrc = () => (dayView.home ? { d: geo.data, place: geo.place } : { d: state.data, place: state.place });
@@ -605,6 +642,10 @@ function showDay(i) {
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
   $("day-when").textContent = `${place} · ${dayRelative(i)}`;
   $("day-back-name").textContent = place; // retour vers l'écran du même lieu (Ici ou Ailleurs)
+  const m = dayMiniText(d, i), back = $("day-close").cloneNode(true);
+  back.removeAttribute("id"); back.querySelector("#day-back-name")?.removeAttribute("id"); back.classList.add("is-small");
+  back.addEventListener("click", () => dayDlg.close());
+  dayBar.replaceChildren(back, barText("mb-wx", `${m.date} · ${m.icon}\u00a0${m.temps}`, m.label));
   $("day-close").title = `Retour à ${place}`; $("day-close").setAttribute("aria-label", `Retour à ${place}`);
   $("day-top").replaceChildren(buildDayTop(d, i));
   $("day-days").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("is-on", j === i); if (j === i) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); });
