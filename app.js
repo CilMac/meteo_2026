@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=807263d2";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=0e60ad20";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=0fc51244";
-import { localToMs, fetchNextHour } from "./walk.js?v=ca3afc49";
+import { initWalk } from "./walkui.js?v=ec136d65";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=274e7ebc";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=43fe5e29";
+import { localToMs, fetchNextHour } from "./walk.js?v=ca4689e0";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
@@ -306,6 +306,8 @@ const walk = initWalk({
   getStorms: () => src().storms, // orages observés par les stations (repris en tête de « Balade ? »)
   getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
   fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
+  // « 12 h » : lever ou coucher du soleil dans l'heure qui se termine à `ms` (même règle que les colonnes de l'écran)
+  getSun: (ms) => { const d = src().data; return d ? hourSun(localIso(ms, d.location.timezone ?? DEVICE_TZ), d.daily) : null; },
   isTomorrow: (ms) => { const tz = src().data?.location.timezone ?? DEVICE_TZ; return localIso(ms, tz).slice(0, 10) > localIso(Date.now(), tz).slice(0, 10); },
 });
 // Écran d'accueil : toucher une heure ouvre « Balade ? » pour un départ à cette heure (27/11/2026) ; la première colonne est l'heure en cours.
@@ -640,13 +642,13 @@ function showDay(i) {
   const { d, place: at } = daySrc(), place = at?.name ?? d.location.name, body = $("day-body"), part = dayParts[i];
   dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
-  $("day-when").textContent = `${place} · ${dayRelative(i)}`;
-  $("day-back-name").textContent = place; // retour vers l'écran du même lieu (Ici ou Ailleurs)
-  const m = dayMiniText(d, i), back = $("day-close").cloneNode(true);
-  back.removeAttribute("id"); back.querySelector("#day-back-name")?.removeAttribute("id"); back.classList.add("is-small");
-  back.addEventListener("click", () => dayDlg.close());
-  dayBar.replaceChildren(back, barText("mb-wx", `${m.date} · ${m.icon}\u00a0${m.temps}`, m.label));
+  $("day-when").textContent = dayRelative(i).replace(/^./, (c) => c.toUpperCase()); // le lieu est en haut, à côté du rond ← (choix D, 07/12/2026)
+  $("day-back-name").textContent = place;
   $("day-close").title = `Retour à ${place}`; $("day-close").setAttribute("aria-label", `Retour à ${place}`);
+  const m = dayMiniText(d, i), lead = $("day-close").parentElement.cloneNode(true);
+  lead.classList.add("is-small"); lead.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  lead.querySelector("button").addEventListener("click", () => dayDlg.close());
+  dayBar.replaceChildren(lead, barText("mb-wx", `${m.date} · ${m.icon}\u00a0${m.temps}`, m.label));
   $("day-top").replaceChildren(buildDayTop(d, i));
   $("day-days").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("is-on", j === i); if (j === i) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); });
   body.querySelectorAll(":scope > :is(.day-alerts, .day-sep, .day-models)").forEach((n) => n.remove());

@@ -72,10 +72,10 @@ export function stormAt(block, i, mainModel, models) {
   for (const mod of voices) { const c = column(block, "weather_code", mod, models)?.[i]; if (STORM_CODES.includes(c)) { by.push(mod); codes.push(c); } }
   return by.length ? { by, hail: codes.some((c) => HAIL_CODES.includes(c)) } : null;
 }
-const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", gust: "wind_gusts_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility" };
+const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", gust: "wind_gusts_10m", wind: "wind_speed_10m", dir: "wind_direction_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility" };
 const HOURLY = { prob: "precipitation_probability", depth: "snow_depth", uv: "uv_index" };
 
-// Lecture : { rows, hourly, prob (%), depth (m de neige au sol), uv } ; rows = [{ t (fin du pas, ms UTC), mm, snow (cm), code, gust, feels, temp, day, vis, src }],
+// Lecture : { rows, hourly, prob (%), depth (m de neige au sol), uv } ; rows = [{ t (fin du pas, ms UTC), mm, snow (cm), code, gust, wind, dir, feels, temp, day, vis, src }],
 // src = modèle de chaque valeur ({ mm: "meteofrance_seamless", … }).
 export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.walk } = {}) {
   const models = walkModels(plan);
@@ -135,7 +135,7 @@ export function hourlyAt(hourly, t) {
 
 // « Modèles : pluie, neige, type de temps, température, rafales : Météo-France ; probabilité : ECMWF ; visibilité, UV : choix automatique d'Open-Meteo. »
 // Seules les grandeurs qui ont une valeur dans la fenêtre sont citées ; plusieurs modèles pour une même grandeur : « A puis B » (ordre des pas).
-const SOURCE_WORDS = [["mm", "pluie"], ["snow", "neige"], ["code", "type de temps"], ["temp", "température"], ["feels", "ressenti"], ["gust", "rafales"], ["vis", "visibilité"]];
+const SOURCE_WORDS = [["mm", "pluie"], ["snow", "neige"], ["code", "type de temps"], ["temp", "température"], ["feels", "ressenti"], ["wind", "vent"], ["dir", "direction du vent"], ["gust", "rafales"], ["vis", "visibilité"]];
 const HOURLY_WORDS = [["prob", "probabilité"], ["depth", "neige au sol"], ["uv", "UV"]];
 export function walkSources(steps, hourSrc = {}) {
   const groups = new Map(); // libellé des modèles → grandeurs
@@ -197,7 +197,9 @@ export function walkRemarks(steps, { depth = null, uv = null, wet = false, now =
   if (feelsMin <= COLD_DANGER) add("danger", "🥶", `Froid extrême : ressenti ${Math.round(feelsMin)} °C. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);
   else if (feelsMin <= COLD_WARN) add("warn", "🧤", `Gel : ressenti ${Math.round(feelsMin)} °C. Bonnet, gants et plusieurs couches chaudes.`);
   else if (feelsMin <= COLD_INFO) add("info", "🧣", `Frais : ressenti ${Math.round(feelsMin)} °C. Prévoyez une couche chaude.`);
+  const frost = r.find((x) => x.icon === "🧤"); // « Gel : ressenti … » déjà dit : le verglas s'y ajoute (une seule carte « Froid et gel », 07/12/2026)
   if (tempMin <= 1 && wet) add("warn", "🧊", "Température proche de 0 °C avec des précipitations : risque de verglas sur les routes et les sentiers. Marchez prudemment, chaussures adhérentes.");
+  else if (tempMin <= 0 && frost) frost.text = `Froid et gel : ressenti ${Math.round(feelsMin)}\u00a0°C, air à ${Math.round(tempMin)}\u00a0°C. Bonnet, gants et plusieurs couches chaudes. Plaques de verglas possibles là où le sol est humide ou à l'ombre.`;
   else if (tempMin <= 0) add("info", "🧊", `Gel (${Math.round(tempMin)} °C) : plaques de verglas possibles là où le sol est humide ou à l'ombre.`);
   if (isNum(depth) && depth >= 0.01) add(depth >= 0.2 ? "warn" : "info", "⛄", `Neige au sol : environ ${Math.round(depth * 100)} cm. Chaussures adaptées ; sentiers glissants ou difficiles à lire.`);
   if (Number.isFinite(vis) && (vis < FOG_WARN_M || steps.some((s) => FOG_CODES.includes(s.code)))) {
@@ -210,6 +212,38 @@ export function walkRemarks(steps, { depth = null, uv = null, wet = false, now =
   if (days.every((d) => d === 0)) add("info", "🔦", "Il fait nuit : lampe frontale ou vêtements visibles, restez sur des chemins connus.");
   else if (days[0] === 1 && days.includes(0)) add("info", "🌆", `La nuit tombe dans environ ${minutes(steps[days.indexOf(0)].t - STEP_MS - now)} min : prévoyez une lampe.`);
   return r;
+}
+
+// Ligne « température et vent » sous le verdict (07/12/2026) : au départ (premier quart d'heure) pour le ciel, la température et la direction ;
+// sur l'heure pour le ressenti (le plus bas), le vent et les rafales (les plus forts : jamais de moyenne). Absent = null, jamais 0 deviné.
+export function walkWeather(steps) {
+  const s0 = steps[0] ?? {}, lo = (k) => { const v = min(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; }, hi = (k) => { const v = max(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; };
+  const at = (k) => (isNum(s0[k]) ? s0[k] : null);
+  return { code: at("code"), day: at("day"), temp: at("temp"), feels: lo("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir") };
+}
+
+// Les 12 prochaines heures (bouton « 12 h » de Balade, 07/12/2026), tirées des quarts d'heure déjà lus (aucun appel en plus).
+// Une ligne par heure locale : la première est l'heure en cours (« 20 h » = de 19 h à 20 h). isHourEnd(t) dit si l'instant t tombe
+// sur une heure pleine du fuseau du lieu (fuseaux à la demi-heure compris). Par ligne : pluie et neige = somme des 4 quarts d'heure
+// (un quart manquant : null, jamais une somme partielle) ; ciel = type de temps le plus marqué de l'heure ; vent et rafales = les plus
+// forts de l'heure (jamais de moyenne) ; température, ressenti, direction, jour/nuit = à l'heure dite ; probabilité = celle de l'heure.
+// → [{ end (ms), mm, snow, code, day, temp, feels, wind, gust, dir, prob, steps }], au plus n lignes (moins si les données manquent).
+export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
+  const sorted = [...(rows ?? [])].sort((a, b) => a.t - b.t);
+  const first = sorted.find((r) => r.t > now && isHourEnd(r.t));
+  if (!first) return [];
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const end = first.t + k * HOUR_MS;
+    const steps = sorted.filter((r) => r.t > end - HOUR_MS && r.t <= end);
+    const last = steps.find((r) => r.t === end);
+    if (!last) break; // plus de données
+    const sum = (key) => (steps.length === 4 && steps.every((s) => isNum(s[key])) ? Math.round(steps.reduce((a, s) => a + s[key], 0) * 100) / 100 : null);
+    const hi = (key) => { const v = max(steps.map((s) => s[key])); return Number.isFinite(v) ? v : null; };
+    const at = (key) => (isNum(last[key]) ? last[key] : null);
+    out.push({ end, mm: sum("mm"), snow: sum("snow"), code: hi("code"), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
+  }
+  return out;
 }
 
 const WORDS = {
@@ -244,10 +278,9 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const remarks = walkRemarks(steps, { depth, uv, wet: anyWet, now });
   const facts = [];
   if (maxLvl > 0) facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
-  facts.push(kind === "snow" ? `Cumul de neige approximatif sur l'heure : ${fr1(snowSum)} cm.` : `Cumul approximatif sur l'heure : ${fr1(mmSum)} mm.`);
+  // cumul : seulement s'il n'est pas nul (07/12/2026 : « 0 mm » répétait le verdict « Sec dans l'heure »)
+  if (kind === "snow" ? snowSum > 0 : mmSum > 0) facts.push(kind === "snow" ? `Cumul de neige approximatif sur l'heure : ${fr1(snowSum)} cm.` : `Cumul approximatif sur l'heure : ${fr1(mmSum)} mm.`);
   if (isNum(prob)) facts.push(`Probabilité de précipitations de ${later ? "l'heure de départ" : "l'heure en cours"} : ${Math.round(prob)} % (la probabilité et la quantité sont deux informations distinctes).`);
-  const tmin = min(steps.map((s) => s.temp)), fmin = min(steps.map((s) => s.feels));
-  if (Number.isFinite(tmin)) facts.push(`Température : ${Math.round(tmin)} °C${Number.isFinite(fmin) ? `, ressentie ${Math.round(fmin)} °C au plus bas` : ""}.`);
   const danger = remarks.some((r) => r.sev === "danger");
   const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });
 
@@ -269,7 +302,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", "Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.");
     return drops
       ? out("light", "Au plus quelques gouttes", "Les modèles annoncent un peu de bruine ou quelques gouttes dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.")
-      : out("go", "Sec dans l'heure", "Aucune précipitation prévue dans l'heure qui suit (0 mm à chaque quart d'heure, aucune bruine annoncée) : vous pouvez partir vous promener.");
+      : out("go", "Sec dans l'heure", "Aucune précipitation prévue dans l'heure qui suit. Vous pouvez partir vous promener.");
   }
 
   const first = wet.indexOf(true), last = wet.lastIndexOf(true);
