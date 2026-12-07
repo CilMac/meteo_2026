@@ -476,25 +476,41 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-hours { padding: 12px 4px; }
 .home-hgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* 12 heures en 3 pages (27/11/2026) : la piste glisse sous le doigt, puis se cale sur une page ; le défilement vertical reste au navigateur. */
-.home-swipe { position: relative; }
 .home-pager { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .home-slide { display: flex; will-change: transform; }
 .home-slide.is-snapping { transition: transform 0.28s ease-out; }
 .home-page { flex: 1 1 0; min-width: 0; overflow: hidden; } /* rien d'une page ne déborde sur sa voisine */
-.home-rain-in { position: relative; }
-/* Capsule ‹ | › | 1/3 (28/11/2026) : dessin de celle du détail d'un jour, en haut à droite de la tuile de pluie, centrée sur la ligne du titre.
-   34 px dessinés pour ne pas couvrir la ligne sous le titre ; zone de toucher des flèches portée à 44 px par ::after. */
-.home-caps { position: absolute; top: -5.5px; right: -2px; z-index: 1; display: flex; height: 34px; border: 1px solid var(--home-edge); border-radius: 11px; background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.home-page-n { display: grid; place-items: center; min-width: 40px; padding: 0 5px; border-left: 1px solid var(--home-edge); color: var(--ink); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.home-swipe .home-page h2 { padding-right: 114px; } /* place de la capsule */
-.home-chev { position: relative; display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.home-chev::after { content: ""; position: absolute; inset: -5px 0; } /* toucher : 44 px de haut */
-.home-chev + .home-chev { border-left: 1px solid var(--home-edge); }
-.home-chev:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; } /* première ou dernière page : grisée */
-.home-chev:active svg { transform: scale(.85); } .home-chev:disabled:active svg { transform: none; }
-.home-chev:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.hl-chev { width: 10px; height: 18px; margin: 0 4px; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.home-chev svg { width: 8px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Défilement continu des 24 heures (07/12/2026, maquette maquettes/defilement-continu.html) : 4 heures entières + le quart de la suivante
+   (PEEK de home.js : 4,25 colonnes par fenêtre, à changer ensemble), pâli en dégradé pour inviter à balayer ; --off = décalage en heures. */
+.home-where-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; margin: -4px 0 2px; }
+.home-where { color: var(--primary); font-size: 14px; font-weight: 700; line-height: 1.3; }
+.home-now-btn { flex: none; padding: 6px 12px; border: 1.5px solid var(--precip-border); border-radius: 999px; background: var(--precip-sel); color: var(--primary); font: 600 13px/1 inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.home-now-btn[hidden] { display: none; } .home-now-btn:active { transform: scale(.96); }
+.home-view { --off: 0; position: relative; overflow: hidden; container-type: inline-size; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.home-strip { display: flex; transform: translateX(calc(var(--off) * -100cqw / 4.25)); will-change: transform; }
+.home-view.is-snapping .home-strip { transition: transform 0.28s ease-out; }
+.home-view::after { content: ""; position: absolute; inset: 0 0 0 auto; width: calc(100% * 0.25 / 4.25); background: linear-gradient(90deg, transparent, var(--surface) 85%); pointer-events: none; transition: opacity .2s; }
+.home-view.is-end::after { opacity: 0; } /* dernière heure atteinte : rien à suivre */
+.home-cols.home-strip { gap: 0; }
+.home-strip > .home-track { flex: none; width: calc(100cqw / 17 - 3px); margin-right: 3px; }
+.home-axis.home-strip { justify-content: flex-start; }
+.home-axis.home-strip > span { flex: none; width: calc(100cqw / 4.25); }
+.home-axis .is-mid { color: var(--primary); font-weight: 700; } /* minuit */
+.home-track.is-past { opacity: .35; } /* quarts d'heure déjà passés de l'heure en cours */
+.home-hstrip > .home-hour { flex: none; width: calc(100cqw / 4.25); }
+.home-hstrip:not(.has-next) .home-h-day { display: none; }
+/* Réglette des 24 heures, sous les heures : barre bleue = les 4 heures affichées, trait = minuit. */
+.home-ruler { padding: 0 4px; }
+.home-rtrack { position: relative; height: 26px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.home-rtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.home-rwin { position: absolute; top: 5px; height: 16px; border-radius: 8px; background: var(--primary); opacity: .85; transition: left 0.28s ease-out; }
+.home-rwin.is-live { transition: none; }
+.home-rmid { position: absolute; top: 3px; width: 2px; height: 20px; margin-left: -1px; background: var(--muted); }
+.home-rlab { position: relative; height: 17px; color: var(--muted); font-size: 12px; line-height: 17px; }
+.home-rlab span { position: absolute; left: 0; white-space: nowrap; } .home-rlab .is-end { left: auto; right: 0; } .home-rlab .is-mid { color: var(--primary); font-weight: 600; }
+.home-rtrack:focus-visible { outline: 3px solid var(--precip-border); outline-offset: 3px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .home-view.is-snapping .home-strip, .home-rwin { transition: none; } }
+.hl-ruler { position: relative; display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); } .hl-ruler i { position: absolute; left: 8px; top: -4px; width: 15px; height: 14px; border-radius: 7px; background: var(--primary); opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .home-slide.is-snapping { transition: none; } }
 .home-hour { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.35; font-variant-numeric: tabular-nums; } .home-hour + .home-hour { border-left: 1px solid var(--line); }
 .home-h-hour { color: var(--muted); font-size: 14px; }
@@ -529,6 +545,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-w .nw { white-space: nowrap; } .home-wk-w .vane { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
 .home-wk-grid > .home-wk-sep { grid-column: 1 / -1; min-height: 0; margin: 4px 0; padding: 8px 12px; color: var(--ink); font-size: 14px; }
 .home-wk-sum { margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+@media (min-width: 500px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 34px repeat(3, minmax(max-content, 1fr)); column-gap: 16px; } } /* Mac, iPad (07/12/2026) : l'espace libre réparti entre les colonnes, au lieu de tout laisser à droite du vent ; iPhone inchangé */
 .home-week .models-line, .home-week .gust-note { margin: 8px 0 0; }
 @media (max-width: 350px) { .home-wk-grid { grid-template-columns: auto 20px auto auto minmax(0, 1fr); column-gap: 3px; } .home-wk-w .vane { margin-right: 1px; } /* 320 px : la colonne du vent débordait de 13 px */ .home-wk-name, .home-wk-t { font-size: 14px; } .home-wk-r, .home-wk-w { font-size: 13px; } .home-wk-icon { font-size: 17px; } }
 .home-today { font-size: 15px; font-variant-numeric: tabular-nums; } /* carte du bas : lever et coucher, « à / depuis / demain » */
@@ -606,11 +623,23 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 
 /* Détail d'un jour (28/11/2026, maquette maquettes/detail-jour.html) : reprend l'écran d'accueil (classe .home), un seul bouton en haut à droite. */
 .day-title { margin: 0; min-width: 0; font-size: 21px; font-weight: 700; line-height: 1.3; }
-.day .home-head { gap: 8px; } .day .home-actions { gap: 0; margin-bottom: -40px; } .day .home-when { margin-right: 130px; } /* place de la capsule (40 + 40 + 42, + marge) */
+.day .home-head { flex-direction: column; align-items: flex-start; gap: 0; } .day .home-when { margin-right: 0; }
+/* Haut du détail d'un jour (07/12/2026, maquette maquettes/retour-jour.html) : pilule de retour bleu pâle (mène à un autre écran, comme
+   les boutons .go), réglette des 7 jours à droite (passe dessous si le nom du lieu est long), surtitre gris en capitales. */
+.day-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
+.day-back { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; min-height: 44px; padding: 3px 16px 3px 3px; border: 1.5px solid var(--precip-border); border-radius: 999px; background: var(--precip-sel); color: var(--primary); font: 700 16px/1.2 var(--font-body); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day-back b { overflow: hidden; text-overflow: ellipsis; } .day-back:active { transform: scale(.97); }
+.day-back-circ { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.day-back-circ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.day-days { flex: 1 1 190px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 3px; max-width: 260px; margin-left: auto; }
+.day-days button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 40px; justify-content: center; padding: 0; border: 0; background: none; color: var(--muted); font: 12.5px/1.2 var(--font-body); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day-days i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.day-days .is-on { color: var(--primary); font-weight: 700; } .day-days .is-on i { height: 10px; margin-top: -2px; background: var(--primary); opacity: .85; }
+.day-days button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.day-kicker { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 @media (max-width: 480px) { .day-title { font-size: 19px; } } /* « Dimanche 28 septembre » (le plus long, 222 px) tient sur une ligne à 402 px */
 /* Capsule ‹ | › | ✕ (28/11/2026, maquette maquettes/detail-jour-nav.html, variante A) : une seule pastille au dessin des boutons
    carrés de la barre de navigation (fond discret = agit sur l'écran affiché), trois cases séparées par un trait fin. */
-.day .home-actions.day-caps { height: 50px; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); overflow: hidden; }
 .day-chev { display: grid; place-items: center; width: 40px; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .day-chev + .day-chev { border-left: 1px solid var(--home-edge); } .day-chev.day-x { width: 42px; font-size: 18px; }
 .day-chev svg { width: 9px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

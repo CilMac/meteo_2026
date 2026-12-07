@@ -8,8 +8,8 @@ import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=8851c587";
-import { buildHome, buildHomeNow, buildSunBand, wireHomePages, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=0f6bc463";
-import { buildDayTop, buildDayBody, dayRelative, longDay } from "./day.js?v=88df08bd";
+import { buildHome, buildHomeNow, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso } from "./home.js?v=a0d086a7";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, longDay } from "./day.js?v=210970bb";
 import { localToMs, fetchNextHour } from "./walk.js?v=ca3afc49";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
@@ -327,7 +327,7 @@ initBarometer([
 // Écran d'accueil (25/11/2026) : les 4 heures à venir à la position de l'appareil, au lancement sur téléphone.
 // « Toutes les prévisions » marche tout de suite : la page se charge dessous.
 const homeDlg = $("home");
-const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : page des 12 heures affichée (pageOf : pour quelle prévision)
+const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : décalage en heures des 4 heures affichées, 0 = maintenant (pageOf : pour quelle prévision)
 const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
 // Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, la liste des lieux tient lieu de nom
 // (le nom n'est pas écrit deux fois), l'étoile du lieu à côté de « ★ seuls » et de la loupe.
@@ -372,8 +372,8 @@ function renderHome() {
   $("home-now").replaceChildren(buildHomeNow(data, homeBaroBtn)); // bouton « icône, valeur, tendance » : ouvre le baromètre
   if (home.pageOf !== data) Object.assign(home, { page: 0, pageOf: data }); // nouvelles valeurs : retour aux 4 premières heures
   // Avertissements : les 4 premières heures seulement (leurs textes disent « dans les 4 heures »).
-  $("home-body").replaceChildren(buildHome({ data, steps, page: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
-  wireHomePages($("home-body"), home.page, (n) => { home.page = n; });
+  $("home-body").replaceChildren(buildHome({ data, steps, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
+  wireHomeStrip($("home-body"), home.page, (n) => { home.page = n; });
   renderHomeInfo();
   if (baroHadFocus) homeBaroBtn.focus();
   tickSun();
@@ -587,6 +587,14 @@ function renderDay() {
     return frame;
   });
   $("day-body").replaceChildren(...frames);
+  // Réglette des jours (07/12/2026, remplace ‹ ›) : un bouton par jour, libellé court et petit trait ; le jour affiché en bleu.
+  $("day-days").replaceChildren(...d.daily.map((x, j) => {
+    const b = document.createElement("button"), lab = document.createElement("span");
+    b.type = "button"; b.dataset.day = j; lab.textContent = dayShort(x.date, j);
+    b.title = `Détail du ${longDay(x.date)}`; b.setAttribute("aria-label", longDay(x.date));
+    b.append(lab, document.createElement("i"));
+    return b;
+  }));
   dayGo = wireHomePages($("day-body"), dayView.i, showDay);
   showDay(dayView.i);
   dayDlg.scrollTop = 0;
@@ -596,13 +604,10 @@ function showDay(i) {
   dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
   $("day-when").textContent = `${place} · ${dayRelative(i)}`;
+  $("day-back-name").textContent = place; // retour vers l'écran du même lieu (Ici ou Ailleurs)
+  $("day-close").title = `Retour à ${place}`; $("day-close").setAttribute("aria-label", `Retour à ${place}`);
   $("day-top").replaceChildren(buildDayTop(d, i));
-  // Chevrons ‹ › sur la ligne du titre : jour visé dans l'infobulle et pour le lecteur d'écran ; grisé au premier et au dernier jour.
-  const nav = (id, j, before) => {
-    const b = $(id), ok = j >= 0 && j < d.daily.length, text = ok ? `${before ? "Jour précédent" : "Jour suivant"} : ${longDay(d.daily[j].date)}` : "";
-    b.disabled = !ok; b.title = text; b.querySelector(".sr-only").textContent = text;
-  };
-  nav("day-prev", i - 1, true); nav("day-next", i + 1, false);
+  $("day-days").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("is-on", j === i); if (j === i) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); });
   body.querySelectorAll(":scope > :is(.day-alerts, .day-sep, .day-models)").forEach((n) => n.remove());
   const alerts = part.querySelector(".day-alerts");
   if (alerts) body.prepend(alerts.cloneNode(true));
@@ -617,13 +622,10 @@ function fitDay() {
   });
 }
 new ResizeObserver(() => { if (dayDlg.open) fitDay(); }).observe($("day-body"));
-// Au bout de la semaine, le chevron touché est grisé : le focus passe à l'autre (sinon il se perd).
-const dayStep = (by, self, other) => { dayGo?.(dayView.i + by); if ($(self).disabled && document.activeElement === $(self)) $(other).focus(); };
-$("day-prev").addEventListener("click", () => dayStep(-1, "day-prev", "day-next"));
-$("day-next").addEventListener("click", () => dayStep(1, "day-next", "day-prev"));
+$("day-days").addEventListener("click", (e) => { const b = e.target.closest("button[data-day]"); if (b) dayGo?.(Number(b.dataset.day)); });
 $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
-// l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). ‹ › et le glissement restent.
+// l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.
 $("home-body").addEventListener("click", (e) => {
   const btn = e.target.closest(".day-open");
   if (!btn || !src().data) return;

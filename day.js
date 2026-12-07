@@ -5,7 +5,7 @@
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
 import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=d47fb33c";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=0f6bc463";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=a0d086a7";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -144,6 +144,8 @@ export function dayModels(d) {
 }
 export const dayRelative = (i) => ["aujourd'hui", "demain"][i] ?? `dans ${i} jours`;
 export const tempRange = (m) => (!isNum(m.tmin) ? "—" : num0(m.tmin) === num0(m.tmax) ? deg(m.tmin) : `${deg(m.tmin)} à ${deg(m.tmax)}`);
+// Réglette des jours (07/12/2026) : « Auj. », puis le jour de la semaine en 3 lettres (« Mar »).
+export const dayShort = (iso, i) => (i === 0 ? "Auj." : new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/\.$/, "").replace(/^./, (c) => c.toUpperCase()));
 export const longDay = (iso) => new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const dayButton = (data, i) => (i === 0 ? "Auj." : cap(dayLabel(data.daily[i].date)));

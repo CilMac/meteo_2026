@@ -7,9 +7,35 @@ import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, 
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
-// 24 heures en 6 pages de 4 heures (27/11/2026 : 12 h en 3 pages ; 24 h depuis le 06/12/2026, maquette maquettes/ici-ailleurs.html) :
-// la pluie et les heures glissent ensemble, une page à la fois.
+// 24 heures (6 × 4). Depuis le 07/12/2026 (maquette maquettes/defilement-continu.html), la pluie et les heures défilent ensemble
+// en continu, toujours 4 heures entières affichées plus le début de la suivante (PEEK), calées sur l'heure entière au lâcher.
 export const HOME_PAGES = 6;
+export const PEEK = 0.25; // part de la 5e heure visible à droite : elle montre qu'il y a une suite
+
+// Bâtons calés sur les colonnes d'heure (07/12/2026) : la 1re colonne couvre l'heure en cours entière, la pluie commence au quart
+// d'heure en cours. lead = quarts d'heure déjà passés dans cette heure (0 à 3), dessinés grisés devant les bâtons.
+export function stepLead(steps, fmtTime) {
+  const m = steps?.length ? Number(fmtTime(steps[0].t - STEP_MS).slice(-2)) : 0;
+  return Number.isFinite(m) ? Math.max(0, Math.min(3, Math.floor(m / 15))) : 0;
+}
+// Quarts d'heure des 4 heures commençant au décalage off : maintenant → fin de la 4e colonne ; plus tard, 4 heures pile.
+export const windowSteps = (steps, off, lead) => (off === 0 ? steps.slice(0, HOME_STEPS - lead) : steps.slice(off * 4 - lead, off * 4 - lead + HOME_STEPS));
+
+// Ligne de repère au-dessus du titre de la pluie : où sont les 4 heures affichées par rapport à maintenant (07/12/2026, demandé :
+// « il faut qu'on sache où on en est par rapport à l'heure actuelle »). hours : homeHours (la colonne « 15 h » finit à 15:00) ;
+// off : décalage en heures. « Maintenant, jusqu'à 15:00 » ; « Dans 3 h : de 14:00 à 18:00 » ; « Dans 15 h : demain de 02:00 à 06:00 » ;
+// à cheval sur minuit : « de 22:00 à 02:00 demain » ; une fin à minuit s'écrit « minuit ».
+export function windowLabel(hours, off) {
+  const end = hours[Math.min(hours.length, off + HOME_HOURS) - 1];
+  if (!end) return "";
+  const hm = (x) => x.time.slice(11, 16), endMidnight = hm(end) === "00:00";
+  const endText = endMidnight ? "minuit" : hm(end);
+  if (off === 0) return `Maintenant, jusqu'à ${endText}${end.next && !endMidnight ? " demain" : ""}`;
+  // « 0 h » (minuit) appartient déjà au lendemain : une fenêtre qui commence à minuit est « demain de 00:00 à 04:00 ».
+  const start = hours[off - 1], startTomorrow = start.next, endTomorrow = end.next && !endMidnight;
+  const range = startTomorrow ? `demain de ${hm(start)} à ${endText}` : `de ${hm(start)} à ${endText}${endTomorrow ? " demain" : ""}`;
+  return `Dans ${off}\u00a0h\u00a0: ${range}`;
+}
 
 // Au lancement : « go » (écran, position cherchée aussitôt), « ask » (écran d'invitation : la demande de position ne surgit qu'au toucher
 // d'un bouton, pour qui n'a jamais donné sa position), « none » (page habituelle : position refusée ou déclinée sur cet appareil).
@@ -55,7 +81,8 @@ function wetWords(steps) {
 // Jamais « avant 15:45 » ni « jusqu'à 15:45 » pour la fin des 4 heures : on lirait que la pluie commence à ce moment-là.
 // nowCode : type de temps affiché en haut ; s'il annonce de la bruine, la phrase ne dit pas « sec » juste dessous.
 // risk : { pct, text } de homeRisk, ou null ; 0 mm mais une probabilité notable : « Sec, mais pluie possible » (ou « probable » dès LIKELY_PCT).
-export function rainPhrase(steps, fmtTime, nowCode = null, risk = null) {
+// later : les 4 heures ne commencent pas maintenant (défilement, 07/12/2026) : « avant » / « jusque-là », jamais « d'ici là ».
+export function rainPhrase(steps, fmtTime, nowCode = null, risk = null, later = false) {
   const total = rainTotal(steps);
   if (total === null) return { tone: "unknown", title: "Pluie inconnue sur ces 4 heures", detail: "Données incomplètes." };
   const runs = wetRuns(steps), n = steps.length;
@@ -73,8 +100,8 @@ export function rainPhrase(steps, fmtTime, nowCode = null, risk = null) {
     return { tone: "wet", title: `${cap(what)} par moments`, detail: when ? `${when}, ${sum}.` : `${cap(sum)}.` };
   }
   if (!start && !until) return { tone: "wet", title: `${cap(what)} pendant 4 heures`, detail: `${cap(sum)}.` };
-  if (!start) return { tone: "wet", title: `Sec vers ${until}`, detail: `${cap(what)} d'ici là (${mm}), puis sec le reste des 4 heures.` };
-  if (!until) return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `Sec d'ici là, ${sum}.` };
+  if (!start) return { tone: "wet", title: `Sec vers ${until}`, detail: `${cap(what)} ${later ? "jusque-là" : "d'ici là"} (${mm}), puis sec le reste des 4 heures.` };
+  if (!until) return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `${later ? "Sec avant" : "Sec d'ici là"}, ${sum}.` };
   return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `Jusque vers ${until}, ${sum}.` };
 }
 
@@ -105,8 +132,8 @@ export function homeAlerts(data, steps, fmtTime) {
 
 // { pct: 57, text: « Probabilité la plus forte entre 14 h et 15 h (57 %). » } si l'une des 4 heures de la page atteint RISK_PCT
 // (même seuil et mêmes mots que le détail d'un jour, lexique du 28/11/2026).
-export function homeRisk(data, page = 0) {
-  const best = next24h(data).slice(page * HOME_HOURS, (page + 1) * HOME_HOURS).filter((x) => isNum(x.precipProb?.value)).reduce((m, x) => (!m || x.precipProb.value > m.precipProb.value ? x : m), null);
+export function homeRisk(data, off = 0) { // off : décalage en heures des 4 heures affichées (07/12/2026 ; avant : numéro de page)
+  const best = next24h(data).slice(off, off + HOME_HOURS).filter((x) => isNum(x.precipProb?.value)).reduce((m, x) => (!m || x.precipProb.value > m.precipProb.value ? x : m), null);
   if (!best || best.precipProb.value < RISK_PCT) return null;
   const pct = best.precipProb.value;
   return { pct, text: `Probabilité la plus forte ${outlookSpan(best.time, best.time, data.current.time ? data.current.time.slice(0, 10) : null)} (${num0(pct)}\u00a0%).` };
@@ -254,12 +281,16 @@ function barsCaption(steps) {
   const full = `${num2(MINI_MM_FULL / 4)}\u00a0mm`, over = steps?.some((s) => isNum(s.mm) && mmPerHour(s.mm) > MINI_MM_FULL);
   return el("div", "home-cap", el("span", "", "Pluie en mm par quart d'heure"), el("span", "", hidden(el("i", over ? "is-over" : "")), over ? `plus de ${full}` : `plein\u00a0: ${full}`));
 }
-// Bâtons sur fond gris (le maximum dessiné) : même échelle que « Balade ? » et le tableau 🥾 (plein à 3 mm dans l'heure, rouge au-delà).
-function bars(steps, fmtTime) {
-  const wrap = el("div", "home-bars"), cols = el("div", "home-cols"), axis = hidden(el("div", "home-axis"));
+// Bâtons sur fond gris (le maximum dessiné) : même échelle que « Balade ? » (plein à 3 mm dans l'heure, rouge au-delà).
+// Depuis le 07/12/2026 : une seule piste pour tous les quarts d'heure, qui défile dans une fenêtre (.home-view) ; le lecteur d'écran
+// reçoit la description des seuls quarts d'heure affichés (stripUpdate).
+const stepText = (s, fmtTime) => `${fmtTime(s.t - STEP_MS)}, ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`;
+function bars(steps, fmtTime, lead) {
+  const wrap = el("div", "home-bars home-view"), cols = el("div", "home-cols home-strip"), axis = hidden(el("div", "home-axis home-strip"));
   wrap.setAttribute("role", "img");
-  wrap.setAttribute("aria-label", `Pluie par quart d'heure : ${steps.map((s) => `${fmtTime(s.t - STEP_MS)}, ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`).join(" ; ")}`);
-  steps.forEach((s, i) => {
+  for (let i = 0; i < lead; i++) { cols.append(el("div", "home-track is-past")); if (i === 0) axis.append(el("span", "", fmtTime(steps[0].t - (lead + 1) * STEP_MS))); }
+  steps.forEach((s, j) => {
+    const i = j + lead;
     const mmh = isNum(s.mm) ? mmPerHour(s.mm) : null;
     const b = el("div", `home-track${mmh === null ? " is-missing" : ""}`, mmh === null ? "—" : null);
     if (mmh > 0) {
@@ -269,9 +300,8 @@ function bars(steps, fmtTime) {
     }
     b.title = `De ${fmtTime(s.t - STEP_MS)} à ${fmtTime(s.t)} : ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`;
     cols.append(b);
-    if (i % 4 === 0) axis.append(el("span", "", fmtTime(s.t - STEP_MS)));
+    if (i % 4 === 0) { const t = fmtTime(s.t - STEP_MS); axis.append(el("span", t.startsWith("00:") ? "is-mid" : "", t)); } // minuit en bleu
   });
-  axis.append(el("span", "", fmtTime(steps[steps.length - 1].t)));
   wrap.append(cols, axis);
   return wrap;
 }
@@ -364,17 +394,6 @@ const hourCol = (x, first) => el("div", "home-hour",
   hidden(el("span", "home-h-day", x.next ? "demain" : "")), hourBtn(x, first), hidden(el("span", "home-h-icon", x.icon)), el("span", "sr-only", x.sky), el("span", `home-h-temp${x.tempRed ? " is-extreme" : ""}`, x.tempRed ? RED() : null, x.temp),
   el("span", `home-h-mm${x.wet ? " is-wet" : ""}`, x.mm),
   el("span", "home-h-prob", said("Probabilité de pluie : "), x.prob), probBar(x.pct), el("span", `home-h-gust${x.gustRed ? " is-extreme" : ""}`, vane(x.dir, true), x.dir === null ? null : said(`vent ${windFrom(x.dir)}, `), x.gustRed ? RED() : null, "raf. ", x.gust));
-// Capsule ‹ | › | 1/6 sur la ligne du titre de la tuile de pluie, à droite (28/11/2026, demandée : même dessin que celle du détail
-// d'un jour, le numéro de page à la place de ✕). Dessins, pas des caractères (emoji possibles sur iOS).
-// Au bout, la flèche est désactivée et grisée : la capsule garde sa forme.
-function chevron(dir, off) {
-  const b = el("button", `home-chev is-${dir}`);
-  b.type = "button"; b.dataset.dir = dir; b.disabled = off;
-  const t = dir === "prev" ? "Page précédente (4 heures plus tôt)" : "Page suivante (4 heures plus tard)";
-  b.title = t; b.setAttribute("aria-label", t);
-  b.innerHTML = `<svg viewBox="0 0 10 18" aria-hidden="true" focusable="false"><path d="${dir === "prev" ? "M8 2 2 9l6 7" : "M2 2l6 7-6 7"}"/></svg>`;
-  return b;
-}
 const pageMark = (page, pages) => el("span", "home-page-n", said("Page "), `${page + 1}/${pages}`);
 // Pages côte à côte dans une piste ; seule la page affichée est lisible et atteignable (les autres sont inertes).
 export function pager(pages, page) {
@@ -415,27 +434,59 @@ export function alertsZone(alerts) {
   return zone;
 }
 
-// Zones : avertissements s'il y en a, pluie, heures (6 pages de 4 heures qui glissent ensemble), soleil du jour.
-// steps : undefined = en cours de lecture, null = illisibles. page : page affichée (0 à 5).
-export function buildHome({ data, steps, alerts, fmtTime, page = 0, now = Date.now() }) {
+// Réglette des 24 heures sous les heures (07/12/2026, maquette maquettes/defilement-continu.html) : la barre bleue = les 4 heures
+// affichées, le trait = minuit. Toucher ou faire glisser ; clavier : flèches (1 h), Page préc./suiv. (4 h), Début, Fin. Réglée par wireHomeStrip.
+function ruler(hours) {
+  const n = hours.length, hm = (x) => x.time.slice(11, 16), last = hours[n - 1];
+  const track = el("div", "home-rtrack"), win = el("div", "home-rwin"), lab = hidden(el("div", "home-rlab", el("span", "", "maint.")));
+  track.tabIndex = 0; track.setAttribute("role", "slider"); track.setAttribute("aria-label", "Heures affichées, sur 24 heures");
+  track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", String(Math.max(0, n - HOME_HOURS)));
+  win.style.width = `${(HOME_HOURS / n) * 100}%`;
+  const mid = hours.findIndex((x, i) => i < n - 1 && hm(x) === "00:00"); // minuit à l'intérieur des 24 heures (fin de cette colonne)
+  if (mid >= 0) {
+    const x = ((mid + 1) / n) * 100, line = el("div", "home-rmid");
+    line.style.left = `${x}%`; track.append(line);
+    if (x > 14 && x < 70) { const t = el("span", "is-mid", "demain"); t.style.left = `calc(${x}% + 4px)`; lab.append(t); } // trop près d'un bout : le trait suffit
+  }
+  track.append(win);
+  lab.append(el("span", "is-end", hm(last) === "00:00" ? "minuit" : `${last.next ? "demain " : ""}${hm(last)}`));
+  return el("div", "home-ruler", track, lab);
+}
+
+// Zones : avertissements s'il y en a, pluie, heures (24 heures qui défilent ensemble, 07/12/2026), réglette, soleil du jour, 7 jours.
+// steps : undefined = en cours de lecture, null = illisibles. off : décalage en heures des 4 heures affichées (0 = maintenant).
+export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.now() }) {
   const hours = homeHours(data, HOME_HOURS * HOME_PAGES), out = document.createDocumentFragment();
-  const pages = Math.max(1, Math.min(HOME_PAGES, Math.ceil(hours.length / HOME_HOURS)));
-  page = Math.max(0, Math.min(pages - 1, page));
+  const max = Math.max(0, hours.length - HOME_HOURS);
+  off = Math.max(0, Math.min(max, off));
   if (alerts.length) out.append(alertsZone(alerts));
-  const rainPage = (n) => {
-    const st = steps ? steps.slice(n * HOME_STEPS, (n + 1) * HOME_STEPS) : steps;
-    const phrase = st ? rainPhrase(st, fmtTime, n === 0 ? data.current.weatherCode : null, homeRisk(data, n)) : { tone: "unknown", title: st === undefined ? "Lecture de la pluie…" : "Pluie par quart d'heure indisponible", detail: st === undefined ? "Par quart d'heure, sur 4 heures." : "Les heures ci-dessous restent valables." };
-    return [el("h2", `is-${phrase.tone}`, phrase.title), el("p", "", phrase.detail),
-      st === null ? null : barsCaption(st), st === null ? null : st ? bars(st, fmtTime) : el("div", "home-bars is-wait")]; // pendant la lecture, la place est gardée : rien ne saute
+  const where = el("span", "home-where"), nowBtn = el("button", "home-now-btn", hidden(el("span", "", "↺ ")), "Maintenant");
+  nowBtn.type = "button"; nowBtn.title = "Revenir aux 4 prochaines heures";
+  const lead = stepLead(steps, fmtTime);
+  const title = el("h2", ""), detail = el("p", ""), barsBox = steps ? bars(steps, fmtTime, lead) : steps === undefined ? el("div", "home-bars is-wait") : null; // pendant la lecture, la place est gardée : rien ne saute
+  const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn), title, detail, steps ? barsCaption(steps) : null, barsBox);
+  const strip = hours.length ? el("div", `home-hstrip home-strip${hours.some((x) => x.next) ? " has-next" : ""}`, ...hours.map((x, i) => hourCol(x, i === 0))) : null;
+  // Textes, état « Maintenant » et parties atteignables pour les 4 heures commençant à o (appelé aussi par wireHomeStrip au calage).
+  rain.stripMax = max; rain.stripHours = hours.length;
+  rain.stripUpdate = (o) => {
+    where.textContent = windowLabel(hours, o);
+    nowBtn.hidden = o === 0;
+    const st = steps ? windowSteps(steps, o, lead) : steps;
+    const phrase = st?.length === (o === 0 ? HOME_STEPS - lead : HOME_STEPS) ? rainPhrase(st, fmtTime, o === 0 ? data.current.weatherCode : null, homeRisk(data, o), o > 0)
+      : st ? { tone: "unknown", title: "Pluie inconnue sur ces 4 heures", detail: "Données incomplètes." }
+      : { tone: "unknown", title: st === undefined ? "Lecture de la pluie…" : "Pluie par quart d'heure indisponible", detail: st === undefined ? "Par quart d'heure, sur 4 heures." : "Les heures ci-dessous restent valables." };
+    title.className = `is-${phrase.tone}`; title.textContent = phrase.title; detail.textContent = phrase.detail;
+    if (steps) barsBox.setAttribute("aria-label", `Pluie par quart d'heure : ${st.map((s) => stepText(s, fmtTime)).join(" ; ")}`);
+    strip?.querySelectorAll(".home-hour").forEach((c, i) => { c.inert = i < o || i >= o + HOME_HOURS; }); // le bout de la 5e heure n'est pas atteignable
+    const rt = rain.parentNode?.querySelector(".home-rtrack"); // réglette voisine (dans le fragment, puis dans l'écran)
+    if (rt) { rt.setAttribute("aria-valuenow", String(o)); rt.setAttribute("aria-valuetext", where.textContent); }
   };
-  const range = Array.from({ length: pages }, (_, n) => n);
-  // Capsule hors de la piste : elle ne glisse pas, seul le numéro change au calage.
-  const rain = el("div", "home-rain-in", pager(range.map(rainPage), page));
-  if (pages > 1) rain.append(el("div", "home-caps", chevron("prev", page === 0), chevron("next", page === pages - 1), pageMark(page, pages)));
-  out.append(el("section", "home-zone home-rain home-swipe", rain));
-  if (hours.length) {
-    out.append(el("section", "home-zone home-hours home-swipe", pager(range.map((n) => { const hs = hours.slice(n * HOME_HOURS, (n + 1) * HOME_HOURS); return [el("div", `home-hgrid${hs.some((x) => x.next) ? " has-next" : ""}`, ...hs.map((x, i) => hourCol(x, n === 0 && i === 0)))]; }), page)));
+  out.append(rain);
+  if (strip) {
+    out.append(el("section", "home-zone home-hours", el("div", "home-view", strip)));
+    if (max > 0) out.append(ruler(hours));
   } else out.append(el("p", "home-zone muted", "Données horaires indisponibles."));
+  rain.stripUpdate(off);
   const band = buildSunBand(data, now);
   if (band) out.append(band);
   if (data.daily?.length) out.append(buildWeek(data));
@@ -538,6 +589,84 @@ export function wireHomePages(root, page, onPage) {
   return go; // pour d'autres boutons (détail d'un jour : ‹ › du haut)
 }
 
+// Défilement continu (07/12/2026) : les deux fenêtres (.home-view) suivent le doigt ensemble, au quart d'heure près ; au lâcher,
+// elles se calent sur l'heure entière la plus proche, élan compris. Trackpad : glisser à deux doigts (calé 140 ms après le dernier
+// mouvement). Réglette et « Maintenant » : voir buildHome. onOff(o) : décalage affiché. Renvoie go(o).
+export function wireHomeStrip(root, off, onOff) {
+  const rain = root.querySelector(".home-rain"), views = [...root.querySelectorAll(".home-view")];
+  if (!rain?.stripUpdate) return () => {};
+  const max = rain.stripMax, n = rain.stripHours, rt = root.querySelector(".home-rtrack"), win = root.querySelector(".home-rwin");
+  let cur = Math.max(0, Math.min(max, off)), dragEnd = 0;
+  const colW = (v) => v.clientWidth / (HOME_HOURS + PEEK);
+  const place = (f, snap) => {
+    views.forEach((v) => { v.classList.toggle("is-snapping", snap); v.classList.toggle("is-end", f >= max - 0.01); v.style.setProperty("--off", String(f)); });
+    if (win) { win.classList.toggle("is-live", !snap); win.style.left = `${(f / n) * 100}%`; }
+  };
+  const go = (o) => {
+    cur = Math.max(0, Math.min(max, Math.round(o)));
+    const nowBtn = rain.querySelector(".home-now-btn"), hadFocus = nowBtn === document.activeElement;
+    place(cur, true); rain.stripUpdate(cur);
+    if (hadFocus && nowBtn.hidden) rt?.focus(); // le bouton disparaît : le focus ne se perd pas
+    onOff(cur);
+  };
+  const soft = (f) => (f < 0 ? f * 0.3 : f > max ? max + (f - max) * 0.3 : f); // résistance aux deux bouts
+  place(cur, false);
+  views.forEach((v) => {
+    let d = null;
+    v.addEventListener("pointerdown", (e) => { if (e.button) return; const t = performance.now(); d = { x: e.clientX, y: e.clientY, c: colW(v), on: false, id: e.pointerId, lx: e.clientX, lt: t, vx: 0 }; });
+    v.addEventListener("pointermove", (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x;
+      if (!d.on) {
+        if (Math.abs(e.clientY - d.y) > 10 && Math.abs(e.clientY - d.y) > Math.abs(dx)) { d = null; return; } // geste vertical : pas un glissement
+        if (Math.abs(dx) <= 6) return;
+        d.on = true; try { v.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+      }
+      const t = performance.now(); d.vx = (e.clientX - d.lx) / Math.max(1, t - d.lt); d.lx = e.clientX; d.lt = t;
+      place(soft(cur - dx / d.c), false);
+    });
+    const end = (e) => {
+      if (!d) return;
+      const { x, c, on, vx } = d; d = null;
+      if (on) { dragEnd = performance.now(); go(cur - (e.clientX - x) / c - (vx * 180) / c); }
+    };
+    v.addEventListener("pointerup", end); v.addEventListener("pointercancel", end);
+    // iPhone : même règle que wireHomePages (sens décidé aux 5 premiers px ; horizontal = la fenêtre ne défile pas pendant le geste).
+    let touch = null;
+    v.addEventListener("touchstart", (e) => { const t = e.touches[0]; touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, h: null } : null; }, { passive: true });
+    v.addEventListener("touchmove", (e) => {
+      if (!touch || e.touches.length > 1) return;
+      const t = e.touches[0], dx = Math.abs(t.clientX - touch.x), dy = Math.abs(t.clientY - touch.y);
+      if (touch.h === null && Math.max(dx, dy) >= 5) touch.h = dx > dy;
+      if (touch.h && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    v.addEventListener("touchend", () => { touch = null; }); v.addEventListener("touchcancel", () => { touch = null; });
+    v.addEventListener("click", (e) => { if (performance.now() - dragEnd < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // un glissement n'ouvre pas « Balade ? »
+    let ws = 0, wt = 0;
+    v.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      ws += e.deltaX; place(soft(cur + ws / colW(v)), false);
+      clearTimeout(wt); wt = setTimeout(() => { const f = cur + ws / colW(v); ws = 0; go(f); }, 140);
+    }, { passive: false });
+  });
+  if (rt) {
+    const fromX = (x) => { const r = rt.getBoundingClientRect(); return Math.max(0, Math.min(max, ((x - r.left) / r.width) * n - HOME_HOURS / 2)); };
+    let rd = false;
+    rt.addEventListener("pointerdown", (e) => { if (e.button) return; rd = true; try { rt.setPointerCapture(e.pointerId); } catch { /* idem */ } place(fromX(e.clientX), false); });
+    rt.addEventListener("pointermove", (e) => { if (rd) place(fromX(e.clientX), false); });
+    const up = (e) => { if (rd) { rd = false; go(fromX(e.clientX)); } };
+    rt.addEventListener("pointerup", up); rt.addEventListener("pointercancel", up);
+    rt.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: HOME_HOURS, PageUp: -HOME_HOURS }[e.key];
+      const to = k ? cur + k : e.key === "Home" ? 0 : e.key === "End" ? max : null;
+      if (to !== null) { e.preventDefault(); go(to); }
+    });
+  }
+  rain.querySelector(".home-now-btn")?.addEventListener("click", () => go(0));
+  return go;
+}
+
 // Fenêtre « i » : légende technique. Rubriques { title, note, rows: [{ sym, text, sub }] } (sym : clé de SYMBOLS), puis notes [sujet, texte] de l'accordéon.
 export function homeLegend(data, steps) {
   const time = data?.current?.time?.slice(11, 16), full = `${num2(MINI_MM_FULL / 4)}\u00a0mm`;
@@ -548,11 +677,11 @@ export function homeLegend(data, steps) {
         { sym: "baro", text: "Pression au niveau de la mer, station la plus proche", sub: "«\u00a0≈\u00a0»\u00a0: valeur de modèle. Ouvre le baromètre." },
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },
-      { title: "Pluie par quart d'heure", note: "24 heures, 4 par page, en mm", rows: [
+      { title: "Pluie par quart d'heure", note: "24 heures, 4 à la fois, en mm", rows: [
         { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. «\u00a0—\u00a0»\u00a0: donnée absente. Vrais quarts d'heure seulement en France, sur environ 6\u00a0h (Météo-France)\u00a0; au-delà et ailleurs, la pluie de l'heure partagée en 4." },
-        { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures de la page`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
-      { title: "Prévision horaire", note: "24 prochaines heures, 4 par page", rows: [
-        { sym: "swipe", text: "Glisser la pluie ou les heures vers la gauche\u00a0: 4 heures suivantes (6 pages)", sub: "Les deux tuiles glissent ensemble. En haut à droite de la pluie, la capsule ‹ | › | 1/6\u00a0: les flèches changent de page (grisée au bout), «\u00a01/6\u00a0» est le numéro de la page affichée. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
+        { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures affichées`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
+      { title: "Prévision horaire", note: "24 prochaines heures, 4 à la fois", rows: [
+        { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: la barre bleue = les 4\u00a0heures affichées, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Quarts d'heure déjà passés de l'heure en cours\u00a0: grisés. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
         { sym: "hour", text: "Température et ciel à 16\u00a0h\u00a0; précipitations et rafales de 15\u00a0h à\u00a016\u00a0h", sub: "Heure soulignée\u00a0: la toucher ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là (première colonne\u00a0: dans l'heure)." },
         { sym: "mm", text: "Cumul de précipitations" },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },
@@ -563,7 +692,7 @@ export function homeLegend(data, steps) {
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
       { title: "7 jours", note: "à votre position", rows: [
-        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail. ‹\u00a0›, ou glisser, y passent aux autres jours.` },
+        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail. La réglette des jours, en haut, ou glisser, y passent aux autres jours\u00a0; «\u00a0←\u00a0nom du lieu\u00a0» ramène à l'écran.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
         { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: "Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle." },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
@@ -595,7 +724,7 @@ const SYMBOLS = {
   baro: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><use href="#ico-baro"/></svg>'; return s; },
   trend: () => draw(trendSign("up"), trendSign("steady"), trendSign("down")),
   wind: () => draw(vane(250)),
-  swipe: () => { const s = draw(); s.innerHTML = '<svg class="hl-chev" viewBox="0 0 10 18" focusable="false"><path d="M8 2 2 9l6 7"/></svg><svg class="hl-chev" viewBox="0 0 10 18" focusable="false"><path d="M2 2l6 7-6 7"/></svg>'; return s; },
+  swipe: () => { const s = draw(); s.innerHTML = '<span class="hl-ruler"><i></i></span>'; return s; }, // réglette des 24 heures en petit
   sunday: () => draw(el("span", "sun sun-rise"), el("span", "sun sun-set")),
   dusk: () => { const s = text("43\u00a0min"); s.classList.add("is-dusk"); return s; },
   moon: () => { const s = draw(); s.innerHTML = MOON; s.classList.add("is-moon"); return s; },
