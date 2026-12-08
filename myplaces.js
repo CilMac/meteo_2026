@@ -3,17 +3,20 @@
 // - Mes lieux : lieux cherchés que la personne a mis en favori au moins une fois ; gardés dans ce navigateur (localStorage),
 //   supprimés seulement par ✕ (après confirmation). Retirer l'étoile ne supprime pas.
 // - Favoris : une seule liste ordonnée (fav), lieux proposés et lieux ajoutés mêlés ; affichés en tête, retirés de leur groupe.
+// - Garder sans étoile (08/12/2026, maquette maquettes/garder-lieu.html, variante 2) : au choix d'une ville cherchée, l'appli demande
+//   « Garder … ? » ; « Garder dans mes lieux » l'ajoute à Mes lieux (keepPlace) ; « Pas maintenant » est retenu (declined) : plus jamais demandé.
 // - Départ (nouvelle personne) : aucun favori, aucun lieu ajouté.
 // Calculs purs (testés) ; l'application lit et écrit le stockage par readMyPlaces / saveMyPlaces.
 import { validatePlace } from "./places.js?v=4db79912";
 
 export const MY_PLACES_KEY = "meteo.places";
 export const MAX_ADDED = 50; // borne de sécurité (stockage), bien au-delà d'un usage normal
+export const MAX_DECLINED = 100; // villes pour lesquelles « Pas maintenant » a été répondu (les plus anciennes sortent)
 
 // Identifiant stable d'un lieu ajouté : ses coordonnées (un même lieu cherché deux fois garde le même).
 export const addedId = (p) => `u:${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`;
 
-export const emptyPlaces = () => ({ fav: [], added: [] });
+export const emptyPlaces = () => ({ fav: [], added: [], declined: [] });
 
 // Relit un état stocké (JSON déjà analysé ou non) : tout est revalidé, rien n'est pris tel quel ; illisible : état de départ.
 // Stockage d'avant le 08/12/2026 : fav ne contenait que des lieux proposés, et chaque lieu ajouté portait fav: true ;
@@ -37,6 +40,7 @@ export function normalizePlaces(raw, favorites) {
   const known = new Set([...favorites.map((p) => p.id), ...out.added.map((a) => a.id)]);
   if (Array.isArray(raw.fav)) out.fav = [...new Set(raw.fav.filter((id) => typeof id === "string" && known.has(id)))];
   for (const id of legacy) if (!out.fav.includes(id)) out.fav.push(id);
+  if (Array.isArray(raw.declined)) out.declined = [...new Set(raw.declined.filter((id) => typeof id === "string" && /^u:-?\d+\.\d{4},-?\d+\.\d{4}$/.test(id)))].slice(-MAX_DECLINED);
   return out;
 }
 
@@ -46,7 +50,7 @@ export const isFav = (st, id) => Boolean(id) && st.fav.includes(id);
 // Met ou retire l'étoile. place : un lieu proposé (son id), un lieu ajouté, ou un lieu cherché (ajouté s'il reçoit l'étoile).
 // Un nouveau favori va en fin de liste. Renvoie un nouvel état (l'ancien n'est pas modifié).
 export function setFav(st, place, on, favorites) {
-  const next = { fav: [...st.fav], added: [...st.added] };
+  const next = { ...st, fav: [...st.fav], added: [...st.added] };
   let id = favorites.some((f) => f.id === place.id) ? place.id : null;
   if (!id) {
     const p = validatePlace(place);
@@ -62,7 +66,30 @@ export function setFav(st, place, on, favorites) {
 }
 
 // Oublier un lieu ajouté : il quitte Mes lieux et les favoris.
-export const removeAdded = (st, id) => ({ fav: st.fav.filter((x) => x !== id), added: st.added.filter((a) => a.id !== id) });
+export const removeAdded = (st, id) => ({ ...st, fav: st.fav.filter((x) => x !== id), added: st.added.filter((a) => a.id !== id) });
+
+// Garder une ville cherchée dans Mes lieux, sans étoile (réponse « Garder dans mes lieux »). Déjà gardée, illisible ou liste pleine : rien.
+export function keepPlace(st, place) {
+  const p = validatePlace(place);
+  if (!p || findAdded(st, addedId(p)) || st.added.length >= MAX_ADDED) return st;
+  return { ...st, added: [...st.added, { ...p, id: addedId(p) }] };
+}
+
+// Faut-il demander « Garder … ? » pour cette ville cherchée : ni gardée, ni déjà refusée.
+export function shouldAskKeep(st, place) {
+  const p = validatePlace(place);
+  if (!p) return false;
+  const id = addedId(p);
+  return !findAdded(st, id) && !st.declined.includes(id);
+}
+
+// « Pas maintenant » (ou fenêtre fermée) : retenu, la question ne revient plus pour cette ville.
+export function declinePlace(st, place) {
+  const p = validatePlace(place);
+  if (!p) return st;
+  const id = addedId(p);
+  return st.declined.includes(id) ? st : { ...st, declined: [...st.declined, id].slice(-MAX_DECLINED) };
+}
 
 // Déplace un favori d'un cran (by = -1 : vers le haut, +1 : vers le bas) ; au bout : rien ne change.
 export function moveFav(st, id, by) {
@@ -97,4 +124,5 @@ export function placeGroups(st, favorites) {
 export const serializePlaces = (st) => JSON.stringify({
   fav: st.fav,
   added: st.added.map(({ id, name, admin1, country, countryCode, latitude, longitude, timezone, elevation }) => ({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, fav: st.fav.includes(id) })),
+  declined: st.declined,
 });

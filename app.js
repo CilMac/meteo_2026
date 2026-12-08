@@ -1,6 +1,6 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=4db79912";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId } from "./myplaces.js?v=3923466f";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, keepPlace, shouldAskKeep, declinePlace } from "./myplaces.js?v=beaae680";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=1474d713";
@@ -791,8 +791,10 @@ function placeRow(place, { sub, sub2 = "", move = null, forget = false } = {}) {
     pick.addEventListener("click", () => {
       const kept = FAVORITES.find((f) => f.id === place.id) ?? findAdded(state.my, favKey(place));
       if (kept) state.customPlace = null; else state.customPlace = place; // cherché, pas dans les listes : lieu provisoire
+      const ask = !kept && picker.found !== null && shouldAskKeep(state.my, place); // trouvée par la recherche, ni gardée ni refusée
       placesDlg.close();
       choose(kept ?? place);
+      if (ask) askKeep(place);
     });
   }
   li.append(pick);
@@ -838,7 +840,7 @@ function renderPlacesDlg() {
     parts.push(...placeGroup("Mes lieux", g.mine.map((p, i) => placeRow(p, {
       sub: regionOf(p), forget: true,
       move: { first: i === 0, last: i === g.mine.length - 1, go: (by) => { state.my = moveMine(state.my, p.id, by); changed(); } },
-    })), { empty: "Cherchez une ville, puis touchez son étoile : elle restera ici." }));
+    })), { empty: "Cherchez une ville : l'appli vous proposera de la garder." }));
     parts.push(...placeGroup("Lieux proposés", g.proposed.map((p) => placeRow(p, { sub: p.country }))));
     const note = document.createElement("p"); note.className = "pl-empty";
     note.textContent = "Favoris et Mes lieux sont gardés sur cet appareil, dans ce navigateur seulement. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.";
@@ -855,6 +857,25 @@ $("place-btn").addEventListener("click", () => {
 });
 $("places-close").addEventListener("click", () => placesDlg.close());
 placesDlg.addEventListener("click", (e) => { if (e.target === placesDlg) placesDlg.close(); });
+
+// « Garder … ? » (08/12/2026, maquette maquettes/garder-lieu.html, variante 2) : par-dessus la météo de la ville, déjà affichée.
+// « Garder dans mes lieux » : Mes lieux, sans étoile ; « Pas maintenant », Échap ou voile : refus retenu, plus jamais demandé pour elle.
+const keepDlg = $("keep-dlg");
+let keepFor = null;
+function askKeep(place) {
+  keepFor = place;
+  $("keep-title").textContent = `Garder ${place.name}\u00a0?`;
+  keepDlg.showModal();
+}
+$("keep-yes").addEventListener("click", () => {
+  state.my = keepPlace(state.my, keepFor); keepFor = null; keepDlg.close(); changed();
+});
+$("keep-no").addEventListener("click", () => keepDlg.close());
+keepDlg.addEventListener("click", (e) => { if (e.target === keepDlg) keepDlg.close(); });
+keepDlg.addEventListener("close", () => {
+  if (keepFor) { state.my = declinePlace(state.my, keepFor); keepFor = null; saveMyPlaces(); }
+  $("place-btn").focus({ preventScroll: true });
+});
 placesDlg.addEventListener("close", () => $("place-btn").focus({ preventScroll: true }));
 
 // Recherche d'un autre lieu : géocodage, liste complète des homonymes (région, coordonnées, altitude, fuseau pour les distinguer).
