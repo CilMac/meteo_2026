@@ -703,7 +703,7 @@ export function homeLegend(data, steps) {
       { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },
         { sym: "switch", text: "Passer d'Ici à Ailleurs, et retour", sub: "Dessous, en petit\u00a0: le lieu que l'autre écran montrera." },
-        { sym: "star", text: "Ailleurs\u00a0: favori, liste réduite aux favoris, recherche d'une ville" },
+        { sym: "star", text: "Ailleurs\u00a0: le nom du lieu, en haut, ouvre «\u00a0Choisir un lieu\u00a0»", sub: "Recherche d'une ville, favoris ★ en tête, Mes lieux, lieux proposés." },
         { sym: "walk", text: "«\u00a0Balade\u00a0?\u00a0»\u00a0: faut-il partir maintenant, ou à une autre heure\u00a0?" },
         { sym: "map", text: "Carte plein écran", sub: "Nuages, pluie et vent prévus, radar, fonds relief et satellite, stations d'aéroport." },
         { sym: "top", text: "Revenir en haut de l'écran", sub: "Apparaît dès que l'écran défile. Une ligne fixe garde alors le lieu, le ciel, la température, ↻ et «\u00a0i\u00a0»." }] },

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=aaef6f09">
+<link rel="stylesheet" href="styles.css?v=139bdcbc">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -48,9 +48,9 @@
     <header class="home-top">
       <div class="home-head">
         <div id="home-place" class="home-place"></div>
-        <!-- « Ailleurs » (06/12/2026, lot 4a) : la liste des lieux prend la place du nom ; dessous, l'étoile du lieu, « ★ seuls » et la loupe -->
-        <label for="place" class="sr-only">Lieu</label>
-        <select id="place" class="home-select" title="Choisir un lieu : sa météo s'affiche aussitôt"></select>
+        <!-- « Ailleurs » (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : le nom du lieu, en bouton, à la place du nom ;
+             il ouvre la fenêtre « Choisir un lieu » (recherche, favoris, Mes lieux, lieux proposés). -->
+        <button type="button" id="place-btn" class="home-place-btn" aria-haspopup="dialog" title="Choisir un lieu"><span id="place-btn-name"></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="home-actions">
         <button type="button" id="home-refresh" class="btn" aria-label="Actualiser" title="Relire la position et recharger la météo"><svg class="mini-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
         <button type="button" id="home-info" class="btn home-i" aria-haspopup="dialog" aria-label="Aide : légende de cet écran et mode d'emploi de toute l'appli" title="Aide : légende de cet écran, puis toute l'appli">i</button>
@@ -58,22 +58,6 @@
       </div>
       <div class="home-sub">
         <p id="home-when" class="home-when" title="Dernière actualisation">À votre position</p>
-        <div class="home-tools"><span id="there-star"></span>
-        <button type="button" id="only-fav" class="btn nav-sq only-fav" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><span aria-hidden="true">seuls</span></button>
-        <button type="button" id="search-open" class="btn nav-sq place-search" aria-expanded="false" aria-controls="other" aria-label="Autre lieu : rechercher une ville" title="Autre lieu : rechercher une ville">
-          <svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
-        </button>
-        </div>
-      </div>
-      <div id="other" class="other home-other" hidden>
-        <form id="search" class="search-form" role="search">
-          <label for="q" class="sr-only">Ville ou commune</label>
-          <input id="q" type="search" maxlength="80" autocomplete="off" placeholder="Ville ou commune">
-          <button type="submit" class="btn">Rechercher</button>
-        </form>
-        <p id="search-msg" class="muted small" role="status"></p>
-        <ul id="results" class="results"></ul>
-        <p class="places-row"><button type="button" id="places-open" class="btn" aria-haspopup="dialog">Gérer mes lieux…</button></p>
       </div>
       <div id="home-now"></div>
     </header>
@@ -165,21 +149,20 @@
 </div>
 
 <!-- Fenêtre d'information (aide réécrite le 28/11/2026, puis le 08/12/2026 pour Ici / Ailleurs) : Légende (de l'écran Ici / Ailleurs), Mode d'emploi (court, un écran par section), Sous le capot (détails) -->
-<!-- Gérer mes lieux (29/11/2026, maquette maquettes/favoris-mes-lieux.html) -->
+<!-- Choisir un lieu (08/12/2026, maquette maquettes/choisir-lieu.html, choix A ; remplace la liste, l'étoile, « ★ seuls », la loupe et
+     « Gérer mes lieux… » du haut d'Ailleurs) : recherche, puis Favoris (en tête, retirés de leur groupe), Mes lieux, Lieux proposés. -->
 <dialog id="places-dlg" class="modal places-modal" aria-labelledby="places-title">
   <div class="modal-head">
-    <h2 id="places-title">Mes lieux</h2>
+    <h2 id="places-title">Choisir un lieu</h2>
     <button type="button" id="places-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
   </div>
-  <div class="modal-body">
-    <p class="muted">Étoile pleine : favori. Avec « seuls » allumé (à côté de la loupe), la liste des lieux ne montre que les favoris.</p>
-    <h3>Lieux proposés</h3>
-    <ul id="places-proposed" class="pl-list"></ul>
-    <h3>Mes lieux</h3>
-    <ul id="places-mine" class="pl-list"></ul>
-    <p id="places-empty" class="muted small">Aucun pour l'instant : cherchez une ville avec la loupe, puis touchez son étoile.</p>
-    <p class="muted small">Gardés sur cet appareil, dans ce navigateur seulement : ni sur un autre téléphone, ni sur l'ordinateur. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.</p>
-  </div>
+  <form id="search" class="search-form places-search" role="search">
+    <label for="q" class="sr-only">Ville ou commune</label>
+    <input id="q" type="search" maxlength="80" autocomplete="off" placeholder="Ville ou commune">
+    <button type="submit" class="btn">Rechercher</button>
+  </form>
+  <p id="search-msg" class="places-msg" role="status"></p>
+  <div class="modal-body" id="places-body"></div>
 </dialog>
 
 <dialog id="info" class="modal" aria-labelledby="info-title">
@@ -208,7 +191,7 @@
       <ul>
         <li>Un seul écran, sous deux formes : <strong>Ici</strong>, la météo à votre position, et <strong>Ailleurs</strong>, la même chose pour le lieu de votre choix. Le bouton du bas passe de l'un à l'autre. Sur chacun : la situation du moment, les 24 prochaines heures, les 7 jours. Sans publicité, sans compte, sans collecte de données.</li>
         <li>En haut à droite : la <strong>flèche circulaire</strong> (actualiser) et le <strong>«&nbsp;i&nbsp;»</strong> (cette aide). Bouton bleu pâle : il mène à un autre écran. Fond discret : il agit sur l'écran affiché.</li>
-        <li>Le rond bleu pâle <strong>←</strong>, en haut à gauche de «&nbsp;Balade ?&nbsp;» et du détail d'un jour, ramène à l'écran d'où l'on vient ; le nom écrit à côté est celui du lieu. <strong>✕</strong> ferme la carte, le baromètre, les 12 heures et cette aide. Sur ordinateur, la touche Échap fait l'un comme l'autre.</li>
+        <li>Le rond bleu pâle <strong>←</strong>, en haut à gauche de «&nbsp;Balade ?&nbsp;» et du détail d'un jour, ramène à l'écran d'où l'on vient ; le nom écrit à côté est celui du lieu. <strong>✕</strong> ferme la carte, le baromètre, les 12 heures, «&nbsp;Choisir un lieu&nbsp;» et cette aide. Sur ordinateur, la touche Échap fait l'un comme l'autre.</li>
         <li><strong>«&nbsp;—&nbsp;»</strong> = donnée absente, jamais un zéro déguisé. L'apparence claire ou sombre suit celle de l'appareil.</li>
         <li>En revenant dans l'application, les prévisions se mettent à jour d'elles-mêmes : celles d'Ici après 10 minutes, celles d'Ailleurs après 30 minutes ou le lendemain.</li>
       </ul>
@@ -230,11 +213,12 @@
 
       <h3>Ailleurs</h3>
       <ul>
-        <li>Le même écran qu'Ici, pour un autre lieu, avec un bandeau vert. En haut, à la place du nom, <strong>la liste des lieux</strong> : un des «&nbsp;Lieux proposés&nbsp;» ou un de «&nbsp;Mes lieux&nbsp;» ; la météo s'affiche dès qu'on choisit. La <strong>loupe</strong> cherche une autre ville. Pas d'épingle rouge : elle marque votre position, rien d'autre.</li>
-        <li>Si le lieu n'a pas l'heure de votre appareil, «&nbsp;heure de …&nbsp;» le dit sous la liste : toutes les heures de l'écran sont alors celles du lieu.</li>
+        <li>Le même écran qu'Ici, pour un autre lieu, avec un bandeau vert. En haut, <strong>le nom du lieu</strong>, en bouton bleu pâle : le toucher ouvre la fenêtre «&nbsp;Choisir un lieu&nbsp;». Pas d'épingle rouge : elle marque votre position, rien d'autre.</li>
+        <li>Si le lieu n'a pas l'heure de votre appareil, «&nbsp;heure de …&nbsp;» le dit sous le nom : toutes les heures de l'écran sont alors celles du lieu.</li>
         <li>«&nbsp;Balade ?&nbsp;», la carte, le baromètre, les vigilances et le détail des jours sont ceux du lieu choisi. Le bouton du bas devient «&nbsp;Ici&nbsp;», avec dessous le nom de votre position.</li>
-        <li><strong>L'étoile</strong> ☆ / ★ veut dire «&nbsp;favori&nbsp;», et rien d'autre. Elle se touche sous la liste, à droite de chaque ville trouvée par la loupe, et dans «&nbsp;Gérer mes lieux…&nbsp;» (sous les résultats de la loupe). Le bouton <strong>«&nbsp;★ seuls&nbsp;»</strong>, à gauche de la loupe, réduit la liste aux favoris d'un toucher, et la rend entière au toucher suivant ; il reste grisé tant qu'aucun lieu n'a d'étoile, et s'éteint tout seul quand la dernière étoile est retirée (la liste n'est jamais vide). Filtre éteint, les favoris sont précédés de ★ dans la liste.</li>
-        <li><strong>Mes lieux</strong> : une ville cherchée y entre dès qu'elle reçoit l'étoile ; sans étoile, elle reste en bas de la liste tant qu'elle est affichée. Retirer l'étoile la garde dans «&nbsp;Mes lieux&nbsp;». Dans «&nbsp;Gérer mes lieux…&nbsp;», ↑ ↓ changent l'ordre, ✕ l'oublie (après confirmation) ; les lieux proposés ne s'oublient pas. Favoris et «&nbsp;Mes lieux&nbsp;» sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
+        <li><strong>Choisir un lieu</strong> : en haut, le champ de recherche (une ville, une commune) ; dessous, vos <strong>Favoris</strong>, puis <strong>Mes lieux</strong>, puis les <strong>Lieux proposés</strong>. Toucher un lieu l'affiche et ferme la fenêtre ; le lieu affiché porte la mention «&nbsp;affiché&nbsp;». Une ville cherchée et affichée sans étoile apparaît en tête, dans «&nbsp;Lieu affiché&nbsp;», tant qu'on ne change pas de lieu.</li>
+        <li><strong>L'étoile</strong> ☆ / ★ veut dire «&nbsp;favori&nbsp;», et rien d'autre : elle n'affiche pas le lieu. Un favori passe en tête, dans «&nbsp;Favoris&nbsp;», et quitte son groupe ; retirer l'étoile le remet à sa place. Une ville cherchée entre dans «&nbsp;Mes lieux&nbsp;» dès qu'elle reçoit l'étoile, et y reste si on la retire.</li>
+        <li><strong>Modifier</strong> (à droite de «&nbsp;Favoris&nbsp;») : ↑ ↓ changent l'ordre des favoris et de «&nbsp;Mes lieux&nbsp;», ✕ oublie un lieu de «&nbsp;Mes lieux&nbsp;» (après confirmation) ; les lieux proposés ne bougent pas et ne s'oublient pas. «&nbsp;OK&nbsp;» termine. Favoris et «&nbsp;Mes lieux&nbsp;» sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
       </ul>
 
       <h3>Détail d'un jour</h3>
@@ -373,7 +357,7 @@
       <h3>Stockage et sécurité</h3>
       <ul>
         <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
-        <li>Favoris, «&nbsp;Mes lieux&nbsp;» et filtre «&nbsp;★ seuls&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
+        <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
         <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
         <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
         <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
@@ -389,7 +373,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T09:17Z" data-v="2a8ec05d">8 décembre 2026 à 10:17</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T10:55Z" data-v="9303010c">8 décembre 2026 à 11:55</time></span></p>
   </div>
 </dialog>
 
@@ -412,6 +396,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=8243cc27"></script>
+<script type="module" src="app.js?v=7a2dee75"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=4db79912";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, setOnly, removeAdded, moveAdded, listGroups, isFav, anyFav, findAdded, addedId } from "./myplaces.js?v=656d8c78";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId } from "./myplaces.js?v=3923466f";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=1474d713";
@@ -8,8 +8,8 @@ import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=ec136d65";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=e2f8f135";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=6c85929f";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=4493097a";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=788aff36";
 import { localToMs, fetchNextHour } from "./walk.js?v=ca4689e0";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
@@ -331,8 +331,8 @@ initBarometer([
 const homeDlg = $("home");
 const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : décalage en heures des 4 heures affichées, 0 = maintenant (pageOf : pour quelle prévision)
 const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
-// Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, la liste des lieux tient lieu de nom
-// (le nom n'est pas écrit deux fois), l'étoile du lieu à côté de « ★ seuls » et de la loupe.
+// Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, le bouton du lieu tient lieu de nom
+// (le nom n'est pas écrit deux fois ; il ouvre « Choisir un lieu »).
 function renderHomeHead(s) {
   homeDlg.classList.toggle("is-there", !s.here);
   homeDlg.setAttribute("aria-label", s.here ? "Météo de maintenant et des 24 prochaines heures, à votre position" : "Météo du lieu choisi");
@@ -350,8 +350,6 @@ function renderHomeHead(s) {
   $("home-mini").setAttribute("aria-label", $("home-mini").title);
   $("home-map-btn").title = s.here ? "Carte de votre position, avec nuages, pluie et vent" : "Carte du lieu choisi, avec nuages, pluie et vent";
   $("home-map-btn").setAttribute("aria-label", s.here ? "Carte de votre position" : "Carte du lieu choisi");
-  const star = s.here ? null : topStar();
-  $("there-star").replaceChildren(...(star ? [star] : []));
   if (s.here) { if (s.data) $("home-place").replaceChildren(buildPin(), s.data.location.name); }
   else $("home-place").replaceChildren();
   // Ailleurs : l'heure du lieu, nommée si son fuseau n'est pas celui de l'appareil (comme sur l'ancienne page).
@@ -465,10 +463,9 @@ function setView(toThere) {
   $("home-ask").hidden = true; homeDlg.classList.remove("is-ask");
   homeDlg.scrollTop = 0;
   if (!toThere) { renderHome(); fillHome({ force: false, asked: true }); return; } // anciennes valeurs de la position (ou rien) pendant la relecture
-  setSearch(false);
   $("home-msg").textContent = state.data ? state.status ?? "" : "Chargement…";
   renderHome();
-  if (!state.data && !state.loading) load(selectedPlace() ?? readLastPlaceOrDefault());
+  if (!state.data && !state.loading) load(wanted);
   else if (state.data && there.of !== state.data) loadThere(state.place, state.data, state.loadId);
 }
 // Ailleurs : quarts d'heure (pour la pluie et les avertissements) et observations des stations au lieu choisi, après sa prévision.
@@ -743,172 +740,154 @@ async function load(place, { quiet = false } = {}) {
   }
 }
 
-const select = $("place");
-// Liste des lieux (29/11/2026, favoris) : « 📍 Ma position », groupe « Lieux proposés » (en dur), groupe « Mes lieux » (cet appareil),
-// filtrés par « ★ seuls » ; filtre éteint, un ★ devant les favoris. Le lieu choisi absent de la liste (cherché sans étoile, ou masqué
-// par le filtre) est ajouté en bas tant qu'il est affiché. Reconstruite à chaque changement (fillSelect), le choix est gardé.
-const proposedLabel = (p) => `${p.name} (${p.country})`;
-const placeById = (id) => (id === CUSTOM_ID ? state.customPlace : FAVORITES.find((p) => p.id === id) ?? findAdded(state.my, id));
-const labelOf = (p) => (FAVORITES.includes(p) ? proposedLabel(p) : placeLabel(p));
-function fillSelect(keep = select.value) {
-  const opts = [], g = listGroups(state.my, FAVORITES); // « 📍 Ma position » retirée le 06/12/2026 : c'est le bouton « Ici »
-  const group = (label, items) => {
-    if (!items.length) return;
-    const og = document.createElement("optgroup"); og.label = label;
-    for (const { place, star } of items) og.append(new Option(`${star ? "★ " : ""}${labelOf(place)}`, place.id));
-    opts.push(og);
-  };
-  group("Lieux proposés", g.proposed); group("Mes lieux", g.mine);
-  select.replaceChildren(...opts);
-  const extra = keep && keep !== GEO_ID && !select.querySelector(`option[value="${CSS.escape(keep)}"]`) ? placeById(keep) : null;
-  if (extra) select.add(new Option(labelOf(extra), keep));
-  select.value = extra || select.querySelector(`option[value="${CSS.escape(keep ?? "")}"]`) ? keep : DEFAULT_PLACE.id;
-  renderOnly();
-}
-// Lieu cherché : affiché sans être gardé (il n'entre dans « Mes lieux » qu'avec une étoile) ; déjà dans « Mes lieux » : celui-là.
-function setCustomPlace(place) {
-  const known = findAdded(state.my, addedId(place));
-  if (known) { fillSelect(known.id); return; }
-  state.customPlace = place;
-  fillSelect(CUSTOM_ID);
-}
+// Lieu d'Ailleurs (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : le nom du lieu, en bouton en haut d'Ailleurs, ouvre la
+// fenêtre « Choisir un lieu » : recherche, puis Favoris (en tête, dans leur ordre, retirés de leur groupe), Mes lieux, Lieux proposés.
+// Une ville cherchée et affichée sans étoile apparaît en tête, dans « Lieu affiché », tant qu'elle est affichée. Toucher un lieu l'affiche
+// et ferme la fenêtre ; l'étoile ne fait que mettre en favori ; « Modifier » : ↑ ↓ (favoris, Mes lieux) et ✕ (oublier un lieu ajouté).
+const labelOf = (p) => (p.country ? `${p.name} (${p.country})` : p.name); // bouton du haut : court (la région est dans la fenêtre)
 state.my = readMyPlaces();
-const initial = readLastPlace(); // un ancien « 📍 Ma position » mémorisé donne le lieu par défaut (readLastPlace)
-if (initial.id === CUSTOM_ID) state.customPlace = initial;
-fillSelect(initial.id);
-
-const readLastPlaceOrDefault = readLastPlace;
-// Choisir un lieu dans la liste suffit à le valider : la météo se charge aussitôt (choix de l'utilisateur, 22/11/2026). Petit délai :
-// si l'on fait défiler la liste fermée au clavier (une flèche = un changement), seul le dernier lieu est chargé.
-
-const CHANGE_DELAY_MS = 400;
-let changeTimer = null;
-const selectedPlace = () => placeById(select.value);
-function showSelected() {
-  clearTimeout(changeTimer);
-  const place = selectedPlace();
-  if (!place) return;
+let wanted = readLastPlace(); // lieu demandé pour Ailleurs (le dernier choisi) ; un ancien « 📍 Ma position » mémorisé donne le lieu par défaut
+if (wanted.id === CUSTOM_ID) state.customPlace = wanted;
+function paintPlaceBtn() {
+  $("place-btn-name").textContent = labelOf(wanted);
+  $("place-btn").setAttribute("aria-label", `${labelOf(wanted)} : choisir un autre lieu`);
+}
+paintPlaceBtn();
+function choose(place) {
+  wanted = place;
   saveLastPlace(place);
+  paintPlaceBtn();
   load(place);
 }
-select.addEventListener("change", () => { clearTimeout(changeTimer); changeTimer = setTimeout(showSelected, CHANGE_DELAY_MS); });
-
-// « Autre lieu » (loupe, 28/11/2026) : ouvre ou ferme la recherche sous le bloc du lieu ; à l'ouverture, le curseur va dans le champ.
-function setSearch(open) {
-  $("other").hidden = !open;
-  $("search-open").setAttribute("aria-expanded", String(open));
-  if (open) $("q").focus();
-}
-$("search-open").addEventListener("click", () => setSearch($("other").hidden));
 foldTip($("baro-more"), "les explications");
 foldTip($("home-more"), "les modèles et les sources");
 
-// Recherche d'un autre lieu : géocodage, liste complète des homonymes, choix explicite.
+const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';
+const favKey = (p) => (FAVORITES.some((f) => f.id === p.id) ? p.id : addedId(p));
+function starButton(place) {
+  const b = document.createElement("button"), on = isFav(state.my, favKey(place));
+  b.type = "button"; b.className = "fav-star"; b.innerHTML = STAR_SVG;
+  b.setAttribute("aria-pressed", String(on));
+  b.title = on ? "Retirer des favoris" : "Mettre en favori";
+  b.setAttribute("aria-label", `${b.title} : ${place.name}`);
+  b.addEventListener("click", () => { state.my = setFav(state.my, place, !on, FAVORITES); changed(); });
+  return b;
+}
+const placesDlg = $("places-dlg");
+const picker = { edit: false, query: "", found: null }; // found : résultats de la recherche affichés (null : les groupes)
+const sameAsShown = (p) => Boolean(wanted) && favKey(p) === favKey(wanted); // le lieu affiché, où qu'il soit dans la fenêtre
+const regionOf = (p) => [p.admin1 && p.admin1 !== p.name ? p.admin1 : "", p.country].filter(Boolean).join(", ");
+// Une ligne : le lieu (toucher = l'afficher) puis, selon le mode, l'étoile ou ↑ ↓ ✕.
+function placeRow(place, { sub, sub2 = "", move = null, forget = false } = {}) {
+  const li = document.createElement("li"), on = sameAsShown(place);
+  if (on) li.className = "is-on";
+  const pick = document.createElement(picker.edit ? "span" : "button");
+  pick.className = "pl-pick";
+  const nm = document.createElement("b"); nm.textContent = place.name; pick.append(nm);
+  for (const t of [sub, sub2]) if (t) { const s = document.createElement("small"); s.textContent = t; pick.append(s); }
+  if (on) { const k = document.createElement("span"); k.className = "pl-on"; k.textContent = "affiché"; pick.append(k); }
+  if (!picker.edit) {
+    pick.type = "button"; pick.title = `Afficher ${place.name}`;
+    pick.addEventListener("click", () => {
+      const kept = FAVORITES.find((f) => f.id === place.id) ?? findAdded(state.my, favKey(place));
+      if (kept) state.customPlace = null; else state.customPlace = place; // cherché, pas dans les listes : lieu provisoire
+      placesDlg.close();
+      choose(kept ?? place);
+    });
+  }
+  li.append(pick);
+  if (picker.edit) {
+    const mk = (text, title, cls, off, fn) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = `pl-btn ${cls}`; b.textContent = text; b.title = title;
+      b.setAttribute("aria-label", `${title} : ${place.name}`); b.disabled = off; b.addEventListener("click", fn); return b;
+    };
+    if (move) li.append(mk("↑", "Monter", "pl-up", move.first, () => move.go(-1)), mk("↓", "Descendre", "pl-down", move.last, () => move.go(1)));
+    if (forget) li.append(mk("✕", "Oublier ce lieu", "pl-rm", false, () => {
+      if (!confirm(`Oublier ${placeLabel(place)} ?\n\nIl disparaîtra de vos lieux sur cet appareil. Pour le retrouver : le chercher, puis toucher son étoile.`)) return;
+      state.my = removeAdded(state.my, place.id); changed();
+    }));
+  } else li.append(starButton(place));
+  return li;
+}
+function placeGroup(title, rows, { action = null, empty = "" } = {}) {
+  const head = document.createElement("div"), h = document.createElement("h3");
+  head.className = "pl-head"; h.textContent = title; head.append(h);
+  if (action) head.append(action);
+  const out = [head];
+  if (rows.length) { const ul = document.createElement("ul"); ul.className = "pl-list"; ul.append(...rows); out.push(ul); }
+  else if (empty) { const p = document.createElement("p"); p.className = "pl-empty"; p.textContent = empty; out.push(p); }
+  return out;
+}
+const textBtn = (text, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "pl-act"; b.textContent = text; b.title = title; b.addEventListener("click", fn); return b; };
+function renderPlacesDlg() {
+  const body = $("places-body"), parts = [];
+  if (picker.found) {
+    parts.push(...placeGroup(`Résultats pour « ${picker.query} »`, picker.found.map((p) => placeRow(p, {
+      sub: regionOf(p), sub2: `${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}${p.elevation !== null ? ` · ${Math.round(p.elevation)} m` : ""} · ${p.timezone}`,
+    })), { action: textBtn("Annuler", "Revenir à vos lieux", () => { picker.found = null; $("search-msg").textContent = ""; renderPlacesDlg(); }), empty: "Aucun lieu trouvé. Vérifiez l'orthographe." }));
+  } else {
+    const g = placeGroups(state.my, FAVORITES);
+    if (wanted?.id === CUSTOM_ID) parts.push(...placeGroup("Lieu affiché", [placeRow(wanted, { sub: regionOf(wanted) })]));
+    const any = g.fav.length + g.mine.length > 0;
+    const edit = any ? textBtn(picker.edit ? "OK" : "Modifier", picker.edit ? "Terminer" : "Changer l'ordre, oublier un lieu", () => { picker.edit = !picker.edit; renderPlacesDlg(); }) : null;
+    const isAdded = (p) => Boolean(findAdded(state.my, p.id));
+    parts.push(...placeGroup("Favoris", g.fav.map((p, i) => placeRow(p, {
+      sub: isAdded(p) ? regionOf(p) : p.country, forget: isAdded(p),
+      move: { first: i === 0, last: i === g.fav.length - 1, go: (by) => { state.my = moveFav(state.my, p.id, by); changed(); } },
+    })), { action: edit, empty: "Aucun favori : touchez l'étoile d'un lieu." }));
+    parts.push(...placeGroup("Mes lieux", g.mine.map((p, i) => placeRow(p, {
+      sub: regionOf(p), forget: true,
+      move: { first: i === 0, last: i === g.mine.length - 1, go: (by) => { state.my = moveMine(state.my, p.id, by); changed(); } },
+    })), { empty: "Cherchez une ville, puis touchez son étoile : elle restera ici." }));
+    parts.push(...placeGroup("Lieux proposés", g.proposed.map((p) => placeRow(p, { sub: p.country }))));
+    const note = document.createElement("p"); note.className = "pl-empty";
+    note.textContent = "Favoris et Mes lieux sont gardés sur cet appareil, dans ce navigateur seulement. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.";
+    parts.push(note);
+  }
+  body.replaceChildren(...parts);
+}
+$("place-btn").addEventListener("click", () => {
+  Object.assign(picker, { edit: false, found: null, query: "" });
+  $("q").value = ""; $("search-msg").textContent = "";
+  renderPlacesDlg();
+  placesDlg.showModal();
+  $("places-body").scrollTop = 0;
+});
+$("places-close").addEventListener("click", () => placesDlg.close());
+placesDlg.addEventListener("click", (e) => { if (e.target === placesDlg) placesDlg.close(); });
+placesDlg.addEventListener("close", () => $("place-btn").focus({ preventScroll: true }));
+
+// Recherche d'un autre lieu : géocodage, liste complète des homonymes (région, coordonnées, altitude, fuseau pour les distinguer).
 $("search").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const msg = $("search-msg"), list = $("results"), btn = ev.submitter ?? $("search").querySelector("button");
-  list.replaceChildren();
+  const msg = $("search-msg"), btn = ev.submitter ?? $("search").querySelector("button"), q = $("q").value.trim();
   btn.disabled = true; msg.textContent = "Recherche…";
   try {
-    const found = await searchPlaces($("q").value);
-    msg.textContent = found.length ? `${found.length} résultat(s) : choisissez le bon lieu.` : "Aucun lieu trouvé. Vérifiez l'orthographe.";
-    for (const p of found) {
-      const li = document.createElement("li"), b = document.createElement("button");
-      b.type = "button"; b.textContent = placeLabel(p);
-      const sub = document.createElement("span"); sub.className = "sub";
-      sub.textContent = `${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)} · ${p.timezone}${p.elevation !== null ? ` · ${Math.round(p.elevation)} m` : ""}`;
-      b.append(sub);
-      // Toucher un résultat = choisir ce lieu : la météo s'affiche, la recherche se referme.
-      b.addEventListener("click", () => {
-        setCustomPlace(p);
-        list.replaceChildren();
-        msg.textContent = "";
-        setSearch(false);
-        select.focus();
-        showSelected();
-      });
-      li.append(b, starButton(p, "res-star")); list.append(li);
-    }
+    const found = await searchPlaces(q);
+    Object.assign(picker, { found, query: q, edit: false });
+    msg.textContent = found.length ? `${found.length} résultat(s) : touchez le bon lieu.` : "";
+    renderPlacesDlg();
+    $("places-body").scrollTop = 0;
   } catch (e) {
     msg.textContent = e.message;
   } finally { btn.disabled = false; }
 });
-// --- Favoris (29/11/2026) : étoile ☆/★ = favori (barre du lieu, résultats de recherche, « Gérer mes lieux ») ; « ★ seuls » filtre la liste.
-const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';
-const favKey = (p) => (FAVORITES.some((f) => f.id === p.id) ? p.id : addedId(p));
-function paintStar(b, on, name) {
-  b.setAttribute("aria-pressed", String(on));
-  b.title = on ? "Retirer des favoris" : "Mettre en favori";
-  b.setAttribute("aria-label", `${b.title} : ${name}`);
-}
-function starButton(place, cls) {
-  const b = document.createElement("button");
-  b.type = "button"; b.className = `fav-star ${cls}`; b.innerHTML = STAR_SVG; b.dataset.key = favKey(place); b.dataset.name = place.name;
-  paintStar(b, isFav(state.my, b.dataset.key), place.name);
-  b.addEventListener("click", (e) => { e.stopPropagation(); toggleFav(place); });
-  return b;
-}
-// Étoile du lieu choisi (Ailleurs, sous la liste).
-function topStar() {
-  const p = state.place;
-  return p && p.id !== GEO_ID ? starButton(p, "top-star") : null;
-}
+
+// Après chaque changement des favoris ou de Mes lieux : stockage, puis le lieu affiché suit (cherché puis gardé → lieu de Mes lieux ;
+// oublié par ✕ → redevient un lieu cherché), bouton du haut et fenêtre redessinés.
 function changed() {
   saveMyPlaces();
-  // Lieu affiché : cherché puis gardé → devient un lieu de « Mes lieux » ; oublié par ✕ → redevient un lieu cherché.
-  const p = state.place;
-  if (p?.id === CUSTOM_ID) {
-    const kept = findAdded(state.my, addedId(p));
-    if (kept) { state.place = { ...p, id: kept.id }; state.customPlace = null; saveLastPlace(state.place); }
-  } else if (p?.id?.startsWith("u:") && !findAdded(state.my, p.id)) {
-    state.place = { ...p, id: CUSTOM_ID }; state.customPlace = state.place; saveLastPlace(state.place);
-  }
-  fillSelect(state.place?.id ?? select.value);
-  if (view.there && homeDlg.open) renderHomeHead(src());
-  document.querySelectorAll(".fav-star").forEach((b) => paintStar(b, isFav(state.my, b.dataset.key), b.dataset.name));
-  if ($("places-dlg").open) renderPlacesDlg();
-}
-function toggleFav(place) {
-  state.my = setFav(state.my, place, !isFav(state.my, favKey(place)), FAVORITES);
-  changed();
-}
-function renderOnly() {
-  const b = $("only-fav"), any = anyFav(state.my);
-  b.setAttribute("aria-pressed", String(state.my.only));
-  b.disabled = !any;
-  b.title = !any ? "Mettez d'abord une étoile à un lieu" : state.my.only ? "Afficher tous les lieux" : "Afficher seulement les favoris";
-  b.setAttribute("aria-label", b.title);
-}
-$("only-fav").addEventListener("click", () => { state.my = setOnly(state.my, !state.my.only); changed(); });
-// Fenêtre « Gérer mes lieux » : tous les lieux, étoile pour chacun ; lieux ajoutés : ↑ ↓ et ✕ (après confirmation).
-function renderPlacesDlg() {
-  const row = (place, added, i, n) => {
-    const li = document.createElement("li"), nm = document.createElement("span");
-    nm.className = "pl-name"; nm.textContent = added ? place.name : proposedLabel(place);
-    if (added) { const sub = document.createElement("small"); sub.textContent = [place.admin1 !== place.name ? place.admin1 : "", place.country].filter(Boolean).join(", "); nm.append(sub); }
-    li.append(starButton(place, "pl-star"), nm);
-    if (added) {
-      const mk = (text, title, cls, off, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = `pl-btn ${cls}`; b.textContent = text; b.title = title; b.setAttribute("aria-label", `${title} : ${place.name}`); b.disabled = off; b.addEventListener("click", fn); return b; };
-      li.append(
-        mk("↑", "Monter", "pl-up", i === 0, () => { state.my = moveAdded(state.my, place.id, -1); changed(); }),
-        mk("↓", "Descendre", "pl-down", i === n - 1, () => { state.my = moveAdded(state.my, place.id, 1); changed(); }),
-        mk("✕", "Oublier ce lieu", "pl-rm", false, () => {
-          if (!confirm(`Oublier ${placeLabel(place)} ?\n\nIl disparaîtra de la liste des lieux de cet appareil. Pour le retrouver : la loupe, puis l'étoile.`)) return;
-          state.my = removeAdded(state.my, place.id); changed();
-        }));
-    }
-    return li;
+  const conv = (p) => {
+    if (p?.id === CUSTOM_ID) { const kept = findAdded(state.my, addedId(p)); return kept ? { ...p, id: kept.id } : p; }
+    if (p?.id?.startsWith("u:") && !findAdded(state.my, p.id)) return { ...p, id: CUSTOM_ID };
+    return p;
   };
-  $("places-proposed").replaceChildren(...FAVORITES.map((p) => row(p, false)));
-  const mine = state.my.added;
-  $("places-mine").replaceChildren(...mine.map((p, i) => row(p, true, i, mine.length)));
-  $("places-empty").hidden = mine.length > 0;
+  const before = wanted;
+  wanted = conv(wanted);
+  if (state.place) state.place = conv(state.place);
+  if (wanted !== before) { state.customPlace = wanted.id === CUSTOM_ID ? wanted : null; saveLastPlace(wanted); paintPlaceBtn(); }
+  if (placesDlg.open) renderPlacesDlg();
 }
-const placesDlg = $("places-dlg");
-$("places-open").addEventListener("click", () => { renderPlacesDlg(); placesDlg.showModal(); });
-$("places-close").addEventListener("click", () => placesDlg.close());
-placesDlg.addEventListener("click", (e) => { if (e.target === placesDlg) placesDlg.close(); });
-placesDlg.addEventListener("close", () => $("places-open").focus({ preventScroll: true }));
 
 // Retour dans l'application (icône de l'écran d'accueil, changement d'onglet, appareil réveillé) : des prévisions périmées sont relues
 // d'elles-mêmes ; en attendant, les anciennes restent affichées.
@@ -926,7 +905,7 @@ async function autoRefresh({ retry = true } = {}) {
   });
   if (!due) { if (!state.status?.startsWith("Impossible")) updateFreshness(); return; } // une erreur affichée reste lisible
   lastAutoTry.page = now;
-  const place = selectedPlace() ?? state.place; // le lieu de la liste, même si son premier chargement avait échoué
+  const place = wanted ?? state.place; // le lieu demandé, même si son premier chargement avait échoué
   if (place) ok = await load(place, { quiet: Boolean(d) && place.id === state.place?.id });
   if (ok === false && retry) setTimeout(() => autoRefresh({ retry: false }), RETRY_MS);
 }
@@ -951,4 +930,4 @@ try { for (const k of ["meteo.theme", "meteo.view", "meteo.journal", POSITION_KE
   if (mode !== "none") openHome(mode); else setView(true);
 }
 // Lieu de « Ailleurs » : le dernier choisi (Bar-le-Duc par défaut), chargé dès le lancement.
-if (!state.loading && !state.data) load(initial);
+if (!state.loading && !state.data) load(wanted);

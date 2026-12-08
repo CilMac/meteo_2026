@@ -1,9 +1,9 @@
-// Favoris et « Mes lieux » (29/11/2026, maquette maquettes/favoris-mes-lieux.html validée).
-// - Lieux proposés : FAVORITES (places.js), en dur ; chacun peut être mis en favori (★), jamais supprimé.
+// Favoris et « Mes lieux » (29/11/2026 ; refait le 08/12/2026 pour la fenêtre « Choisir un lieu », maquette maquettes/choisir-lieu.html).
+// - Lieux proposés : FAVORITES (places.js), en dur ; chacun peut être mis en favori (★), jamais supprimé ni déplacé.
 // - Mes lieux : lieux cherchés que la personne a mis en favori au moins une fois ; gardés dans ce navigateur (localStorage),
-//   ★ ou ☆, réordonnables, supprimés seulement par ✕ (après confirmation). Retirer l'étoile ne supprime pas.
-// - Filtre « ★ seuls » : la liste ne montre que les favoris ; sans aucun favori, il ne peut pas être allumé (jamais de liste vide).
-// - Départ (nouvelle personne) : aucun favori, aucun lieu ajouté, filtre éteint : tous les lieux proposés, comme avant.
+//   supprimés seulement par ✕ (après confirmation). Retirer l'étoile ne supprime pas.
+// - Favoris : une seule liste ordonnée (fav), lieux proposés et lieux ajoutés mêlés ; affichés en tête, retirés de leur groupe.
+// - Départ (nouvelle personne) : aucun favori, aucun lieu ajouté.
 // Calculs purs (testés) ; l'application lit et écrit le stockage par readMyPlaces / saveMyPlaces.
 import { validatePlace } from "./places.js?v=4db79912";
 
@@ -13,14 +13,15 @@ export const MAX_ADDED = 50; // borne de sécurité (stockage), bien au-delà d'
 // Identifiant stable d'un lieu ajouté : ses coordonnées (un même lieu cherché deux fois garde le même).
 export const addedId = (p) => `u:${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`;
 
-export const emptyPlaces = () => ({ fav: [], added: [], only: false });
+export const emptyPlaces = () => ({ fav: [], added: [] });
 
 // Relit un état stocké (JSON déjà analysé ou non) : tout est revalidé, rien n'est pris tel quel ; illisible : état de départ.
+// Stockage d'avant le 08/12/2026 : fav ne contenait que des lieux proposés, et chaque lieu ajouté portait fav: true ;
+// ces lieux ajoutés deviennent des favoris, à la suite (même ordre qu'avant). L'ancien filtre « ★ seuls » (only) est ignoré.
 export function normalizePlaces(raw, favorites) {
   const out = emptyPlaces();
   if (!raw || typeof raw !== "object") return out;
-  const known = new Set(favorites.map((p) => p.id));
-  if (Array.isArray(raw.fav)) out.fav = [...new Set(raw.fav.filter((id) => typeof id === "string" && known.has(id)))];
+  const legacy = [];
   if (Array.isArray(raw.added)) {
     const seen = new Set();
     for (const a of raw.added) {
@@ -29,68 +30,71 @@ export function normalizePlaces(raw, favorites) {
       const id = addedId(p);
       if (seen.has(id) || out.added.length >= MAX_ADDED) continue;
       seen.add(id);
-      out.added.push({ ...p, id, fav: a.fav === true });
+      out.added.push({ ...p, id });
+      if (a.fav === true) legacy.push(id);
     }
   }
-  out.only = raw.only === true && anyFav(out);
+  const known = new Set([...favorites.map((p) => p.id), ...out.added.map((a) => a.id)]);
+  if (Array.isArray(raw.fav)) out.fav = [...new Set(raw.fav.filter((id) => typeof id === "string" && known.has(id)))];
+  for (const id of legacy) if (!out.fav.includes(id)) out.fav.push(id);
   return out;
 }
 
-export const anyFav = (st) => st.fav.length > 0 || st.added.some((a) => a.fav);
 export const findAdded = (st, id) => st.added.find((a) => a.id === id) ?? null;
-export function isFav(st, id) {
-  if (!id) return false;
-  return st.fav.includes(id) || Boolean(findAdded(st, id)?.fav);
-}
+export const isFav = (st, id) => Boolean(id) && st.fav.includes(id);
 
 // Met ou retire l'étoile. place : un lieu proposé (son id), un lieu ajouté, ou un lieu cherché (ajouté s'il reçoit l'étoile).
-// Renvoie un nouvel état (l'ancien n'est pas modifié). Plus aucun favori : le filtre s'éteint.
+// Un nouveau favori va en fin de liste. Renvoie un nouvel état (l'ancien n'est pas modifié).
 export function setFav(st, place, on, favorites) {
-  const next = { fav: [...st.fav], added: st.added.map((a) => ({ ...a })), only: st.only };
-  if (favorites.some((f) => f.id === place.id)) {
-    next.fav = on ? [...new Set([...next.fav, place.id])] : next.fav.filter((id) => id !== place.id);
-  } else {
+  const next = { fav: [...st.fav], added: [...st.added] };
+  let id = favorites.some((f) => f.id === place.id) ? place.id : null;
+  if (!id) {
     const p = validatePlace(place);
-    if (p) {
-      const id = addedId(p), a = next.added.find((x) => x.id === id);
-      if (a) a.fav = on;
-      else if (on && next.added.length < MAX_ADDED) next.added.push({ ...p, id, fav: true });
+    if (!p) return next;
+    id = addedId(p);
+    if (on && !findAdded(next, id)) {
+      if (next.added.length >= MAX_ADDED) return next;
+      next.added.push({ ...p, id });
     }
   }
-  if (!anyFav(next)) next.only = false;
+  next.fav = on ? (next.fav.includes(id) ? next.fav : [...next.fav, id]) : next.fav.filter((x) => x !== id);
   return next;
 }
 
-export function removeAdded(st, id) {
-  const next = { ...st, added: st.added.filter((a) => a.id !== id) };
-  if (!anyFav(next)) next.only = false;
-  return next;
+// Oublier un lieu ajouté : il quitte Mes lieux et les favoris.
+export const removeAdded = (st, id) => ({ fav: st.fav.filter((x) => x !== id), added: st.added.filter((a) => a.id !== id) });
+
+// Déplace un favori d'un cran (by = -1 : vers le haut, +1 : vers le bas) ; au bout : rien ne change.
+export function moveFav(st, id, by) {
+  const i = st.fav.indexOf(id), j = i + by;
+  if (i < 0 || j < 0 || j >= st.fav.length) return st;
+  const fav = [...st.fav];
+  [fav[i], fav[j]] = [fav[j], fav[i]];
+  return { ...st, fav };
 }
 
-// Déplace un lieu ajouté d'un cran (by = -1 : vers le haut, +1 : vers le bas) ; au bout : rien ne change.
-export function moveAdded(st, id, by) {
-  const i = st.added.findIndex((a) => a.id === id), j = i + by;
-  if (i < 0 || j < 0 || j >= st.added.length) return st;
-  const added = [...st.added];
-  [added[i], added[j]] = [added[j], added[i]];
+// Déplace un lieu de Mes lieux (hors favoris, ceux que la fenêtre montre dans ce groupe) d'un cran parmi ses voisins visibles.
+export function moveMine(st, id, by) {
+  const mine = st.added.filter((a) => !st.fav.includes(a.id)), i = mine.findIndex((a) => a.id === id), j = i + by;
+  if (i < 0 || j < 0 || j >= mine.length) return st;
+  const added = [...st.added], a = added.indexOf(mine[i]), b = added.indexOf(mine[j]);
+  [added[a], added[b]] = [added[b], added[a]];
   return { ...st, added };
 }
 
-// Filtre : ne s'allume qu'avec au moins un favori.
-export const setOnly = (st, on) => ({ ...st, only: Boolean(on) && anyFav(st) });
-
-// Contenu de la liste déroulante : lieux proposés puis mes lieux, filtrés si « ★ seuls » ; star : marquer les favoris
-// d'un ★ (filtre éteint seulement : allumé, tous le sont).
-export function listGroups(st, favorites) {
-  const keep = (id) => !st.only || isFav(st, id);
+// Les groupes de la fenêtre « Choisir un lieu » : favoris (dans leur ordre), puis Mes lieux et lieux proposés sans les favoris.
+export function placeGroups(st, favorites) {
+  const byId = (id) => favorites.find((p) => p.id === id) ?? findAdded(st, id);
   return {
-    proposed: favorites.filter((p) => keep(p.id)).map((p) => ({ place: p, star: !st.only && isFav(st, p.id) })),
-    mine: st.added.filter((a) => keep(a.id)).map((a) => ({ place: a, star: !st.only && a.fav })),
+    fav: st.fav.map(byId).filter(Boolean),
+    mine: st.added.filter((a) => !st.fav.includes(a.id)),
+    proposed: favorites.filter((p) => !st.fav.includes(p.id)),
   };
 }
 
-// Ce que l'on stocke : les lieux sans leur id (recalculé à la lecture).
+// Ce que l'on stocke : les lieux sans leur id (recalculé à la lecture). fav: true reste écrit sur chaque lieu ajouté favori,
+// pour qu'une version plus ancienne de l'appli (encore en cache) relise les mêmes étoiles.
 export const serializePlaces = (st) => JSON.stringify({
-  fav: st.fav, only: st.only,
-  added: st.added.map(({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, fav }) => ({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, fav })),
+  fav: st.fav,
+  added: st.added.map(({ id, name, admin1, country, countryCode, latitude, longitude, timezone, elevation }) => ({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, fav: st.fav.includes(id) })),
 });

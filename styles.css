@@ -98,7 +98,7 @@ button, a, input, select { touch-action: manipulation; }
 
 /* boutons : action ordinaire sauge ; action dominante bleu foncé (rare) ; navigation bleu doux */
 button, select, input { font: inherit; color: inherit; }
-.btn, .results button {
+.btn {
   min-height: 44px; max-width: 100%; padding: 9px 15px; border: 1px solid var(--button-border); border-radius: var(--radius-control);
   background: var(--button); cursor: pointer; white-space: normal; overflow-wrap: anywhere;
 }
@@ -107,10 +107,8 @@ button, select, input { font: inherit; color: inherit; }
 .btn.primary { background: var(--primary); border-color: var(--primary-border); color: var(--on-primary); font-weight: 600; }
 .btn.nav { background: var(--navigation); border-color: var(--navigation-border); }
 
-/* Choix du lieu (écran « Ailleurs ») : liste, recherche */
-select, .search-form input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
-select { flex: 1 1 180px; min-width: 0; }
-.btn.nav-sq.place-search[aria-expanded="true"] { background: var(--help-active); border-color: var(--help-active-border); }
+/* Recherche d'un lieu (fenêtre « Choisir un lieu ») */
+.search-form input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
 
 /* aides à la demande */
 details { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
@@ -118,10 +116,6 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .search-form { display: flex; gap: 8px; margin-top: 4px; }
 .search-form input { flex: 1 1 auto; min-width: 0; }
 .search-form .btn { flex: none; white-space: nowrap; } /* « Rechercher » sur une ligne, même à 320 px */
-.results { list-style: none; margin: 8px 0 0; padding: 0; }
-.results li { border-top: 1px solid var(--line); }
-.results button { width: 100%; text-align: left; background: transparent; border-color: transparent; padding: 8px 4px; }
-.results .sub { display: block; font-size: 13px; color: var(--muted); }
 
 /* lever et coucher du soleil (détail d'un jour, légende) */
 .sun { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; } /* passe à la ligne d'un bloc, jamais coupé */
@@ -172,9 +166,6 @@ a.official { display: inline-block; min-height: 44px; line-height: 44px; }
 .pin { font-size: 20px; line-height: 1; flex: none; }
 @media (max-width: 480px) { .pin { font-size: 12px; } }
 
-/* recherche d'un autre lieu (sous la liste d'« Ailleurs ») */
-.other { border-top: 0; padding-top: 0; margin-top: 14px; }
-.other .search-form { margin-top: 0; }
 
 /* fenêtre d'information : fond crème, rayon 16 px, ombre de superposition ; titre et « Fermer » restent visibles */
 dialog.modal { width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); color: var(--ink); box-shadow: 0 16px 70px #1d302c35; overflow: hidden; }
@@ -465,15 +456,16 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 /* Bandeau vert sauge pastel sur « Ailleurs » (06/12/2026, choix C sur maquettes/ailleurs-couleur.html) : Ici reste crème, le détail d'un jour bleu-gris. */
 .home.is-there { --home-top: #e3ecdc; --home-edge: #c6d6bb; }
 @media (prefers-color-scheme: dark) { .home.is-there { --home-top: #22362a; --home-edge: #3d5a47; } } /* sombre : #232d26 de la maquette se confondait avec le crème sombre d'Ici (#2b2f28) */
-.home-select { display: none; } .home-tools { display: none; } .home-other { display: none; } #there-star { display: contents; }
+.home-place-btn { display: none; }
 .home.is-there .home-place { display: none; }
-.home.is-there .home-select { display: block; flex: 1 1 auto; min-width: 0; min-height: 50px; margin: -4px 0 0 -6px; font-weight: 700; color: var(--primary); }
+/* Ailleurs (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : le nom du lieu en bouton bleu pâle (il ouvre « Choisir un lieu ») */
+.home.is-there .home-place-btn { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; min-height: 50px; margin: -4px 0 0 -6px; padding: 0 12px 0 14px; border: 1.5px solid var(--precip-border); border-radius: 14px; background: var(--precip-sel); color: var(--primary); font: 700 19px/1.2 var(--font-body); text-align: left; cursor: pointer; }
+.home-place-btn span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-place-btn svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.home-place-btn:active { filter: brightness(.95); }
 .home.is-there .home-actions { margin-bottom: 0; }
-.home.is-there .home-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.home.is-there .home-sub .home-when { flex: 1; min-width: 0; margin: 0; }
-.home.is-there .home-tools { display: flex; flex: none; align-items: center; gap: 8px; margin-right: -6px; }
-.home-tools .btn.nav-sq { width: 50px; min-height: 50px; } .home-tools .fav-star { width: 50px; height: 50px; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.home.is-there .home-other:not([hidden]) { display: block; margin: 10px 0 0; }
+.home.is-there .home-sub { margin-top: 8px; }
+.home.is-there .home-sub .home-when { margin: 0; }
 .home-info { display: flex; flex-direction: column; gap: 8px; } .home-info .attrib { margin: 0; text-align: center; }
 .home-fold > summary h2 { font-size: 18px; }
 .home-fold > summary { row-gap: 4px; } .home-fold > summary .fold-status.is-alert { margin-top: 6px; }
@@ -727,27 +719,34 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day-cols .home-track.is-past { opacity: .4; }
 .day-block-note { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 
-/* Favoris (29/11/2026) : étoile ☆/★ (barre du lieu, résultats, « Gérer mes lieux ») ; filtre « seuls » à côté de la loupe. */
-.fav-star { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.fav-star svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.fav-star[aria-pressed="true"] svg, .only-fav svg { fill: var(--fav-fill); stroke: var(--fav-edge); }
+/* Fenêtre « Choisir un lieu » (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : recherche en haut, puis Favoris, Mes lieux,
+   Lieux proposés ; une ligne = le lieu (toucher : l'afficher) puis l'étoile, ou ↑ ↓ ✕ avec « Modifier ». */
+dialog.places-modal { width: min(520px, calc(100vw - 24px)); height: calc(100dvh - 24px); }
+.places-search { margin: 0; padding: 4px 20px 6px; }
+.places-msg { margin: 0 20px; color: var(--muted); font-size: 14px; } .places-msg:empty { display: none; }
+.places-modal .modal-body { padding-top: 0; }
+.pl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 6px; }
+.modal-body .pl-head h3 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pl-act { flex: none; min-height: 44px; margin: -12px -6px; padding: 0 6px; border: 0; background: none; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; }
+.pl-list, .modal-body .pl-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.pl-list li, .modal-body .pl-list li { display: flex; align-items: center; gap: 2px; min-height: 54px; margin: 0; padding: 0 4px 0 0; }
+.pl-list li + li { border-top: 1px solid var(--line); }
+.pl-list li.is-on { background: var(--precip-sel); }
+.pl-pick { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 6px 4px 6px 14px; border: 0; background: none; color: var(--ink); text-align: left; font-size: 16.5px; line-height: 1.25; cursor: pointer; }
+span.pl-pick { cursor: default; }
+.pl-pick b { font-weight: 600; } .is-on .pl-pick b { color: var(--primary); }
+.pl-pick small { max-width: 100%; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.pl-on { margin-top: 2px; padding: 0 7px; border: 1px solid var(--precip-border); border-radius: 8px; color: var(--primary); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.modal-body .pl-empty { margin: 4px 2px 0; color: var(--muted); font-size: 14px; }
+.modal-body .pl-list + .pl-empty { margin-top: 16px; }
+.fav-star { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fav-star svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.fav-star[aria-pressed="true"] svg { fill: var(--fav-fill); stroke: var(--fav-edge); }
 .fav-star:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.top-star { width: 36px; height: 36px; margin: -6px 0; } .top-star svg { width: 21px; height: 21px; }
-.btn.nav-sq.only-fav { flex-direction: column; gap: 0; line-height: 1.05; color: var(--ink); font-size: 11.5px; }
-.only-fav svg { width: 20px; height: 20px; stroke-width: 1.6; stroke-linejoin: round; }
-.btn.nav-sq.only-fav[aria-pressed="true"] { background: var(--precip-sel); border: 1.5px solid var(--precip-border); }
-.btn.nav-sq.only-fav:disabled svg { fill: none; stroke: currentColor; }
-.results li { display: flex; align-items: center; gap: 4px; }
-.results li > button:first-child { flex: 1; min-width: 0; }
-.results li > .res-star { width: 44px; min-height: 44px; }
-.places-row { margin: 10px 0 0; }
-.pl-list, .modal-body .pl-list { list-style: none; margin: 4px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.pl-list li, .modal-body .pl-list li { margin: 0; display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); padding: 2px 0; }
-.pl-name { flex: 1; min-width: 0; padding-left: 4px; } .pl-name small { display: block; color: var(--muted); font-size: 13px; }
-.pl-btn { width: 40px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+.pl-btn { flex: none; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
 .pl-btn:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; }
 .pl-btn.pl-rm { color: var(--extreme-text); }
-.places-modal { width: min(520px, calc(100vw - 24px)); }
+@media (max-width: 360px) { .places-modal .modal-head, .places-modal .modal-body { padding-left: 12px; padding-right: 12px; } .places-search { padding-left: 12px; padding-right: 12px; } .places-msg { margin: 0 12px; } }
 
 /* Ligne repliée (07/12/2026, maquette maquettes/bandeau-compact.html, choix C ; remplace le bandeau fixe du 06/12) : le bandeau défile
    avec le contenu ; une fois sorti de l'écran (détail d'un jour : dès que la pilule de retour est sortie), cette ligne glisse en haut, par-dessus (wireMiniBar, app.js). */
