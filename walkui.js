@@ -1,9 +1,11 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=ca4689e0";
+import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=fadf97d1";
 import { stormText, precipText } from "./observation.js?v=9b23b237";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { MINI_MM_FULL, RISK_PCT, foldTip, weatherInfo, windFrom, vane, num0 } from "./weather-render.js?v=597f8b1e";
+import { durationText } from "./home.js?v=3e8a9cb2";
+import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=8ea58f32";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -52,18 +54,33 @@ function timeline(steps, fmtTime) {
 
 // Ligne « température et vent » sous le verdict (07/12/2026, maquette maquettes/balade-plein-ecran.html) : ciel et température au départ,
 // ressenti le plus bas, vent et rafales max de l'heure, direction d'où vient le vent. Valeur absente : « — ».
+// Tuile météo de Balade (08/12/2026, maquette maquettes/balade-marcheur.html, variante A, deux tuiles) : ligne 1 = ciel, température au
+// départ, mot du ciel, thermomètre + ressenti le plus bas de l'heure ; ligne 2 = girouette, vent max et rafales max de l'heure, direction
+// abrégée au départ (« SO » ; le lecteur d'écran dit « vent du sud-ouest »). L'humidité est dans la tuile suivante (humProbTile).
+const THERMO = '<svg class="walk-wx-thermo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4.5a2 2 0 0 1 4 0v9.3a4 4 0 1 1-4 0z"/><path d="M12 10v6"/><circle cx="12" cy="17.2" r="1.3"/></svg>';
 function weatherLine(steps) {
-  const w = walkWeather(steps), line = el("div", "walk-wx");
+  const w = walkWeather(steps), tile = el("div", "walk-wx");
   const sky = w.code === null ? null : weatherInfo(w.code, w.day === 0);
+  const r1 = el("div", "walk-wx-row"), r2 = el("div", "walk-wx-row");
   const ico = el("span", "walk-wx-ico", sky ? sky.icon : "·");
   ico.setAttribute("aria-hidden", "true");
   const t = el("span", "walk-wx-t", w.temp === null ? "—" : `${num0(w.temp)}°`);
   t.setAttribute("aria-label", `${sky ? `${sky.label}, ` : ""}${w.temp === null ? "température inconnue" : `${num0(w.temp)} degrés au départ`}`);
+  const feel = el("span", "walk-wx-feel");
+  feel.innerHTML = THERMO; // texte fixe du code
+  feel.append("ressenti ", el("b", "", w.feels === null ? "—" : `${num0(w.feels)}°`));
+  r1.append(ico, t);
+  if (sky) { const lab = el("span", "walk-wx-lab", sky.label); lab.setAttribute("aria-hidden", "true"); r1.append(lab); }
+  r1.append(feel);
   const wind = el("span", "walk-wx-w");
-  wind.append(`vent max ${num0(w.wind)} km/h `, el("span", "walk-wx-m", "raf."), ` ${num0(w.gust)}`);
-  const from = windFrom(w.dir);
-  line.append(ico, t, el("span", "walk-wx-m", `ressenti ${w.feels === null ? "—" : `${num0(w.feels)}°`}`), wind, el("span", "walk-wx-m", from ? `vent ${from}` : "direction —"));
-  return line;
+  // « vent de SO : max 16 km/h raf. 35 » (08/12/2026, demandé) ; direction abrégée à l'écran, en toutes lettres pour le lecteur d'écran.
+  const from = windFrom(w.dir), dir = el("b", "walk-wx-dir", windShort(w.dir) ?? "—");
+  dir.title = from ? `Vent ${from}` : "Direction inconnue";
+  dir.setAttribute("aria-label", from ? from.replace(/^(du|de l'|d')\s?/, "") : "inconnue");
+  wind.append("vent de\u00a0", dir, "\u00a0: max\u00a0", el("b", "", `${num0(w.wind)}\u00a0km/h`), " ", el("span", "walk-wx-m", "raf."), "\u00a0", el("b", "", num0(w.gust))); // coupure seulement avant « raf. »
+  r2.append(vane(w.dir) ?? el("span", "walk-wx-novane"), wind);
+  tile.append(r1, r2);
+  return tile;
 }
 
 // Fenêtre « Les 12 prochaines heures » (bouton « 12 h » de Balade, 07/12/2026, maquette maquettes/balade-12h.html) : affichage seul.
@@ -120,14 +137,55 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
 }
 
 // Ouverture : seulement par openAt (marcheur de l'écran d'accueil, ou toucher une de ses heures ; la vue des 12 heures a été retirée le 06/12/2026) ; le bouton parapluie a été retiré le 23/11/2026.
+// Tuile partagée humidité | pluie (08/12/2026, maquette maquettes/balade-humidite-proba-2.html, choix B : demi-cadrans à aiguille).
+// À gauche, l'humidité au départ (modèle) sur un demi-cadran 0-100 % ; au-dessus de l'arc, en arc fin, ses valeurs habituelles ici à
+// cette date et à cette heure (25e-75e centile, ERA5, humnorm.js) et un petit trait à la médiane. À droite, la probabilité de
+// précipitations de l'heure de départ, sur un arc en trois teintes aux seuils de l'appli (30 et 70 %). Valeur absente : « — », sans aiguille.
+const DROP = '<svg class="walk-hp-ico is-hum" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5C8.6 8 6.5 11 6.5 14.2a5.5 5.5 0 0 0 11 0C17.5 11 15.4 8 12 3.5z"/></svg>';
+const UMBRELLA = '<svg class="walk-hp-ico is-rain" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 1-4 0M12 3v-1"/></svg>';
+const isPct = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100;
+function dialSvg(v, { zone = null, rain = false } = {}) {
+  const P = (p, r) => { const t = Math.PI * (1 - p / 100); return [(60 + r * Math.cos(t)).toFixed(1), (60 - r * Math.sin(t)).toFixed(1)]; };
+  const arc = (p0, p1, r) => { const [x0, y0] = P(p0, r), [x1, y1] = P(p1, r); return `M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`; };
+  let s = "";
+  if (rain) {
+    s += `<path class="seg is-low" d="${arc(0, RISK_PCT - 0.5, 46)}"/><path class="seg is-mid" d="${arc(RISK_PCT + 0.5, LIKELY_PCT - 0.5, 46)}"/><path class="seg is-hi" d="${arc(LIKELY_PCT + 0.5, 100, 46)}"/>`;
+    for (const t of [RISK_PCT, LIKELY_PCT]) { const [x, y] = P(t, 31); s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${t}</text>`; }
+  } else {
+    s += `<path class="seg is-hum" d="${arc(0, 100, 46)}"/>`;
+    if (zone) { const [a, b] = P(zone.p50, 52), [c, d] = P(zone.p50, 60); s += `<path class="zone" d="${arc(zone.p25, Math.max(zone.p75, zone.p25 + 0.5), 56)}"/><line class="med" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`; }
+  }
+  if (isPct(v)) { const [nx, ny] = P(v, 38); s += `<line class="needle" x1="60" y1="60" x2="${nx}" y2="${ny}"/><circle class="hub" cx="60" cy="60" r="4.5"/>`; }
+  return `<svg class="walk-dial" viewBox="0 -2 120 68" aria-hidden="true" focusable="false">${s}</svg>`;
+}
+function humProbTile(hum, norm, prob, probHours) {
+  const tile = el("div", "walk-hp");
+  const half = (icon, name, v, svg, word, sub, hi) => {
+    const h = el("div", "walk-hp-half"), t = el("span", "walk-hp-t");
+    t.innerHTML = icon; t.append(name); // icône : texte fixe du code
+    const d = el("div", "walk-hp-dial"); d.innerHTML = svg; // nombres seulement
+    h.append(t, d, el("b", "walk-hp-v", isPct(v) ? `${Math.round(v)}\u00a0%` : "—"));
+    if (word) h.append(el("span", `walk-hp-w${hi ? " is-hi" : ""}`, word));
+    if (sub) h.append(el("span", "walk-hp-sub", sub));
+    return h;
+  };
+  const q = norm.q, verdict = humVerdict(hum, q);
+  const humSub = q ? `habituel\u00a0: ${q.p25}\u00a0à\u00a0${q.p75}\u00a0%` : norm.state === "loading" ? "habituel\u00a0: …" : "habituel\u00a0: —";
+  const left = half(DROP, "Humidité", hum, dialSvg(hum, { zone: q }), verdict ? HUM_WORDS[verdict] : null, humSub, false);
+  if (q) left.title = `Valeurs habituelles ici, à cette date et à cette heure : de ${q.p25} à ${q.p75} % (valeur médiane ${q.p50} %), sur les 10 dernières années (réanalyse ERA5).`;
+  const pw = isPct(prob) ? (prob >= LIKELY_PCT ? "probable" : prob >= RISK_PCT ? "possible" : "peu probable") : null;
+  const right = half(UMBRELLA, "Pluie\u00a0- probabilité", prob, dialSvg(prob, { rain: true }), pw, probHours ?? null, isPct(prob) && prob >= RISK_PCT);
+  tile.append(left, el("i", "walk-hp-sep"), right);
+  return tile;
+}
 // isTomorrow(ms) : l'instant tombe le lendemain, dans le fuseau du lieu (06/12/2026 : départ possible jusqu'à 24 h → « demain 14:00 »).
-export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getSun = () => null, fallbackFocus = () => null }) {
+export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getSun = () => null, getSunBand = () => null, fallbackFocus = () => null }) {
   const $ = (id) => {
     const e = document.getElementById(id);
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
     return e;
   };
-  const dlg = $("walk"), body = $("walk-body"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
+  const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
   // Départ : « maintenant + offset heures », ou une heure fixe (anchor, ms) choisie en touchant une heure de « Lieu actuel ».
   let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
   const startMs = () => anchor ?? Date.now() + offset * HOUR_MS;
@@ -163,13 +221,21 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const day = isTomorrow(start) ? "demain " : "";
     // Sur la ligne du titre (07/12/2026) : « départ à 21:00 » ; le lieu est dans la pilule de retour, plus répété ici.
     when.textContent = isNow ? "départ dans l'heure" : `départ ${day}à ${fmtTime(start)}`;
+    // Départ décalé (08/12/2026, demandé ; format de la tuile du soleil) : « départ à 19:04 - dans 1 h 02 min », en gris après l'heure.
+    // Réglette : départ = maintenant + N heures, donc « dans N h » rond ; heure touchée : départ fixe, compte qui baisse (minuteur ci-dessous).
+    const left = anchor === null ? offset * 60 : Math.ceil((anchor - Date.now()) / 60000);
+    if (!isNow && left >= 1) when.append(el("span", "walk-left", `\u00a0-\u00a0dans ${durationText(left)}`));
     const name = getHere()?.name ?? "";
     $("walk-back-name").textContent = name; // le lieu de l'écran (à côté du rond ←, en texte : où l'on est)
     $("walk-close").title = name ? `Retour à ${name}` : "Retour"; $("walk-close").setAttribute("aria-label", $("walk-close").title);
     placeWin(anchor === null ? offset : pos(anchor), false);
     rt.setAttribute("aria-valuenow", String(slot()));
     rt.setAttribute("aria-valuetext", when.textContent);
+    nowBtn.hidden = isNow;
   }
+  // Compte à rebours d'un départ fixé (heure touchée) : en-tête relu juste après chaque changement de minute, tant que Balade est ouvert.
+  let tick = null;
+  const tickLeft = () => { clearTimeout(tick); if (!dlg.open) return; tick = setTimeout(() => { if (dlg.open && anchor !== null && anchor > Date.now()) syncStepper(startMs()); tickLeft(); }, 60000 - (Date.now() % 60000) + 50); };
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.
   function stormHelp(storm, title) {
@@ -196,7 +262,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     return help;
   }
 
-  function render(advice, at, sources) {
+  function render(advice, at, sources, start, isNow, hp) {
     const snowy = advice.kind === "snow";
     const verdict = el("div", `walk-verdict is-${advice.level}`);
     const ico = el("div", "walk-ico", advice.level === "go" ? "" : ICON[advice.level] ?? "❓");
@@ -207,7 +273,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     txt.append(title, el("p", "walk-text", advice.text));
     verdict.append(txt);
     const kids = [verdict];
-    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps));
+    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours));
     if (advice.storm) kids.push(stormHelp(advice.storm, title)); // « i » du titre : fiabilité de l'alerte orage
     const observed = stormText(getStorms(), fmtTime); // orage OBSERVÉ par une station d'aéroport proche, en ce moment
     if (observed) kids.push(el("p", "walk-obs-storm", `${observed} C'est une observation, pas une prévision.`));
@@ -221,7 +287,10 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       info.setAttribute("aria-label", "Comment lire cette frise ?");
       info.setAttribute("aria-controls", "walk-tl-help");
       info.setAttribute("aria-expanded", String(tlHelpOpen));
-      head.append(el("p", "walk-sub", snowy ? "Précipitations en mm d'eau par quart d'heure" : "Pluie en mm par quart d'heure"), info);
+      const sub = el("p", "walk-sub");
+      sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
+      sub.append(snowy ? "Précipitations en mm d'eau par quart d'heure" : "Pluie en mm par quart d'heure");
+      head.append(sub, info);
       const help = el("ul", "compact-help walk-tl-help");
       help.id = "walk-tl-help";
       help.hidden = !tlHelpOpen;
@@ -233,8 +302,13 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       if (snowy) lines.push(`Neige comptée en eau : 1 mm d'eau ≈ ${nf1.format(SNOW_CM_PER_MM)} cm de neige.`);
       lines.forEach((t) => help.append(el("li", "", t)));
       info.addEventListener("click", () => { tlHelpOpen = help.hidden; help.hidden = !tlHelpOpen; info.setAttribute("aria-expanded", String(tlHelpOpen)); });
-      kids.push(head, help, timeline(advice.steps, fmtTime));
+      const rain = el("section", "walk-rain"); // même cadre que la tuile météo (08/12/2026, demandé)
+      rain.append(head, help, timeline(advice.steps, fmtTime));
+      kids.push(rain);
     }
+    // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la frise ; compte à rebours seulement pour un
+    // départ dans l'heure (sinon : heures seules, sans ambiguïté entre « depuis maintenant » et « depuis le départ »).
+    if (advice.level !== "unknown") { const band = getSunBand(start, isNow); if (band) kids.push(band); }
     if (advice.remarks?.length) {
       const ul = el("ul", "walk-remarks");
       for (const r of advice.remarks) { const li = el("li", `is-${r.sev}`); li.append(el("span", "walk-r-ico", r.icon), el("span", "", r.text)); ul.append(li); }
@@ -253,6 +327,29 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     body.replaceChildren(...kids);
   }
 
+  // Humidité habituelle (humnorm.js) : 24 heures locales pour le lieu et la date ; lue une fois, gardée dans le navigateur. Pendant la
+  // lecture, la tuile dit « habituel : … » ; quand elle arrive, l'écran est redessiné (même départ). Échec : « habituel : — ».
+  const norms = new Map(); // clé lieu|date → { state: "loading" | "error", q24 } (en mémoire, pour cette session)
+  const localParts = (ms, tz) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+  };
+  function normAt(start) {
+    const here = getHere();
+    if (!here?.tz) return { state: "error", q: null };
+    const { date, hour } = localParts(start, here.tz), key = `${here.lat.toFixed(1)},${here.lon.toFixed(1)}|${date}`;
+    const stored = normFromCache(readNormStore(), here.lat, here.lon, date);
+    if (stored) return { state: "ok", q: stored[hour] ?? null };
+    const e = norms.get(key);
+    if (e) return { state: e.state, q: e.q24?.[hour] ?? null };
+    norms.set(key, { state: "loading" });
+    fetchHumNormals({ lat: here.lat, lon: here.lon, tz: here.tz, date })
+      .then((q24) => { norms.set(key, { state: "ok", q24 }); saveNormStore(normIntoCache(readNormStore(), here.lat, here.lon, date, q24)); })
+      .catch(() => norms.set(key, { state: "error" }))
+      .finally(() => { if (dlg.open && cache) show(); });
+    return { state: "loading", q: null };
+  }
+
   // Affiche le verdict de l'heure qui commence à « maintenant + offset heures », à partir des données en mémoire.
   function show() {
     const start = startMs();
@@ -264,7 +361,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const advice = walkAdvice(cache.rows, ctx, start);
     // grandeurs de la probabilité / neige au sol / UV : citées seulement si la valeur sert (fait ou remarque)
     const used = { prob: at.prob !== null ? at.src.prob : null, depth: at.depth >= 0.01 ? at.src.depth : null, uv: at.uv >= 6 ? at.src.uv : null };
-    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used));
+    // heure de la probabilité : l'entrée horaire qui se termine dans l'heure suivant le départ (hourlyAt), « 17 h → 18 h »
+    const pe = (cache.hourly ?? []).find((e) => e.t > start && e.t <= start + HOUR_MS);
+    const hh = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
+    const probHours = pe && at.prob !== null ? `${hh(pe.t - HOUR_MS)}\u00a0→\u00a0${hh(pe.t)}` : null;
+    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null && offset === 0, { prob: at.prob, probHours, norm: normAt(start) });
   }
 
   async function load() {
@@ -446,10 +547,12 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     returnFocus = from ?? null;
     ++anim; body.style.transition = "none"; body.style.transform = ""; body.style.opacity = "";
     drawRuler();
-    dlg.showModal(); body.scrollTop = 0; load();
+    dlg.showModal(); body.scrollTop = 0; load(); tickLeft();
   };
   $("walk-close").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("close", () => { seq++; (returnFocus?.isConnected ? returnFocus : fallbackFocus())?.focus(); }); // le curseur revient sur l'heure touchée
+  // « ↺ Maintenant » (08/12/2026) : retour d'un coup au départ dans l'heure ; le focus passe à la réglette (le bouton disparaît).
+  nowBtn.addEventListener("click", () => { goSlot(0); rt.focus({ preventScroll: true }); });
+  dlg.addEventListener("close", () => { seq++; clearTimeout(tick); (returnFocus?.isConnected ? returnFocus : fallbackFocus())?.focus(); }); // le curseur revient sur l'heure touchée
   // Comme les autres fenêtres : seul un clic dont la cible est le dialogue lui-même, hors de son cadre, le ferme.
   dlg.addEventListener("click", (e) => {
     if (e.target !== dlg) return;

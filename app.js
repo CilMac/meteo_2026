@@ -7,17 +7,17 @@ import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=ec136d65";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=4493097a";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=788aff36";
-import { localToMs, fetchNextHour } from "./walk.js?v=ca4689e0";
+import { initWalk } from "./walkui.js?v=b2c070df";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=3e8a9cb2";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=c2135aba";
+import { localToMs, fetchNextHour } from "./walk.js?v=fadf97d1";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=9b23b237";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=597f8b1e";
+import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=8ea58f32";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -302,12 +302,14 @@ const walk = initWalk({
   fallbackFocus: () => $("home-refresh"), // si l'heure touchée n'existe plus (écran d'accueil redessiné), le curseur revient sur Actualiser
   // mêmes modèles que l'écran d'accueil (selon le pays de la position)
   // Ici : la position ; Ailleurs : le lieu choisi (06/12/2026). Mêmes modèles que l'écran (selon le pays).
-  getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here, name: s.data.location.name } : null; },
+  getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here, name: s.data.location.name, tz: s.data.location.timezone } : null; },
   getStorms: () => src().storms, // orages observés par les stations (repris en tête de « Balade ? »)
   getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
   fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
   // « 12 h » : lever ou coucher du soleil dans l'heure qui se termine à `ms` (même règle que les colonnes de l'écran)
   getSun: (ms) => { const d = src().data; return d ? hourSun(localIso(ms, d.location.timezone ?? DEVICE_TZ), d.daily) : null; },
+  // Soleil au départ (08/12/2026) : même tuile que l'écran, à l'instant du départ ; compte à rebours seulement pour un départ dans l'heure
+  getSunBand: (ms, isNow) => { const d = src().data; return d ? buildSunBand(d, ms, { countdown: isNow }) : null; },
   isTomorrow: (ms) => { const tz = src().data?.location.timezone ?? DEVICE_TZ; return localIso(ms, tz).slice(0, 10) > localIso(Date.now(), tz).slice(0, 10); },
 });
 // Écran d'accueil : toucher une heure ouvre « Balade ? » pour un départ à cette heure (27/11/2026) ; la première colonne est l'heure en cours.

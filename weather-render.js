@@ -68,6 +68,9 @@ export const probWord = (p) => (p >= LIKELY_PCT ? "probable" : "possible");
 // Vent (26/11/2026) : d'où il vient, en 8 directions (« vent d'est »). La girouette, elle, pointe vers où il va, nord en haut.
 const FROM8 = ["du nord", "du nord-est", "d'est", "du sud-est", "du sud", "du sud-ouest", "d'ouest", "du nord-ouest"];
 export const windFrom = (deg) => (isNum(deg) ? FROM8[Math.round((((deg % 360) + 360) % 360) / 45) % 8] : null);
+// Abrégé (tuile de Balade, 08/12/2026, demandé) : N, NE, E, SE, S, SO, O, NO (O = ouest, à la française) ; le lecteur d'écran dit windFrom.
+const SHORT8 = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+export const windShort = (deg) => (isNum(deg) ? SHORT8[Math.round((((deg % 360) + 360) % 360) / 45) % 8] : null);
 // Girouette : flèche à empennage dessinée vers le sud, tournée de la direction d'où vient le vent (convention de la carte :
 // la pointe va où va le vent ; nord en haut). Sans direction connue, rien n'est dessiné. Écran d'accueil, page, vue 12 h (28/11/2026).
 const VANE = "M12 3.5v17M12 20.5l-3.5-4.5M12 20.5l3.5-4.5M12 3.5l-3-2.5M12 6.5l-3-2.5M12 3.5l3-2.5M12 6.5l3-2.5";

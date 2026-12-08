@@ -1,9 +1,9 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=ca4689e0";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=fadf97d1";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
-import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=597f8b1e";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=8ea58f32";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -237,7 +237,7 @@ export function sunNow(data, now) {
   const r = d.sunrise?.value, s = d.sunset?.value, item = (word, time) => (time && time !== "—" ? { word, time } : { word: "", time: "—" });
   if (now && s && now >= s) { // prochain lever : le premier après maintenant (hors du fuseau du lieu, Open-Meteo le range parfois sous un autre jour : vérifié, Sydney vu de Paris)
     const next = data.daily.filter((x) => !sunTimes(x.date, data.daily).polar).map((x) => x.sunrise?.value).filter((t) => t && t > now).sort()[0];
-    return { polar: null, rise: next ? item(next.slice(0, 10) > today ? "demain" : "à", next.slice(11, 16)) : item("", null), night: mins(s, now), nightBar: next ? share(mins(now, next), mins(s, next)) : null };
+    return { polar: null, rise: next ? item(next.slice(0, 10) > today ? "demain" : "à", next.slice(11, 16)) : item("", null), night: mins(s, now), setTime: s.slice(11, 16), nightBar: next ? share(mins(now, next), mins(s, next)) : null };
   }
   if (now && r && now >= r) {
     const span = s ? mins(r, s) : null, gone = mins(r, now);
@@ -353,15 +353,17 @@ export function buildHomeNow(data, pressureEl) {
 // le soir, croissant bleu et « depuis 2 h 42 min » à la place du coucher ; barre de nuit bleue qui se vide du coucher au lever. `nowMs` : heure réelle (minuteur dans app.js).
 export const DUSK_SOON_MIN = 60;
 const MOON = '<svg class="home-moon" viewBox="0 0 26 24" focusable="false"><path d="M16.5 3.2a9 9 0 1 0 6.3 13.9A7.3 7.3 0 0 1 16.5 3.2z"/></svg>';
-export function buildSunBand(data, nowMs) {
+// countdown (08/12/2026, Balade) : faux pour un départ plus tard que dans l'heure : heures seules, sans « dans … » ni « depuis 2 h … »
+// (ambigu : depuis maintenant ou depuis le départ ?) ; la nuit dit alors « couché à 16:43 ». La barre est placée à l'instant donné.
+export function buildSunBand(data, nowMs, { countdown = true, bar: withBar = true } = {}) {
   const sun = sunNow(data, localIso(nowMs, data.location?.timezone) ?? data.current.time);
   if (!sun) return null;
-  const left = (min, soon) => (Number.isFinite(min) && min >= 0 ? el("span", `home-sun-left${soon ? " is-soon" : ""}`, " -\u00a0", `dans ${durationText(min)}`) : null);
+  const left = (min, soon) => (countdown && Number.isFinite(min) && min >= 0 ? el("span", `home-sun-left${soon ? " is-soon" : ""}`, " -\u00a0", `dans ${durationText(min)}`) : null);
   const part = (kind, word, x, soon) => el("span", "home-sun-item", el("span", `sun sun-${kind}`, said(`${word} : `), x.word ? el("span", "home-sun-w", x.word) : null, x.time), left(x.left, soon));
   if (sun.polar) return el("section", "home-zone home-today", el("div", "home-tm-row", el("span", "home-tm-val", sun.polar)));
   const items = [part("rise", "Lever du soleil", sun.rise, false)];
   if (sun.set) items.push(part("set", "Coucher du soleil", sun.set, sun.set.left <= DUSK_SOON_MIN));
-  else if (Number.isFinite(sun.night) && sun.night >= 0) { const moon = hidden(el("span", "home-moon-box")); moon.innerHTML = MOON; items.push(el("span", "home-sun-item", moon, el("span", "home-sun-w", said("Soleil couché "), `depuis ${durationText(sun.night)}`))); }
+  else if (Number.isFinite(sun.night) && sun.night >= 0) { const moon = hidden(el("span", "home-moon-box")); moon.innerHTML = MOON; items.push(el("span", "home-sun-item", moon, countdown ? el("span", "home-sun-w", said("Soleil couché "), `depuis ${durationText(sun.night)}`) : el("span", "", el("span", "home-sun-w", "couché à"), sun.setTime))); }
   const out = el("section", "home-zone home-today", el("div", "home-tm-row", ...items));
   // Barre du jour : se remplit de gauche à droite. Barre de nuit : pleine au coucher, se vide de gauche à droite (la partie bleue est
   // la nuit qui reste, accrochée à droite) ; dégradé fixe sur toute la longueur, bleu du croissant à gauche, bleu pâle de l'aube à droite.
@@ -371,6 +373,7 @@ export function buildSunBand(data, nowMs) {
     if (cls === "is-night" && pct > 0) fill.style.backgroundSize = `${(10000 / pct).toFixed(1)}% 100%`; // dégradé à l'échelle de la barre entière
     out.append(hidden(el("div", `home-day ${cls}`, fill))); out.classList.add("has-bar");
   };
+  if (!withBar) return out; // Balade : sans barre (08/12/2026, demandé)
   if (Number.isFinite(sun.day)) bar("is-day", sun.day);
   else if (Number.isFinite(sun.nightBar)) bar("is-night", sun.nightBar);
   return out;

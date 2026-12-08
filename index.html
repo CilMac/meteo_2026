@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=f573d469">
+<link rel="stylesheet" href="styles.css?v=a92b73ad">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -123,6 +123,9 @@
     <div class="walk-titles">
       <h2 id="walk-title">Balade ?</h2>
       <output id="walk-when" class="walk-when" aria-live="polite">départ dans l'heure</output>
+      <!-- 08/12/2026 (demandé) : retour d'un coup au départ « dans l'heure », même allure que « ↺ Maintenant » de l'écran ; à droite de la ligne
+           du titre, sous « 12 h » (le texte se replie avant lui) ; caché pour un départ dans l'heure -->
+      <button type="button" id="walk-now" class="home-now-btn walk-now" title="Revenir au départ dans l'heure" aria-label="Revenir au départ dans l'heure" hidden>↺ maint.</button>
     </div>
     <div class="home-ruler walk-ruler">
       <div class="home-rtrack" id="walk-rtrack" tabindex="0" role="slider" aria-label="Heure de départ, sur 24 heures" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div class="home-rwin" id="walk-rwin"></div></div>
@@ -235,10 +238,12 @@
       <h3>Balade ?</h3>
       <ul>
         <li>Ouverte par le marcheur (départ maintenant) ou en touchant une heure d'Ici ou d'Ailleurs (départ à cette heure-là). Faut-il partir ? Un verdict pour l'heure qui suit le départ.</li>
-        <li>À côté du titre, en bleu, l'heure de départ ; dessous, la <strong>réglette des 24 heures</strong> : la barre bleue = l'heure de départ, le trait = minuit ; la toucher ou la faire glisser choisit le départ. <strong>Glisser</strong> le contenu vers la gauche ou la droite avance ou recule le départ d'une heure, jusqu'à 24 heures («&nbsp;départ demain à 14:00&nbsp;» quand il tombe le lendemain).</li>
+        <li>À côté du titre, en bleu, l'heure de départ, suivie en gris du temps qui reste avant («&nbsp;départ à 19:04 - dans 1&nbsp;h&nbsp;»), sauf pour un départ dans l'heure ; «&nbsp;↺ maint.&nbsp;», à droite, sous «&nbsp;12 h&nbsp;», ramène d'un coup au départ dans l'heure ; dessous, la <strong>réglette des 24 heures</strong> : la barre bleue = l'heure de départ, le trait = minuit ; la toucher ou la faire glisser choisit le départ. <strong>Glisser</strong> le contenu vers la gauche ou la droite avance ou recule le départ d'une heure, jusqu'à 24 heures («&nbsp;départ demain à 14:00&nbsp;» quand il tombe le lendemain).</li>
         <li>En tête, <strong>⚡ orage</strong> ou <strong>💧 pluie observée</strong> si une station d'aéroport à moins de 50 km en signale. C'est une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
-        <li>Sous le verdict, une ligne : ciel et température au départ, ressenti le plus bas, vent max et rafales max de l'heure, direction d'où vient le vent.</li>
+        <li>Sous le verdict, la <strong>tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; puis la girouette et «&nbsp;vent de SO&nbsp;: max …&nbsp;raf. …&nbsp;» : direction d'où vient le vent au départ, en abrégé (N, NE, E, SE, S, SO, O, NO), vent max et rafales max de l'heure.</li>
+        <li>Dessous, deux <strong>demi-cadrans</strong>. À gauche, l'<strong>humidité</strong> au départ (aiguille, de 0 à 100&nbsp;%) ; l'arc fin au-dessus = ses valeurs habituelles ici, à cette date et à cette heure (la moitié des cas, «&nbsp;habituel&nbsp;: 85 à 94&nbsp;%&nbsp;»), le petit trait = la valeur médiane ; d'où «&nbsp;habituelle ici&nbsp;», «&nbsp;plus sec que d'habitude&nbsp;» ou «&nbsp;plus humide que d'habitude&nbsp;». En décembre, 90&nbsp;% n'a souvent rien d'étonnant ; l'humidité ne prévoit à elle seule ni bruine ni brouillard. À droite («&nbsp;Pluie - probabilité&nbsp;»), la <strong>probabilité de précipitations</strong> de l'heure de départ («&nbsp;17&nbsp;h → 18&nbsp;h&nbsp;»), sur un arc en trois teintes : «&nbsp;peu probable&nbsp;» sous 30&nbsp;%, «&nbsp;possible&nbsp;» dès 30&nbsp;%, «&nbsp;probable&nbsp;» dès 70&nbsp;%. La probabilité et les mm sont deux informations distinctes : 89&nbsp;% avec 0&nbsp;mm prévu, c'est possible (les modèles ne disent pas la même chose).</li>
         <li>La frise : un bâton par quart d'heure, le chiffre dessous est la pluie tombée en mm (les chiffres s'additionnent). Bâton plein à 0,75 mm, rouge au-delà.</li>
+        <li>Dessous, le <strong>soleil au moment du départ</strong>, comme sur Ici : lever, coucher et la barre du jour (ou de la nuit). Le compte à rebours «&nbsp;dans …&nbsp;» n'apparaît que pour un départ dans l'heure ; plus tard, seulement les heures.</li>
         <li>«&nbsp;À savoir&nbsp;» signale chaleur, froid («&nbsp;Froid et gel&nbsp;» quand il gèle aussi), verglas, brouillard, vent fort, UV, nuit. Ces seuils sont ceux de l'application, pas des seuils officiels. Tout en bas, repliés : les modèles utilisés et les précautions.</li>
         <li>Orage : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un, et le texte dit lequel. Par prudence : quelques fausses alertes.</li>
         <li>En haut à droite, <strong>12 h</strong> ouvre les 12 prochaines heures, à partir de maintenant (quelle que soit l'heure de départ), une ligne par heure : pastille jaune de jour, bleutée de nuit ; ciel ; température et ressenti ; pluie en mm (barre pleine à 3 mm, rouge au-delà ; neige en cm) ; probabilité (en gras dès 30 %) ; girouette, vent max et rafales max (en rouge dès 50 km/h). La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent et rafales de 20 h à 21 h ; température, ressenti et direction à 21 h. Lever et coucher du soleil : une ligne à part. Mêmes données et mêmes modèles que Balade.</li>
@@ -342,6 +347,7 @@
       <ul>
         <li><strong>Prévision</strong> : un appel à Open-Meteo pour Ici, un pour le lieu d'Ailleurs, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays. Variables horaires, quotidiennes et «&nbsp;current&nbsp;», fuseau du lieu.</li>
         <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 26 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir les 12 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
+        <li><strong>Humidité habituelle</strong> (Balade) : 10 petits appels aux archives d'Open-Meteo (réanalyse ERA5 d'ECMWF, maille d'environ 25&nbsp;km : ce n'est pas une station), un par année des 10 dernières années complètes, de 15 jours avant à 15 jours après la même date ; pour chaque heure locale, le quart, la moitié et les trois quarts des valeurs (25e, 50e et 75e centiles). Gardée dans ce navigateur (<code>meteo.humnorm</code>, 12 lieux au plus, lieu arrondi à 0,1°) et réutilisée à 3 jours près : une normale ne change pas.</li>
         <li><strong>Recherche d'un lieu</strong> : à chaque recherche, jusqu'à 10 résultats.</li>
         <li><strong>Position réelle</strong> (Ici) : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo et vers le service de noms de lieux OpenStreetMap Nominatim (un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, l'écran affiche «&nbsp;Position GPS&nbsp;». Le fuseau est celui de l'appareil. La position n'est pas gardée.</li>
         <li><strong>Stations d'aéroport</strong> : un appel à l'Iowa Environmental Mesonet demande les derniers messages METAR des stations du pays (par exemple <code>FR__ASOS</code>, réponse gardée 10 minutes), sans envoyer votre position : la station la plus proche est choisie sur l'appareil. Cette même réponse donne la pression mesurée, les orages et la pluie observés à moins de 50 km (seulement dans la partie observée du message) et les stations de la carte. Disponible pour les pays qui ont un réseau national chez ce service ; pas pour le Canada ni les États-Unis, découpés par région (la pression du modèle s'affiche alors, précédée de «&nbsp;≈&nbsp;»). <strong>Tendance</strong> : un second appel (gardé 10 minutes) demande les relevés des dernières heures de cette seule station ; le service connaît donc le code de la station la plus proche (par exemple <code>LFSI</code>), pas votre position. Le relevé retenu a entre 2 h 30 et 3 h 30 de moins que le dernier.</li>
@@ -358,7 +364,7 @@
       <h3>Stockage et sécurité</h3>
       <ul>
         <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
-        <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
+        <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
         <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
         <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
         <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
@@ -374,7 +380,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T13:13Z" data-v="93e05eb8">8 décembre 2026 à 14:13</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T17:20Z" data-v="f7577617">8 décembre 2026 à 18:20</time></span></p>
   </div>
 </dialog>
 
@@ -397,6 +403,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=788e5cc4"></script>
+<script type="module" src="app.js?v=aafccc6f"></script>
 </body>
 </html>

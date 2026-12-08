@@ -72,7 +72,7 @@ export function stormAt(block, i, mainModel, models) {
   for (const mod of voices) { const c = column(block, "weather_code", mod, models)?.[i]; if (STORM_CODES.includes(c)) { by.push(mod); codes.push(c); } }
   return by.length ? { by, hail: codes.some((c) => HAIL_CODES.includes(c)) } : null;
 }
-const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", gust: "wind_gusts_10m", wind: "wind_speed_10m", dir: "wind_direction_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility" };
+const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", gust: "wind_gusts_10m", wind: "wind_speed_10m", dir: "wind_direction_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility", hum: "relative_humidity_2m" }; // hum : humidité relative (08/12/2026, tuile de Balade)
 const HOURLY = { prob: "precipitation_probability", depth: "snow_depth", uv: "uv_index" };
 
 // Lecture : { rows, hourly, prob (%), depth (m de neige au sol), uv } ; rows = [{ t (fin du pas, ms UTC), mm, snow (cm), code, gust, wind, dir, feels, temp, day, vis, src }],
@@ -95,7 +95,7 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
   }, () => new WalkError("timeout", `Open-Meteo ne répond pas (aucune réponse en ${seconds(timeoutMs)})`));
   const m = body?.minutely_15;
   if (!m || !Array.isArray(m.time) || !models.some((x) => Array.isArray(column(m, "precipitation", x, models)))) throw new WalkError("format", "réponse inattendue (pas de données à 15 minutes)");
-  const OK = { mm: (v) => isNum(v) && v >= 0, day: (v) => v === 0 || v === 1 };
+  const OK = { mm: (v) => isNum(v) && v >= 0, day: (v) => v === 0 || v === 1, hum: (v) => isNum(v) && v >= 0 && v <= 100 };
   const rows = m.time.map((s, i) => {
     const r = { t: Date.parse(`${s}Z`), src: {} }; // fuseau GMT demandé
     for (const [k, variable] of Object.entries(MINUTELY)) { const { v, m: mod } = pickAt(m, variable, i, models, OK[k]); r[k] = v; r.src[k] = mod; }
@@ -135,7 +135,7 @@ export function hourlyAt(hourly, t) {
 
 // « Modèles : pluie, neige, type de temps, température, rafales : Météo-France ; probabilité : ECMWF ; visibilité, UV : choix automatique d'Open-Meteo. »
 // Seules les grandeurs qui ont une valeur dans la fenêtre sont citées ; plusieurs modèles pour une même grandeur : « A puis B » (ordre des pas).
-const SOURCE_WORDS = [["mm", "pluie"], ["snow", "neige"], ["code", "type de temps"], ["temp", "température"], ["feels", "ressenti"], ["wind", "vent"], ["dir", "direction du vent"], ["gust", "rafales"], ["vis", "visibilité"]];
+const SOURCE_WORDS = [["mm", "pluie"], ["snow", "neige"], ["code", "type de temps"], ["temp", "température"], ["feels", "ressenti"], ["wind", "vent"], ["dir", "direction du vent"], ["gust", "rafales"], ["vis", "visibilité"], ["hum", "humidité"]];
 const HOURLY_WORDS = [["prob", "probabilité"], ["depth", "neige au sol"], ["uv", "UV"]];
 export function walkSources(steps, hourSrc = {}) {
   const groups = new Map(); // libellé des modèles → grandeurs
@@ -219,7 +219,7 @@ export function walkRemarks(steps, { depth = null, uv = null, wet = false, now =
 export function walkWeather(steps) {
   const s0 = steps[0] ?? {}, lo = (k) => { const v = min(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; }, hi = (k) => { const v = max(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; };
   const at = (k) => (isNum(s0[k]) ? s0[k] : null);
-  return { code: at("code"), day: at("day"), temp: at("temp"), feels: lo("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir") };
+  return { code: at("code"), day: at("day"), temp: at("temp"), feels: lo("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), hum: at("hum") }; // humidité : au départ
 }
 
 // Les 12 prochaines heures (bouton « 12 h » de Balade, 07/12/2026), tirées des quarts d'heure déjà lus (aucun appel en plus).
@@ -280,7 +280,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   if (maxLvl > 0) facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
   // cumul : seulement s'il n'est pas nul (07/12/2026 : « 0 mm » répétait le verdict « Sec dans l'heure »)
   if (kind === "snow" ? snowSum > 0 : mmSum > 0) facts.push(kind === "snow" ? `Cumul de neige approximatif sur l'heure : ${fr1(snowSum)} cm.` : `Cumul approximatif sur l'heure : ${fr1(mmSum)} mm.`);
-  if (isNum(prob)) facts.push(`Probabilité de précipitations de ${later ? "l'heure de départ" : "l'heure en cours"} : ${Math.round(prob)} % (la probabilité et la quantité sont deux informations distinctes).`);
+  // probabilité : plus dans les faits depuis le 08/12/2026, elle est dans la tuile humidité | pluie (walkui.js, humProbTile)
   const danger = remarks.some((r) => r.sev === "danger");
   const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });
 
