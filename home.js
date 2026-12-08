@@ -677,7 +677,7 @@ export function homeLegend(data, steps) {
   return {
     sections: [
       { title: "Situation actuelle", note: `valeurs de modèle${time ? `, ${time}` : ""}`, rows: [
-        { sym: "temp", text: "Température de l'air et ressenti, à votre position", sub: "Toucher l'icône du ciel\u00a0: carte, calque «\u00a0Pluie\u00a0» allumé." },
+        { sym: "temp", text: "Température de l'air et ressenti, au lieu de l'écran", sub: "Toucher l'icône du ciel\u00a0: carte, calque «\u00a0Pluie\u00a0» allumé." },
         { sym: "baro", text: "Pression au niveau de la mer, station la plus proche", sub: "«\u00a0≈\u00a0»\u00a0: valeur de modèle. Ouvre le baromètre." },
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },
@@ -695,13 +695,18 @@ export function homeLegend(data, steps) {
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
-      { title: "7 jours", note: "à votre position", rows: [
-        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail. La réglette des jours, en haut, ou glisser, y passent aux autres jours\u00a0; le rond\u00a0← ramène à l'écran (à côté, le nom du lieu).` },
+      { title: "7 jours", note: "au lieu de l'écran", rows: [
+        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
         { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: "Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle." },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
-      { title: "Boutons", rows: [
-        { sym: "map", text: "Carte plein écran", sub: "Point bleu\u00a0: position\u00a0; disque\u00a0: précision. «\u00a0Nuages\u00a0» et «\u00a0Pluie\u00a0»\u00a0: valeurs de modèles à l'instant ou heure par heure (réglette), interpolées. «\u00a0Vent\u00a0»\u00a0: barbules en km/h (demi-trait 5, trait 10, triangle 50\u00a0; hampe vers d'où vient le vent\u00a0; «\u00a0i\u00a0» de la carte pour les lire), qui suivent la réglette. Cible\u00a0: recentrer. Montagne\u00a0: fond relief (OpenTopoMap). Manche à air\u00a0: stations d'aéroport (pression mesurée, éclair si orage observé ; toucher une station : son dernier relevé décodé). Radar\u00a0: pluie observée des 2 dernières heures (RainViewer), seul à l'écran." }] },
+      { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
+        { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },
+        { sym: "switch", text: "Passer d'Ici à Ailleurs, et retour", sub: "Dessous, en petit\u00a0: le lieu que l'autre écran montrera." },
+        { sym: "star", text: "Ailleurs\u00a0: favori, liste réduite aux favoris, recherche d'une ville" },
+        { sym: "walk", text: "«\u00a0Balade\u00a0?\u00a0»\u00a0: faut-il partir maintenant, ou à une autre heure\u00a0?" },
+        { sym: "map", text: "Carte plein écran", sub: "Nuages, pluie et vent prévus, radar, fonds relief et satellite, stations d'aéroport." },
+        { sym: "top", text: "Revenir en haut de l'écran", sub: "Apparaît dès que l'écran défile. Une ligne fixe garde alors le lieu, le ciel, la température, ↻ et «\u00a0i\u00a0»." }] },
       { title: "Valeurs signalées", note: "hors vigilance officielle", rows: [
         { sym: "red", text: `Hors du commun\u00a0: ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h` },
         { sym: "alert", text: `Orage, rafales ≥\u00a0${GUST_WARN}\u00a0km/h ou jour hors du commun` }] },
@@ -737,6 +742,11 @@ const SYMBOLS = {
   dayname: () => { const s = text("lun 07/12"); s.classList.add("is-walk"); return s; }, minmax: () => text("2°\u00a0/\u00a06°"),
   mmday: () => { const s = text("1\u00a0mm"); s.append(el("span", "", "44\u00a0%")); return s; },
   alert: () => { const s = el("span", "hl-sym", el("span", "hl-frame", said("Encadré jaune"))); return s; },
+  refresh: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>'; return s; },
+  switch: () => { const s = text("Ici"); s.append(el("span", "", "Ailleurs")); return s; },
+  star: () => { const s = draw("★"); s.insertAdjacentHTML("beforeend", '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'); return s; },
+  walk: () => { const s = draw(); s.innerHTML = '<svg class="ico-walk hl-baro" viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg>'; return s; },
+  top: () => { const s = text("↑"); s.classList.add("is-big"); return s; },
 };
 export function buildLegend(sections) {
   const out = document.createDocumentFragment();
