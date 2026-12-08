@@ -1,6 +1,6 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=4db79912";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, keepPlace, shouldAskKeep, declinePlace } from "./myplaces.js?v=beaae680";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=c3545175";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=1474d713";
@@ -333,12 +333,14 @@ const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps :
 const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
 // Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, le bouton du lieu tient lieu de nom
 // (le nom n'est pas écrit deux fois ; il ouvre « Choisir un lieu »).
+// Nom court d'un lieu : « Tokyo (Japon) », « Agay » en France (demandé le 08/12/2026). Bouton du lieu d'Ailleurs et « dernier : … » d'Ici.
+function placeShort(p) { return p.country && p.countryCode !== "FR" && p.country !== "France" ? `${p.name} (${p.country})` : p.name; }
 function renderHomeHead(s) {
   homeDlg.classList.toggle("is-there", !s.here);
   homeDlg.setAttribute("aria-label", s.here ? "Météo de maintenant et des 24 prochaines heures, à votre position" : "Météo du lieu choisi");
   // Bouton du bas (06/12/2026, choix B) : sur Ailleurs, « Ici » et, dessous en petit italique gris, le nom de la position (s'il est connu).
   // Sur Ici (06/12/2026, choix A) : « Ailleurs » et, dessous, « dernier : Paris » (le dernier lieu choisi, celui qu'Ailleurs affichera).
-  const thereName = state.place?.name ?? "";
+  const thereName = state.place ? placeShort(state.place) : "";
   const hereName = s.here ? (thereName ? `dernier\u00a0: ${thereName}` : "") : geo.data ? geo.data.location.name : "";
   const sw = $("home-switch"), main = document.createElement("span");
   main.textContent = s.here ? "Ailleurs" : "Ici";
@@ -742,9 +744,9 @@ async function load(place, { quiet = false } = {}) {
 
 // Lieu d'Ailleurs (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : le nom du lieu, en bouton en haut d'Ailleurs, ouvre la
 // fenêtre « Choisir un lieu » : recherche, puis Favoris (en tête, dans leur ordre, retirés de leur groupe), Mes lieux, Lieux proposés.
-// Une ville cherchée et affichée sans étoile apparaît en tête, dans « Lieu affiché », tant qu'elle est affichée. Toucher un lieu l'affiche
-// et ferme la fenêtre ; l'étoile ne fait que mettre en favori ; « Modifier » : ↑ ↓ (favoris, Mes lieux) et ✕ (oublier un lieu ajouté).
-const labelOf = (p) => (p.country ? `${p.name} (${p.country})` : p.name); // bouton du haut : court (la région est dans la fenêtre)
+// Une ville cherchée puis affichée entre d'office dans Mes lieux, sans étoile (glisser sa ligne vers la gauche la supprime). Toucher un lieu
+// l'affiche et ferme la fenêtre ; l'étoile ne fait que mettre en favori ; « Modifier » : ↑ ↓ (favoris, Mes lieux) et ✕ (oublier un lieu ajouté).
+const labelOf = placeShort; // bouton du haut : court (la région est dans la fenêtre)
 state.my = readMyPlaces();
 let wanted = readLastPlace(); // lieu demandé pour Ailleurs (le dernier choisi) ; un ancien « 📍 Ma position » mémorisé donne le lieu par défaut
 if (wanted.id === CUSTOM_ID) state.customPlace = wanted;
@@ -763,7 +765,7 @@ foldTip($("baro-more"), "les explications");
 foldTip($("home-more"), "les modèles et les sources");
 
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';
-const favKey = (p) => (FAVORITES.some((f) => f.id === p.id) ? p.id : addedId(p));
+const favKey = (p) => (FAVORITES.some((f) => f.id === p.id) ? p.id : sameProposed(p, FAVORITES)?.id ?? addedId(p)); // un résultat à < 1 km d'un lieu proposé est ce lieu
 function starButton(place) {
   const b = document.createElement("button"), on = isFav(state.my, favKey(place));
   b.type = "button"; b.className = "fav-star"; b.innerHTML = STAR_SVG;
@@ -777,10 +779,11 @@ const placesDlg = $("places-dlg");
 const picker = { edit: false, query: "", found: null }; // found : résultats de la recherche affichés (null : les groupes)
 const sameAsShown = (p) => Boolean(wanted) && favKey(p) === favKey(wanted); // le lieu affiché, où qu'il soit dans la fenêtre
 const regionOf = (p) => [p.admin1 && p.admin1 !== p.name ? p.admin1 : "", p.country].filter(Boolean).join(", ");
-// Une ligne : le lieu (toucher = l'afficher) puis, selon le mode, l'étoile ou ↑ ↓ ✕.
-function placeRow(place, { sub, sub2 = "", move = null, forget = false } = {}) {
-  const li = document.createElement("li"), on = sameAsShown(place);
+// Une ligne : le lieu (toucher = l'afficher) puis, selon le mode, l'étoile ou ↑ ↓ ✕. swipe : glisser vers la gauche découvre « Supprimer ».
+function placeRow(place, { sub, sub2 = "", move = null, forget = false, swipe = false } = {}) {
+  const li = document.createElement("li"), on = sameAsShown(place), slide = document.createElement("div");
   if (on) li.className = "is-on";
+  slide.className = "pl-slide";
   const pick = document.createElement(picker.edit ? "span" : "button");
   pick.className = "pl-pick";
   const nm = document.createElement("b"); nm.textContent = place.name; pick.append(nm);
@@ -789,27 +792,93 @@ function placeRow(place, { sub, sub2 = "", move = null, forget = false } = {}) {
   if (!picker.edit) {
     pick.type = "button"; pick.title = `Afficher ${place.name}`;
     pick.addEventListener("click", () => {
-      const kept = FAVORITES.find((f) => f.id === place.id) ?? findAdded(state.my, favKey(place));
-      if (kept) state.customPlace = null; else state.customPlace = place; // cherché, pas dans les listes : lieu provisoire
-      const ask = !kept && picker.found !== null && shouldAskKeep(state.my, place); // trouvée par la recherche, ni gardée ni refusée
+      // Ville cherchée : ajoutée d'office à Mes lieux, sans étoile (ou le lieu proposé à moins de 1 km) ; liste pleine de favoris : provisoire.
+      const res = addPlace(state.my, place, FAVORITES);
+      if (res.st !== state.my) { state.my = res.st; saveMyPlaces(); }
+      const shown = !res.place.id || res.place.id === CUSTOM_ID ? { ...res.place, id: CUSTOM_ID } : res.place;
+      state.customPlace = shown.id === CUSTOM_ID ? shown : null;
       placesDlg.close();
-      choose(kept ?? place);
-      if (ask) askKeep(place);
+      choose(shown);
     });
   }
-  li.append(pick);
+  slide.append(pick);
+  li.append(slide);
   if (picker.edit) {
     const mk = (text, title, cls, off, fn) => {
       const b = document.createElement("button"); b.type = "button"; b.className = `pl-btn ${cls}`; b.textContent = text; b.title = title;
       b.setAttribute("aria-label", `${title} : ${place.name}`); b.disabled = off; b.addEventListener("click", fn); return b;
     };
-    if (move) li.append(mk("↑", "Monter", "pl-up", move.first, () => move.go(-1)), mk("↓", "Descendre", "pl-down", move.last, () => move.go(1)));
-    if (forget) li.append(mk("✕", "Oublier ce lieu", "pl-rm", false, () => {
-      if (!confirm(`Oublier ${placeLabel(place)} ?\n\nIl disparaîtra de vos lieux sur cet appareil. Pour le retrouver : le chercher, puis toucher son étoile.`)) return;
+    if (move) slide.append(mk("↑", "Monter", "pl-up", move.first, () => move.go(-1)), mk("↓", "Descendre", "pl-down", move.last, () => move.go(1)));
+    if (forget) slide.append(mk("✕", "Oublier ce lieu", "pl-rm", false, () => {
+      if (!confirm(`Oublier ${placeLabel(place)} ?\n\nIl disparaîtra de vos lieux sur cet appareil. Pour le retrouver : le chercher, puis l'afficher.`)) return;
       state.my = removeAdded(state.my, place.id); changed();
     }));
-  } else li.append(starButton(place));
+  } else slide.append(starButton(place));
+  if (swipe && !picker.edit) wireRowSwipe(li, slide, place);
   return li;
+}
+
+// Glisser une ligne de Mes lieux vers la gauche (08/12/2026, demandé) : la ligne suit le doigt et découvre « Supprimer » (rouge, au bout) ;
+// lâchée au-delà de la moitié, elle reste ouverte, sinon elle revient. Toucher « Supprimer » retire le lieu, sans autre confirmation ;
+// toucher ailleurs (ou ouvrir une autre ligne) la referme. Doigt : sens décidé aux 5 premiers px (vertical = défilement de la liste) ;
+// trackpad : glissé horizontal à deux doigts (une seule action par geste). Clavier et VoiceOver : « Modifier », puis ✕.
+const DEL_W = 104; // largeur du bouton « Supprimer » (styles.css, .pl-del)
+let openRow = null; // { li, close } de la ligne ouverte
+function closeOpenRow(except = null) { if (openRow && openRow.li !== except) openRow.close(); }
+function wireRowSwipe(li, slide, place) {
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "pl-del"; del.textContent = "Supprimer"; del.tabIndex = -1; del.setAttribute("aria-hidden", "true");
+  del.addEventListener("click", () => { openRow = null; state.my = removeAdded(state.my, place.id); changed(); });
+  li.prepend(del); li.classList.add("can-swipe");
+  const put = (x, anim) => { slide.style.transition = anim ? "" : "none"; slide.style.transform = x ? `translateX(${x}px)` : ""; };
+  const isOpen = () => li.classList.contains("is-open");
+  const setOpen = (on) => {
+    put(on ? -DEL_W : 0, true);
+    li.classList.toggle("is-open", on);
+    del.tabIndex = on ? 0 : -1; del.toggleAttribute("aria-hidden", !on);
+    if (on) { closeOpenRow(li); openRow = { li, close: () => setOpen(false) }; } else if (openRow?.li === li) openRow = null;
+  };
+  let id = null, x0 = 0, y0 = 0, dir = null, base = 0, dx = 0, dragged = 0;
+  slide.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    closeOpenRow(li);
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dir = null; dx = 0; base = isOpen() ? -DEL_W : 0;
+  });
+  slide.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== id) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!dir) {
+      if (Math.hypot(mx, my) < 5) return;
+      dir = Math.abs(mx) > Math.abs(my) ? "h" : "v";
+      if (dir === "h") { try { slide.setPointerCapture(id); } catch { /* pointeur déjà relâché */ } }
+    }
+    if (dir !== "h") return;
+    dx = mx;
+    const x = base + dx;
+    put(x > 0 ? x / 4 : x < -DEL_W ? -DEL_W + (x + DEL_W) / 3 : x, false); // résistance aux bouts
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (dir === "h") { dragged = Date.now(); setOpen(base + dx < -DEL_W / 2); }
+    dir = null;
+  };
+  slide.addEventListener("pointerup", end);
+  slide.addEventListener("pointercancel", end);
+  slide.addEventListener("touchmove", (e) => { if (dir === "h") e.preventDefault(); }, { passive: false }); // iPhone : la liste ne défile pas pendant le glissé
+  slide.addEventListener("click", (e) => { // juste après un glissé, ou ligne ouverte : pas d'action, la ligne se referme
+    if (Date.now() - dragged < 400) { e.preventDefault(); e.stopPropagation(); return; }
+    if (isOpen()) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+  }, true);
+  let wSum = 0, wDone = false, wTimer = 0;
+  slide.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    clearTimeout(wTimer); wTimer = setTimeout(() => { wSum = 0; wDone = false; }, 250); // geste terminé : 250 ms sans mouvement
+    if (wDone) return;
+    wSum += e.deltaX;
+    if (Math.abs(wSum) > 40) { setOpen(wSum > 0); wDone = true; }
+  }, { passive: false });
 }
 function placeGroup(title, rows, { action = null, empty = "" } = {}) {
   const head = document.createElement("div"), h = document.createElement("h3");
@@ -823,13 +892,13 @@ function placeGroup(title, rows, { action = null, empty = "" } = {}) {
 const textBtn = (text, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "pl-act"; b.textContent = text; b.title = title; b.addEventListener("click", fn); return b; };
 function renderPlacesDlg() {
   const body = $("places-body"), parts = [];
+  openRow = null;
   if (picker.found) {
     parts.push(...placeGroup(`Résultats pour « ${picker.query} »`, picker.found.map((p) => placeRow(p, {
       sub: regionOf(p), sub2: `${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}${p.elevation !== null ? ` · ${Math.round(p.elevation)} m` : ""} · ${p.timezone}`,
     })), { action: textBtn("Annuler", "Revenir à vos lieux", () => { picker.found = null; $("search-msg").textContent = ""; renderPlacesDlg(); }), empty: "Aucun lieu trouvé. Vérifiez l'orthographe." }));
   } else {
     const g = placeGroups(state.my, FAVORITES);
-    if (wanted?.id === CUSTOM_ID) parts.push(...placeGroup("Lieu affiché", [placeRow(wanted, { sub: regionOf(wanted) })]));
     const any = g.fav.length + g.mine.length > 0;
     const edit = any ? textBtn(picker.edit ? "OK" : "Modifier", picker.edit ? "Terminer" : "Changer l'ordre, oublier un lieu", () => { picker.edit = !picker.edit; renderPlacesDlg(); }) : null;
     const isAdded = (p) => Boolean(findAdded(state.my, p.id));
@@ -837,10 +906,11 @@ function renderPlacesDlg() {
       sub: isAdded(p) ? regionOf(p) : p.country, forget: isAdded(p),
       move: { first: i === 0, last: i === g.fav.length - 1, go: (by) => { state.my = moveFav(state.my, p.id, by); changed(); } },
     })), { action: edit, empty: "Aucun favori : touchez l'étoile d'un lieu." }));
+    const hint = g.mine.length && !picker.edit ? Object.assign(document.createElement("span"), { className: "pl-hint", textContent: "← glisser pour supprimer" }) : null;
     parts.push(...placeGroup("Mes lieux", g.mine.map((p, i) => placeRow(p, {
-      sub: regionOf(p), forget: true,
+      sub: regionOf(p), forget: true, swipe: true,
       move: { first: i === 0, last: i === g.mine.length - 1, go: (by) => { state.my = moveMine(state.my, p.id, by); changed(); } },
-    })), { empty: "Cherchez une ville : l'appli vous proposera de la garder." }));
+    })), { action: hint, empty: "Les villes que vous cherchez et affichez s'ajoutent ici." }));
     parts.push(...placeGroup("Lieux proposés", g.proposed.map((p) => placeRow(p, { sub: p.country }))));
     const note = document.createElement("p"); note.className = "pl-empty";
     note.textContent = "Favoris et Mes lieux sont gardés sur cet appareil, dans ce navigateur seulement. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.";
@@ -857,25 +927,11 @@ $("place-btn").addEventListener("click", () => {
 });
 $("places-close").addEventListener("click", () => placesDlg.close());
 placesDlg.addEventListener("click", (e) => { if (e.target === placesDlg) placesDlg.close(); });
+// Ligne ouverte : toucher ailleurs ne fait que la refermer (comme sur iOS), sans afficher le lieu touché ni rien d'autre.
+let rowClosedAt = 0;
+placesDlg.addEventListener("pointerdown", (e) => { if (openRow && !openRow.li.contains(e.target)) { openRow.close(); rowClosedAt = Date.now(); } }, true);
+placesDlg.addEventListener("click", (e) => { if (Date.now() - rowClosedAt < 600) { rowClosedAt = 0; e.preventDefault(); e.stopPropagation(); } }, true);
 
-// « Garder … ? » (08/12/2026, maquette maquettes/garder-lieu.html, variante 2) : par-dessus la météo de la ville, déjà affichée.
-// « Garder dans mes lieux » : Mes lieux, sans étoile ; « Pas maintenant », Échap ou voile : refus retenu, plus jamais demandé pour elle.
-const keepDlg = $("keep-dlg");
-let keepFor = null;
-function askKeep(place) {
-  keepFor = place;
-  $("keep-title").textContent = `Garder ${place.name}\u00a0?`;
-  keepDlg.showModal();
-}
-$("keep-yes").addEventListener("click", () => {
-  state.my = keepPlace(state.my, keepFor); keepFor = null; keepDlg.close(); changed();
-});
-$("keep-no").addEventListener("click", () => keepDlg.close());
-keepDlg.addEventListener("click", (e) => { if (e.target === keepDlg) keepDlg.close(); });
-keepDlg.addEventListener("close", () => {
-  if (keepFor) { state.my = declinePlace(state.my, keepFor); keepFor = null; saveMyPlaces(); }
-  $("place-btn").focus({ preventScroll: true });
-});
 placesDlg.addEventListener("close", () => $("place-btn").focus({ preventScroll: true }));
 
 // Recherche d'un autre lieu : géocodage, liste complète des homonymes (région, coordonnées, altitude, fuseau pour les distinguer).

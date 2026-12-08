@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=541bd238">
+<link rel="stylesheet" href="styles.css?v=f573d469">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -164,14 +164,6 @@
   <p id="search-msg" class="places-msg" role="status"></p>
   <div class="modal-body" id="places-body"></div>
 </dialog>
-<!-- Garder une ville cherchée ? (08/12/2026, maquette maquettes/garder-lieu.html, variante 2) : au choix d'une ville trouvée par la recherche,
-     ni gardée ni déjà refusée ; « Pas maintenant », ✕ absent, Échap ou voile = refus retenu (plus jamais demandé pour cette ville). -->
-<dialog id="keep-dlg" class="modal keep-modal" aria-labelledby="keep-title" aria-describedby="keep-text">
-  <h2 id="keep-title"></h2>
-  <p id="keep-text">Il restera dans «&nbsp;Mes lieux&nbsp;», sans être un favori. Vous pourrez le retirer avec «&nbsp;Modifier&nbsp;».</p>
-  <button type="button" id="keep-yes" class="keep-yes">Garder dans mes lieux</button>
-  <button type="button" id="keep-no" class="keep-no">Pas maintenant</button>
-</dialog>
 
 <dialog id="info" class="modal" aria-labelledby="info-title">
   <div class="modal-head">
@@ -224,10 +216,10 @@
         <li>Le même écran qu'Ici, pour un autre lieu, avec un bandeau vert. En haut, <strong>le nom du lieu</strong>, en bouton bleu pâle : le toucher ouvre la fenêtre «&nbsp;Choisir un lieu&nbsp;». Pas d'épingle rouge : elle marque votre position, rien d'autre.</li>
         <li>Si le lieu n'a pas l'heure de votre appareil, «&nbsp;heure de …&nbsp;» le dit sous le nom : toutes les heures de l'écran sont alors celles du lieu.</li>
         <li>«&nbsp;Balade ?&nbsp;», la carte, le baromètre, les vigilances et le détail des jours sont ceux du lieu choisi. Le bouton du bas devient «&nbsp;Ici&nbsp;», avec dessous le nom de votre position.</li>
-        <li><strong>Choisir un lieu</strong> : en haut, le champ de recherche (une ville, une commune) ; dessous, vos <strong>Favoris</strong>, puis <strong>Mes lieux</strong>, puis les <strong>Lieux proposés</strong>. Toucher un lieu l'affiche et ferme la fenêtre ; le lieu affiché porte la mention «&nbsp;affiché&nbsp;». Une ville cherchée et affichée sans étoile apparaît en tête, dans «&nbsp;Lieu affiché&nbsp;», tant qu'on ne change pas de lieu.</li>
-        <li><strong>Garder une ville cherchée</strong> : quand on en choisit une qui n'est pas dans vos lieux, l'appli demande «&nbsp;Garder … ?&nbsp;». «&nbsp;Garder dans mes lieux&nbsp;» la met dans «&nbsp;Mes lieux&nbsp;», sans en faire un favori. «&nbsp;Pas maintenant&nbsp;» (ou Échap) : la question ne revient plus pour cette ville ; l'étoile reste possible.</li>
-        <li><strong>L'étoile</strong> ☆ / ★ veut dire «&nbsp;favori&nbsp;», et rien d'autre : elle n'affiche pas le lieu. Un favori passe en tête, dans «&nbsp;Favoris&nbsp;», et quitte son groupe ; retirer l'étoile le remet à sa place. Une ville cherchée qui reçoit l'étoile est gardée aussi ; retirer l'étoile la laisse dans «&nbsp;Mes lieux&nbsp;».</li>
-        <li><strong>Modifier</strong> (à droite de «&nbsp;Favoris&nbsp;») : ↑ ↓ changent l'ordre des favoris et de «&nbsp;Mes lieux&nbsp;», ✕ oublie un lieu de «&nbsp;Mes lieux&nbsp;» (après confirmation) ; les lieux proposés ne bougent pas et ne s'oublient pas. «&nbsp;OK&nbsp;» termine. Favoris et «&nbsp;Mes lieux&nbsp;» sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
+        <li><strong>Choisir un lieu</strong> : en haut, le champ de recherche (une ville, une commune) ; dessous, vos <strong>Favoris</strong>, puis <strong>Mes lieux</strong>, puis les <strong>Lieux proposés</strong>. Toucher un lieu l'affiche et ferme la fenêtre ; le lieu affiché porte la mention «&nbsp;affiché&nbsp;».</li>
+        <li><strong>Mes lieux</strong> : une ville cherchée puis affichée y entre d'office, sans étoile (un résultat à moins de 1&nbsp;km d'un lieu proposé est ce lieu-là : pas de doublon). Pour la supprimer, <strong>glisser sa ligne vers la gauche</strong>, puis toucher «&nbsp;Supprimer&nbsp;» (sur Mac : glissé à deux doigts sur le pavé tactile). Au-delà de 50 lieux ajoutés, le plus ancien qui n'est pas favori sort tout seul.</li>
+        <li><strong>L'étoile</strong> ☆ / ★ veut dire «&nbsp;favori&nbsp;», et rien d'autre : elle n'affiche pas le lieu. Un favori passe en tête, dans «&nbsp;Favoris&nbsp;», et quitte son groupe ; retirer l'étoile le remet à sa place. Retirer l'étoile d'une ville ajoutée la laisse dans «&nbsp;Mes lieux&nbsp;».</li>
+        <li><strong>Modifier</strong> (à droite de «&nbsp;Favoris&nbsp;») : ↑ ↓ changent l'ordre des favoris et de «&nbsp;Mes lieux&nbsp;», ✕ oublie un lieu ajouté, favori compris (après confirmation) ; les lieux proposés ne bougent pas et ne s'oublient pas. «&nbsp;OK&nbsp;» termine. Favoris et «&nbsp;Mes lieux&nbsp;» sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
       </ul>
 
       <h3>Détail d'un jour</h3>
@@ -366,7 +358,7 @@
       <h3>Stockage et sécurité</h3>
       <ul>
         <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
-        <li>Favoris (dans leur ordre), «&nbsp;Mes lieux&nbsp;» et villes pour lesquelles on a répondu «&nbsp;Pas maintenant&nbsp;» (leurs coordonnées seulement) : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
+        <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
         <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
         <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
         <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
@@ -382,7 +374,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T11:25Z" data-v="08f8acf0">8 décembre 2026 à 12:25</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-08T13:13Z" data-v="93e05eb8">8 décembre 2026 à 14:13</time></span></p>
   </div>
 </dialog>
 
@@ -405,6 +397,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=54a7df30"></script>
+<script type="module" src="app.js?v=788e5cc4"></script>
 </body>
 </html>

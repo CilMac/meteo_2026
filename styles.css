@@ -729,9 +729,15 @@ dialog.places-modal { width: min(520px, calc(100vw - 24px)); height: calc(100dvh
 .modal-body .pl-head h3 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .pl-act { flex: none; min-height: 44px; margin: -12px -6px; padding: 0 6px; border: 0; background: none; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; }
 .pl-list, .modal-body .pl-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
-.pl-list li, .modal-body .pl-list li { display: flex; align-items: center; gap: 2px; min-height: 54px; margin: 0; padding: 0 4px 0 0; }
+.pl-list li, .modal-body .pl-list li { position: relative; margin: 0; padding: 0; overflow: hidden; }
+.pl-slide { position: relative; z-index: 1; display: flex; align-items: center; gap: 2px; min-height: 54px; padding: 0 4px 0 0; background: var(--paper); transition: transform .22s ease-out; }
+.can-swipe .pl-slide { touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) { .pl-slide { transition: none; } }
+/* Bouton découvert en glissant une ligne de Mes lieux vers la gauche (largeur = DEL_W dans app.js) */
+.pl-del { position: absolute; top: 0; right: 0; bottom: 0; width: 104px; border: 0; background: var(--alert-red); color: #fff; font: 600 15.5px var(--font-body); cursor: pointer; }
+.pl-hint { flex: none; color: var(--muted); font-size: 13px; }
 .pl-list li + li { border-top: 1px solid var(--line); }
-.pl-list li.is-on { background: var(--precip-sel); }
+.pl-list li.is-on .pl-slide { background: var(--precip-sel); }
 .pl-pick { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 6px 4px 6px 14px; border: 0; background: none; color: var(--ink); text-align: left; font-size: 16.5px; line-height: 1.25; cursor: pointer; }
 span.pl-pick { cursor: default; }
 .pl-pick b { font-weight: 600; } .is-on .pl-pick b { color: var(--primary); }
@@ -746,14 +752,6 @@ span.pl-pick { cursor: default; }
 .pl-btn { flex: none; width: 40px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
 .pl-btn:disabled { color: color-mix(in srgb, var(--ink) 22%, transparent); cursor: default; }
 .pl-btn.pl-rm { color: var(--extreme-text); }
-/* Garder une ville cherchée ? (08/12/2026, maquette maquettes/garder-lieu.html, variante 2) : petite fenêtre centrée, deux boutons pleine largeur. */
-dialog.keep-modal { width: min(360px, calc(100vw - 36px)); padding: 20px 18px 16px; }
-dialog.keep-modal[open] { display: block; }
-.keep-modal h2 { margin: 0 0 8px; font: 400 23px/1.25 var(--font-title); overflow-wrap: anywhere; }
-.keep-modal p { margin: 0 0 16px; font-size: 15.5px; line-height: 1.4; color: var(--muted); }
-.keep-yes, .keep-no { display: block; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 14px; font: 600 16.5px var(--font-body); cursor: pointer; }
-.keep-yes { border: 1.5px solid var(--precip-border); background: var(--precip-sel); color: var(--primary); }
-.keep-no { margin-top: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 500; }
 @media (max-width: 360px) { .places-modal .modal-head, .places-modal .modal-body { padding-left: 12px; padding-right: 12px; } .places-search { padding-left: 12px; padding-right: 12px; } .places-msg { margin: 0 12px; } }
 
 /* Ligne repliée (07/12/2026, maquette maquettes/bandeau-compact.html, choix C ; remplace le bandeau fixe du 06/12) : le bandeau défile
