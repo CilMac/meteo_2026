@@ -93,7 +93,7 @@ a { color: var(--link); text-underline-offset: 4px; }
    et quand le code le place (ouverture d'une vue, retour au bouton qui a ouvert une fenêtre), Safari dessine ce contour.
    Aucun contour de focus au toucher, partout : les boutons gardent leur seul encadrement. Le clavier (Mac, iPad avec
    trackpad) les garde ; VoiceOver a son propre cadre. Le champ de recherche garde le sien (on y tape). */
-@media (hover: none) { :is(button, a, select, summary):focus-visible { outline: none !important; } }
+@media (hover: none) { :is(button, a, select, summary, [role="button"]):focus-visible { outline: none !important; } } /* [role=button] : tuiles de Balade qui ouvrent la carte (contour au retour de la carte, 09/12/2026) */
 button, a, input, select { touch-action: manipulation; }
 
 /* boutons : action ordinaire sauge ; action dominante bleu foncé (rare) ; navigation bleu doux */

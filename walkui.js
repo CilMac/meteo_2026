@@ -323,7 +323,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       info.setAttribute("aria-expanded", String(tlHelpOpen));
       const sub = el("p", "walk-sub");
       sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
-      sub.append(el("span", "walk-sub-txt", snowy ? "Précipitations en mm d'eau par quart d'heure" : "Pluie en mm par quart d'heure"));
+      sub.append(el("span", "walk-sub-txt", snowy ? "Précipitations (eau) par quart d'heure" : "Pluie par quart d'heure")); // « mm » dans le total (09/12/2026 : une ligne sur iPhone)
       // Total des bâtons affichés (09/12/2026, demandé) : « total 0,4 mm », « total 0 mm » (vrai zéro), « total — » si un quart d'heure manque.
       const tot = stepsTotal(advice.steps);
       const total = el("span", "walk-total", `total\u00a0${tot === null ? "—" : `${nf1.format(tot)}\u00a0mm`}`);
