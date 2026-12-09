@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=c5115296">
+<link rel="stylesheet" href="styles.css?v=74104a0c">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -177,8 +177,7 @@
   </div>
   <div class="m-tabs" role="tablist" aria-label="Rubriques d'information">
     <button type="button" class="m-tab" role="tab" id="m-tab-home" aria-controls="m-panel-home" aria-selected="false" tabindex="-1" title="Légende de l'écran Ici et Ailleurs : symboles et définitions" hidden>Légende</button>
-    <button type="button" class="m-tab" role="tab" id="m-tab-how" aria-controls="m-panel-how" aria-selected="true" title="Chaque écran en quelques lignes : à quoi il sert, ses boutons, ses chiffres">Mode d'emploi</button>
-    <button type="button" class="m-tab" role="tab" id="m-tab-tech" aria-controls="m-panel-tech" aria-selected="false" tabindex="-1" title="Les détails : sources, fiabilité mesurée, appels réseau, stockage">Sous le capot</button>
+    <button type="button" class="m-tab" role="tab" id="m-tab-how" aria-controls="m-panel-how" aria-selected="true" title="Chaque écran en quelques lignes, puis les détails (Sous le capot)">Mode d'emploi</button>
   </div>
 
   <div class="modal-body">
@@ -192,198 +191,233 @@
       </details>
     </section>
     <section id="m-panel-how" role="tabpanel" aria-labelledby="m-tab-how" tabindex="0">
-      <h3>En deux mots</h3>
-      <ul>
-        <li>Un seul écran, sous deux formes : <strong>Ici</strong>, la météo à votre position, et <strong>Ailleurs</strong>, la même chose pour le lieu de votre choix. Le bouton du bas passe de l'un à l'autre. Sur chacun : la situation du moment, les 24 prochaines heures, les 7 jours. Sans publicité, sans compte, sans collecte de données.</li>
-        <li>En haut à droite : la <strong>flèche circulaire</strong> (actualiser) et le <strong>«&nbsp;i&nbsp;»</strong> (cette aide). Bouton bleu pâle : il mène à un autre écran. Fond discret : il agit sur l'écran affiché.</li>
-        <li>Le rond bleu pâle <strong>←</strong>, en haut à gauche de «&nbsp;Balade ?&nbsp;» et du détail d'un jour, ramène à l'écran d'où l'on vient ; le nom écrit à côté est celui du lieu. <strong>✕</strong> ferme la carte, le baromètre, les 12 heures, «&nbsp;Choisir un lieu&nbsp;» et cette aide. Sur ordinateur, la touche Échap fait l'un comme l'autre.</li>
-        <li><strong>«&nbsp;—&nbsp;»</strong> = donnée absente, jamais un zéro déguisé. L'apparence claire ou sombre suit celle de l'appareil.</li>
-        <li>En revenant dans l'application, les prévisions se mettent à jour d'elles-mêmes : celles d'Ici après 10 minutes, celles d'Ailleurs après 30 minutes ou le lendemain.</li>
-      </ul>
+      <!-- Aide en accordéons (09/12/2026, demandé : «&nbsp;un pavé indigeste&nbsp;») : une rubrique = un repli ; «&nbsp;En deux mots&nbsp;» ouvert à chaque ouverture de l'aide (info.js) -->
+      <details class="howto help-fold" id="help-brief" open>
+        <summary><span class="help-ico" aria-hidden="true">💡</span>En deux mots</summary>
+        <ul>
+          <li><strong>Ici</strong> : la météo à votre position. <strong>Ailleurs</strong> : la même chose pour le lieu de votre choix. Le bouton du bas passe de l'un à l'autre. Sur chacun : le temps du moment, les 24 prochaines heures, les 7 jours.</li>
+          <li><strong>Les heures et les noms de jours soulignés se touchent</strong> : une heure ouvre «&nbsp;Balade ?&nbsp;», un jour ouvre son détail.</li>
+          <li><strong>Boutons</strong> : bleu pâle, ils mènent à un autre écran ; fond discret, ils agissent sur l'écran affiché. En haut à droite : la flèche circulaire (actualiser) et le «&nbsp;i&nbsp;» (cette aide).</li>
+          <li><strong>←</strong> ramène à l'écran d'où l'on vient, <strong>✕</strong> ferme. Sur ordinateur, Échap fait l'un comme l'autre.</li>
+          <li><strong>«&nbsp;—&nbsp;»</strong> = donnée absente, jamais un zéro déguisé.</li>
+          <li>En revenant dans l'appli, tout se met à jour seul : Ici après 10 minutes, Ailleurs après 30 minutes ou le lendemain.</li>
+          <li>Sans publicité, sans compte, sans collecte de données. Clair ou sombre : comme l'appareil.</li>
+        </ul>
+      </details>
 
-      <h3>Ici</h3>
-      <ul>
-        <li>L'écran s'ouvre au lancement, à votre <strong>position réelle</strong>. La première fois, il propose d'utiliser votre position : l'appareil ne la demande qu'au toucher de «&nbsp;Utiliser ma position&nbsp;». Refusée, l'appli s'ouvre sur Ailleurs ; le bouton «&nbsp;Ici&nbsp;» la redemande et, si elle reste refusée, dit comment l'autoriser.</li>
-        <li>En haut, le lieu (précédé de l'épingle rouge : votre position), l'heure de l'actualisation, puis le temps du moment : ciel, température, ressenti. Toucher l'<strong>icône du ciel</strong> ouvre la carte de la pluie ; la <strong>pression</strong>, le baromètre ; le <strong>vent</strong>, la carte des vents. La girouette pointe vers où va le vent.</li>
-        <li>S'il y en a, un <strong>encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) vient sous le temps du moment. Sur téléphone, iPhone et iPad, il tient sur une ligne : la <strong>flèche</strong> à sa droite le déplie, puis le replie.</li>
-        <li>Dessous, la pluie par quart d'heure puis les heures, 4 heures à la fois. <strong>Balayer</strong> l'une ou l'autre fait défiler les deux ensemble, heure par heure, sur 24 heures ; le début de l'heure suivante dépasse à droite pour montrer qu'il y a une suite. Sous les heures, une <strong>réglette</strong> situe les 4 heures affichées dans les 24 (barre bleue ; le trait marque minuit) : la toucher ou la faire glisser y mène directement.</li>
-        <li>Au-dessus du titre de la pluie, en bleu, la place de ces 4 heures par rapport à maintenant : «&nbsp;Maintenant, jusqu'à 15:00&nbsp;», «&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;», «&nbsp;Dans 15 h : demain de 02:00 à 06:00&nbsp;». Le bouton «&nbsp;↺ Maintenant&nbsp;» ramène aux 4 prochaines heures. Les quarts d'heure déjà passés de l'heure en cours sont grisés ; les heures du lendemain portent «&nbsp;demain&nbsp;» au-dessus de l'heure.</li>
-        <li>Toucher une <strong>heure</strong> (soulignée) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
-        <li>Plus bas : les <strong>7 jours</strong>, une ligne par jour (ciel, minimale / maximale, mm et probabilité, vent max et rafales max). Toucher le <strong>nom d'un jour</strong> (souligné) ouvre son détail.</li>
-        <li>Quand le haut de l'écran sort en faisant défiler, une <strong>ligne fixe</strong> le remplace : le lieu, le ciel et la température, la flèche circulaire et le «&nbsp;i&nbsp;». Pour revoir la pression et le vent, remonter. Le bouton <strong>↑</strong>, en bas à droite, ramène en haut.</li>
-        <li>Tout en bas : <strong>Vigilances, sources et limites</strong>, repliée (la ligne sous le titre dit déjà s'il y a une alerte ; toucher le titre pour déplier), puis les attributions.</li>
-        <li>Les boutons du bas : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
-        <li>Chaque symbole est expliqué dans l'onglet <strong>Légende</strong> de cette aide.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true">📍</span>Ici</summary>
+        <ul>
+          <li><strong>Au lancement</strong>, à votre position réelle. La première fois, l'appareil ne la demande qu'au toucher de «&nbsp;Utiliser ma position&nbsp;». Refusée : l'appli s'ouvre sur Ailleurs ; le bouton «&nbsp;Ici&nbsp;» la redemande et dit comment l'autoriser.</li>
+          <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation, le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
+          <li><strong>Encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) : sur téléphone, iPhone et iPad, il tient sur une ligne ; la flèche à droite le déplie.</li>
+          <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement (barre bleue = heures affichées, trait = minuit).</li>
+          <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène. Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
+          <li><strong>Une heure</strong> (soulignée) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
+          <li><strong>7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Un nom de jour</strong> (souligné) ouvre son détail.</li>
+          <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). <strong>↑</strong>, en bas à droite, ramène en haut.</li>
+          <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
+          <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
+          <li>Chaque symbole est expliqué dans l'onglet <strong>Légende</strong>.</li>
+        </ul>
+      </details>
 
-      <h3>Ailleurs</h3>
-      <ul>
-        <li>Le même écran qu'Ici, pour un autre lieu, avec un bandeau vert. En haut, <strong>le nom du lieu</strong>, en bouton bleu pâle : le toucher ouvre la fenêtre «&nbsp;Choisir un lieu&nbsp;». Pas d'épingle rouge : elle marque votre position, rien d'autre.</li>
-        <li>Si le lieu n'a pas l'heure de votre appareil, «&nbsp;heure de …&nbsp;» le dit sous le nom : toutes les heures de l'écran sont alors celles du lieu.</li>
-        <li>«&nbsp;Balade ?&nbsp;», la carte, le baromètre, les vigilances et le détail des jours sont ceux du lieu choisi. Le bouton du bas devient «&nbsp;Ici&nbsp;», avec dessous le nom de votre position.</li>
-        <li><strong>Choisir un lieu</strong> : en haut, le champ de recherche (une ville, une commune) ; dessous, vos <strong>Favoris</strong>, puis <strong>Mes lieux</strong>, puis les <strong>Lieux proposés</strong>. Toucher un lieu l'affiche et ferme la fenêtre ; le lieu affiché porte la mention «&nbsp;affiché&nbsp;».</li>
-        <li><strong>Mes lieux</strong> : une ville cherchée puis affichée y entre d'office, sans étoile (un résultat à moins de 1&nbsp;km d'un lieu proposé est ce lieu-là : pas de doublon). Pour la supprimer, <strong>glisser sa ligne vers la gauche</strong>, puis toucher «&nbsp;Supprimer&nbsp;» (sur Mac : glissé à deux doigts sur le pavé tactile). Au-delà de 50 lieux ajoutés, le plus ancien qui n'est pas favori sort tout seul.</li>
-        <li><strong>L'étoile</strong> ☆ / ★ veut dire «&nbsp;favori&nbsp;», et rien d'autre : elle n'affiche pas le lieu. Un favori passe en tête, dans «&nbsp;Favoris&nbsp;», et quitte son groupe ; retirer l'étoile le remet à sa place. Retirer l'étoile d'une ville ajoutée la laisse dans «&nbsp;Mes lieux&nbsp;».</li>
-        <li><strong>Modifier</strong> (à droite de «&nbsp;Favoris&nbsp;») : ↑ ↓ changent l'ordre des favoris et de «&nbsp;Mes lieux&nbsp;», ✕ oublie un lieu ajouté, favori compris (après confirmation) ; les lieux proposés ne bougent pas et ne s'oublient pas. «&nbsp;OK&nbsp;» termine. Favoris et «&nbsp;Mes lieux&nbsp;» sont gardés dans ce navigateur, sur cet appareil seulement : rien n'est envoyé, rien n'est partagé entre appareils.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true">🌍</span>Ailleurs et «&nbsp;Choisir un lieu&nbsp;»</summary>
+        <ul>
+          <li><strong>Le même écran</strong> qu'Ici, pour un autre lieu, avec un bandeau vert. Pas d'épingle rouge : elle marque votre position, rien d'autre.</li>
+          <li><strong>Le nom du lieu</strong>, en haut, ouvre «&nbsp;Choisir un lieu&nbsp;». «&nbsp;heure de …&nbsp;» dessous : toutes les heures de l'écran sont celles du lieu.</li>
+          <li>Balade, carte, baromètre, vigilances et détail des jours sont ceux du lieu choisi. Le bouton du bas devient «&nbsp;Ici&nbsp;» (dessous, votre position).</li>
+          <li><strong>Choisir un lieu</strong> : la recherche en haut, puis vos Favoris, Mes lieux, les Lieux proposés. Toucher un lieu l'affiche.</li>
+          <li><strong>Mes lieux</strong> : une ville cherchée puis affichée y entre d'office (à moins de 1&nbsp;km d'un lieu proposé, c'est ce lieu-là). Pour la retirer : <strong>glisser sa ligne vers la gauche</strong>, puis «&nbsp;Supprimer&nbsp;» (sur Mac : deux doigts sur le pavé tactile). Au-delà de 50, le plus ancien qui n'est pas favori sort tout seul.</li>
+          <li><strong>L'étoile</strong> ☆ / ★ = favori, rien d'autre : le lieu passe en tête, dans «&nbsp;Favoris&nbsp;» ; sans étoile, il retourne à sa place.</li>
+          <li><strong>Modifier</strong> : ↑ ↓ pour l'ordre, ✕ pour oublier un lieu ajouté (après confirmation). Les lieux proposés ne bougent pas.</li>
+          <li>Favoris et Mes lieux restent dans ce navigateur, sur cet appareil : rien n'est envoyé ni partagé.</li>
+        </ul>
+      </details>
 
-      <h3>Détail d'un jour</h3>
-      <ul>
-        <li>Ouvert en touchant le nom d'un jour, pour le lieu de l'écran (Ici ou Ailleurs). Le bandeau du haut est bleu-gris. À côté du rond ←, le nom du lieu ; à côté (ou dessous si le nom est long), la <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;») : le jour affiché est en bleu, toucher un autre jour y mène.</li>
-        <li>En haut : ciel, minimale et maximale, ressenti, lever et coucher du soleil, durée du jour, vent max et rafales max. Aujourd'hui et demain, «&nbsp;soleil 30 min / 8 h 36&nbsp;» : temps d'ensoleillement prévu (arrondi au quart d'heure) sur la durée du jour ; valeur peu sûre (les modèles se contredisent souvent), d'où rien au-delà de demain.</li>
-        <li>La pluie du jour en un titre, puis une ligne par sujet, chacune avec sa petite icône : <strong>%</strong> la probabilité la plus forte et son heure ; <strong>goutte</strong> le moment où il tombe le plus (ou «&nbsp;0 mm&nbsp;») ; <strong>flocon</strong> la neige, les jours où il en tombe («&nbsp;Dont 1,4 cm de neige fraîche&nbsp;» : elle est déjà comptée en eau dans les mm).</li>
-        <li>La <strong>pluie heure par heure</strong> : un bâton par heure, plein à 3 mm, rouge au-delà. Bâtons égaux qui se suivent : au-delà de demain, le modèle ECMWF ne donne la pluie que par blocs de 3 à 6 heures, répartis également sur chaque heure ; l'heure exacte de la pluie n'est alors pas connue (une note le rappelle sous les bâtons).</li>
-        <li>La journée en <strong>4 moments</strong> (nuit 0-6 h, matin 6-12 h, après-midi 12-18 h, soir 18-24 h) : températures, pluie en mm, probabilité la plus forte, vent et rafales. Pour aujourd'hui, les heures et moments passés sont grisés (ce sont des prévisions, pas des mesures).</li>
-        <li><strong>Glisser</strong> la pluie, les bâtons ou les moments vers la gauche ou la droite passe au jour voisin (les trois glissent ensemble). En faisant défiler, une ligne fixe garde le bouton de retour, avec la date et les températures.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true">📅</span>Détail d'un jour</summary>
+        <ul>
+          <li><strong>Ouvert</strong> en touchant le nom d'un jour, pour le lieu de l'écran. Bandeau bleu-gris. La <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;») : le jour affiché en bleu, toucher un autre y mène.</li>
+          <li><strong>En haut</strong> : ciel, minimale et maximale, ressenti, lever et coucher, durée du jour, vent max et rafales max. Aujourd'hui et demain, «&nbsp;soleil 30 min / 8 h 36&nbsp;» : ensoleillement prévu sur la durée du jour, peu sûr (d'où rien au-delà).</li>
+          <li><strong>Pluie</strong>, une ligne par sujet : <strong>%</strong> la probabilité la plus forte et son heure ; <strong>goutte</strong> le moment où il tombe le plus (ou «&nbsp;0 mm&nbsp;») ; <strong>flocon</strong> la neige, déjà comptée en eau dans les mm.</li>
+          <li><strong>Heure par heure</strong> : un bâton par heure, plein à 3 mm, rouge au-delà. Bâtons égaux à la suite (au-delà de demain) : ECMWF ne donne la pluie que par blocs de 3 à 6 heures, l'heure exacte n'est pas connue.</li>
+          <li><strong>4 moments</strong> (nuit 0-6 h, matin, après-midi, soir) : températures, mm, probabilité, vent et rafales. Aujourd'hui, ce qui est passé est grisé.</li>
+          <li><strong>Glisser</strong> la pluie, les bâtons ou les moments passe au jour voisin.</li>
+        </ul>
+      </details>
 
-      <h3>Balade ?</h3>
-      <ul>
-        <li>Ouverte par le marcheur (départ maintenant) ou en touchant une heure d'Ici ou d'Ailleurs (départ à cette heure-là). Faut-il partir ? Un verdict pour l'heure qui suit le départ : son titre en haut ; toucher le bandeau (flèche à droite) déplie l'explication, qui reste dépliée d'un départ à l'autre.</li>
-        <li>À côté du titre, en bleu, l'heure de départ, suivie en gris du temps qui reste avant («&nbsp;départ à 19:04 - dans 1&nbsp;h&nbsp;»), sauf pour un départ dans l'heure ; «&nbsp;↺ maint.&nbsp;», à droite, sous «&nbsp;12 h&nbsp;», ramène d'un coup au départ dans l'heure ; dessous, la <strong>réglette des 24 heures</strong> : la barre bleue = l'heure de départ, le trait = minuit ; la toucher ou la faire glisser choisit le départ. <strong>Glisser</strong> le contenu vers la gauche ou la droite avance ou recule le départ d'une heure, jusqu'à 24 heures («&nbsp;départ demain à 14:00&nbsp;» quand il tombe le lendemain).</li>
-        <li>Sous le verdict, la <strong>tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; puis la girouette et «&nbsp;vent de SO&nbsp;: max …&nbsp;raf. …&nbsp;» : direction d'où vient le vent au départ, en abrégé (N, NE, E, SE, S, SO, O, NO), vent max et rafales max de l'heure.</li>
-        <li>Toucher la ligne du ciel ou la frise de pluie ouvre la <strong>carte</strong> avec «&nbsp;Pluie&nbsp;» allumée, la ligne du vent avec «&nbsp;Vent&nbsp;» allumé, à l'heure du départ (l'heure qui le contient ; au-delà des 12 heures de la carte, sur «&nbsp;Maintenant&nbsp;»). Fermer la carte ramène à Balade.</li>
-        <li>Dessous, deux <strong>demi-cadrans</strong>, le pourcentage sous chacun. À gauche, l'<strong>humidité</strong> au départ (aiguille, de 0 à 100&nbsp;%) ; l'arc fin au-dessus = ses valeurs habituelles ici, à cette date et à cette heure (la moitié des cas), le petit trait = la valeur médiane ; le détail («&nbsp;plus humide que d'habitude&nbsp;», «&nbsp;habituel&nbsp;: 85 à 94&nbsp;%&nbsp;») est dans l'infobulle. En décembre, 90&nbsp;% n'a souvent rien d'étonnant ; l'humidité ne prévoit à elle seule ni bruine ni brouillard. À droite («&nbsp;Pluie - probabilité&nbsp;»), la <strong>probabilité de précipitations</strong> de l'heure qui commence au départ (de 17&nbsp;h à 18&nbsp;h pour un départ à 17:15), sur un arc en trois teintes : sous 30&nbsp;%, de 30 à 69&nbsp;% («&nbsp;possible&nbsp;»), dès 70&nbsp;% («&nbsp;probable&nbsp;»). La probabilité et les mm sont deux informations distinctes : 89&nbsp;% avec 0&nbsp;mm prévu, c'est possible (les modèles ne disent pas la même chose).</li>
-        <li>La frise : un bâton par quart d'heure, le chiffre dessous est la pluie tombée en mm (les chiffres s'additionnent : leur somme est le «&nbsp;total&nbsp;» à droite du titre, «&nbsp;—&nbsp;» si un quart d'heure manque). La frise couvre souvent un peu plus d'une heure : tous les quarts d'heure qui touchent l'heure suivant le départ. Bâton plein à 0,75 mm, rouge au-delà.</li>
-        <li>Sous la frise, <strong>⚡ orage</strong> ou <strong>💧 pluie observée</strong> si une station d'aéroport à moins de 50 km en signale : ce qui est observé d'abord, puis l'aéroport, sa distance et l'heure du relevé. C'est une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
-        <li>Dessous, le <strong>soleil au moment du départ</strong>, comme sur Ici : lever, coucher et la barre du jour (ou de la nuit). Le compte à rebours «&nbsp;dans …&nbsp;» n'apparaît que pour un départ dans l'heure ; plus tard, seulement les heures.</li>
-        <li>«&nbsp;À savoir&nbsp;» signale chaleur, froid («&nbsp;Froid et gel&nbsp;» quand il gèle aussi), verglas, brouillard, vent fort, UV, nuit. Ces seuils sont ceux de l'application, pas des seuils officiels. Tout en bas, repliés : les modèles utilisés et les précautions.</li>
-        <li>Orage : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un, et le texte dit lequel. Par prudence : quelques fausses alertes.</li>
-        <li>En haut à droite, <strong>12 h</strong> ouvre les 12 prochaines heures, à partir de maintenant (quelle que soit l'heure de départ), une ligne par heure : pastille jaune de jour, bleutée de nuit ; ciel ; température et ressenti ; pluie en mm (barre pleine à 3 mm, rouge au-delà ; neige en cm) ; probabilité (en gras dès 30 %) ; girouette, vent max et rafales max (en rouge dès 50 km/h). La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent et rafales de 20 h à 21 h ; température, ressenti et direction à 21 h. Lever et coucher du soleil : une ligne à part. Mêmes données et mêmes modèles que Balade.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg></span>Balade ?</summary>
+        <ul>
+          <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ ; toucher son bandeau déplie l'explication.</li>
+          <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong> le choisit (trait = minuit) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
+          <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la frise ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
+          <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
+          <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
+          <li><strong>Frise</strong> : un bâton par quart d'heure, le chiffre = les mm tombés ; «&nbsp;total&nbsp;» à droite du titre = leur somme («&nbsp;—&nbsp;» si un quart d'heure manque). Plein à 0,75 mm, rouge au-delà. Elle couvre souvent un peu plus d'une heure.</li>
+          <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
+          <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
+          <li><strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). <strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
+          <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, une ligne par heure, mêmes données. La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
+        </ul>
+      </details>
 
-      <h3>La carte</h3>
-      <ul>
-        <li>Ouverte par le bouton du bas, l'icône du ciel (Pluie allumée) ou le vent (Vent allumé). Point bleu : votre position (le disque donne la précision). Anneau : le lieu choisi sur Ailleurs. La cible recentre.</li>
-        <li>Le premier bouton en haut à gauche (quatre coins) affiche la <strong>carte seule</strong> : tout disparaît sauf la carte, ses calques allumés, l'échelle des distances et le crédit ; le même bouton, coins rentrés, ramène les boutons (fermer la carte aussi).</li>
-        <li>La montagne passe au <strong>fond relief</strong>, le globe au <strong>fond satellite</strong> (photos aériennes ; retoucher le bouton allumé ramène au plan). Ces photos sont prises par beau temps, parfois il y a plusieurs années : <strong>ce ne sont pas les nuages d'aujourd'hui</strong> (pour eux, l'interrupteur «&nbsp;Nuages&nbsp;»). La manche à air montre les <strong>stations d'aéroport</strong> (toucher une station : son dernier relevé).</li>
-        <li><strong>Nuages</strong>, <strong>Pluie</strong>, <strong>Vent</strong> : la prévision, avec une réglette pour les 12 prochaines heures (▶ les fait défiler). Le vent en barbules, en km/h : demi-trait 5, trait 10, triangle 50.</li>
-        <li><strong>Radar</strong> : la pluie et la neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures. Il s'affiche seul. Zones grisées : hors de portée des radars.</li>
-        <li>Double toucher : zoom avant.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true">🗺️</span>La carte</summary>
+        <ul>
+          <li><strong>Ouverte</strong> par le bouton du bas, le ciel (Pluie allumée) ou le vent (Vent allumé). Point bleu : votre position (le disque = la précision) ; anneau : le lieu d'Ailleurs ; la cible recentre.</li>
+          <li><strong>Quatre coins</strong> (premier bouton) : la carte seule ; le même bouton ramène le reste.</li>
+          <li><strong>Montagne</strong> : fond relief. <strong>Globe</strong> : fond satellite (photos prises par beau temps, parfois anciennes : ce ne sont pas les nuages d'aujourd'hui). <strong>Manche à air</strong> : stations d'aéroport (toucher une station : son dernier relevé).</li>
+          <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (▶ les fait défiler). Barbules en km/h : demi-trait 5, trait 10, triangle 50.</li>
+          <li><strong>Radar</strong> : pluie et neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures. Il s'affiche seul ; zones grisées : hors de portée des radars.</li>
+          <li>Double toucher : zoom avant.</li>
+        </ul>
+      </details>
 
-      <h3>Le baromètre</h3>
-      <ul>
-        <li>Aiguille noire : la pression maintenant. Aiguille dorée : environ 3 heures avant.</li>
-        <li>Flèche verte ou rouge : hausse ou baisse d'au moins 2 hPa ; trait gris : à peu près stable.</li>
-        <li>C'est une <strong>mesure</strong> de la station d'aéroport la plus proche. Sans station proche, la valeur d'un modèle, précédée de «&nbsp;≈&nbsp;», sans tendance.</li>
-      </ul>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#ico-baro"/></svg></span>Le baromètre</summary>
+        <ul>
+          <li>Aiguille noire : la pression maintenant ; dorée : environ 3 heures avant.</li>
+          <li>Flèche verte ou rouge : hausse ou baisse d'au moins 2 hPa ; trait gris : à peu près stable.</li>
+          <li>Une <strong>mesure</strong> de la station d'aéroport la plus proche ; sans station proche, la valeur d'un modèle, précédée de «&nbsp;≈&nbsp;», sans tendance.</li>
+        </ul>
+      </details>
 
-      <h3>Les mots et les chiffres</h3>
-      <ul>
-        <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
-        <li><strong>«&nbsp;Pluie possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus.</li>
-        <li>Pour un jour, le % est la probabilité horaire la plus forte de la journée, pas celle de toute la journée.</li>
-        <li>Pluie : barre <strong>verticale</strong> = quantité en mm ; barre <strong>horizontale</strong> = probabilité en %.</li>
-        <li>Vent : «&nbsp;12 km/h raf. 25&nbsp;» ; pour un jour, ce sont des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, un écart de la source, laissé tel quel.</li>
-        <li><strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> : à partir de ce jour (J+4 en France, J+5 au plus tard ailleurs), un modèle plus grossier prend le relais ; les mm y sont peu fiables.</li>
-        <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : pluie de 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins ; son détail commence par l'explication. Ce n'est pas une vigilance officielle.</li>
-      </ul>
-    </section>
+      <details class="howto help-fold">
+        <summary><span class="help-ico" aria-hidden="true">📖</span>Les mots et les chiffres</summary>
+        <ul>
+          <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
+          <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
+          <li>Barre <strong>verticale</strong> = mm ; barre <strong>horizontale</strong> = probabilité.</li>
+          <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
+          <li><strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
+          <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins. Ce n'est pas une vigilance officielle.</li>
+        </ul>
+      </details>
 
-    <section id="m-panel-tech" role="tabpanel" aria-labelledby="m-tab-tech" tabindex="0" hidden>
-      <h3>D'où viennent les valeurs</h3>
-      <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon c'est la JMA, pour le Canada le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
-
-      <h3>Pourquoi 7 jours seulement</h3>
-      <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
-
-      <h3>Pluie, vent, températures</h3>
-      <ul>
-        <li><strong>Quantité de pluie</strong> : les mm sont écrits sur les 7 jours, avec la probabilité. À partir de J+4, prenez-les comme un ordre de grandeur incertain : comparée aux pluviomètres de Météo-France (2,5 ans, 5 villes), la quantité ne fait pas mieux que d'annoncer «&nbsp;sec&nbsp;» à 5 jours et n'est pas fiable à 7 jours. C'est toujours la valeur d'un seul modèle.</li>
-        <li><strong>Probabilité</strong> : pour un jour, c'est la probabilité horaire la plus forte de la journée, pas la probabilité de pluie sur toute la journée ; elle n'a pas été mesurée comme la quantité. Météo-France n'en publie pas (via Open-Meteo) : en France, le pourcentage vient d'ECMWF et les mm de Météo-France. Deux modèles différents peuvent se contredire (par exemple «&nbsp;0 mm&nbsp;» et «&nbsp;63 %&nbsp;») ; la ligne «&nbsp;Modèles&nbsp;» le montre.</li>
-        <li><strong>Vent</strong> : «&nbsp;12 km/h raf. 25&nbsp;», avec une girouette (sa pointe va où va le vent, nord en haut) et la direction d'où il vient en mots («&nbsp;vent du sud-est&nbsp;») ; pour les jours, la direction dominante. Pour un jour, seulement des maxima (vent max, rafales max), jamais une moyenne.</li>
-        <li><strong>Température</strong> : minimale et maximale du jour local ; ressenti pour les heures.</li>
-        <li><strong>Valeurs d'un jour tirées des heures</strong> : la pluie d'un jour est la somme de ses heures, de 0 h à minuit ; minimale, maximale, ressenti, vent max, rafales max et probabilité sont les extrêmes de ses heures. Le tout vient d'un seul modèle : Météo-France si toutes les heures du jour viennent de lui, sinon ECMWF pour la journée entière. Pourquoi : pour ECMWF au-delà de J+3, les totaux quotidiens fournis par Open-Meteo ne correspondent pas à ses propres heures (constaté le 28/11/2026 : 3 mm tombés un mercredi soir comptés dans le total du jeudi). Ainsi, les 24 heures, les 7 jours et leur détail concordent. Limite : un creux ou un pic entre deux heures n'est pas vu.</li>
-        <li><strong>Pluie heure par heure et par quart d'heure</strong> : la quantité par heure n'a pas été mesurée comme celle du jour ; elle est probablement moins fiable, car une averse décalée d'une heure fausse la ligne. Les vrais quarts d'heure n'existent qu'en France, sur environ 6 heures (AROME) ; au-delà, et ailleurs, c'est la pluie de l'heure partagée en quatre. Ce sont des prévisions, pas un radar : d'où «&nbsp;vers 15:30&nbsp;».</li>
-      </ul>
-
-      <h3>Vigilances</h3>
-      <p>La vigilance officielle n'est affichée que si elle peut être vérifiée. Pour le Canada, les alertes d'Environnement et Changement climatique Canada sont lues et reproduites sans modification. Pour la France, le Japon et les autres pays, l'écran indique «&nbsp;Vigilance officielle : non confirmée&nbsp;» avec un lien vers le service officiel. L'appli ne déduit jamais une vigilance «&nbsp;verte&nbsp;» du beau temps.</p>
-
-      <h3>Sources et licences</h3>
-      <ul>
-        <li><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> : prévisions et recherche de lieux (<a href="https://open-meteo.com/en/terms" rel="noopener">conditions d'utilisation</a>, usage non commercial).</li>
-        <li><a href="https://mesonet.agron.iastate.edu/" rel="noopener">Iowa Environmental Mesonet</a> (Université d'État de l'Iowa, domaine public) : messages METAR des stations d'aéroport, pour la pression mesurée, la pluie et les orages observés (Ici, Ailleurs et «&nbsp;Balade ?&nbsp;») et les stations de la carte.</li>
-        <li><strong>Météo-France</strong> (AROME, ARPEGE, via Open-Meteo), sous Licence Ouverte : «&nbsp;Source : Météo-France&nbsp;», mentionné seulement quand ses valeurs sont affichées.</li>
-        <li><strong>ECMWF</strong>, <strong>NOAA (GFS)</strong>, <strong>JMA</strong> et <strong>Environnement et Changement climatique Canada (GEM)</strong>, via Open-Meteo.</li>
-        <li>Nom du lieu de votre position : <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap</a> (Nominatim).</li>
-        <li>Alertes canadiennes : <em>Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.</em></li>
-      </ul>
-
-      <h3>Ses limites</h3>
-      <ul>
-        <li>De J+4 à J+6, la fiabilité baisse nettement, surtout pour la quantité de pluie ; au-delà, rien n'est affiché.</li>
-        <li>Les modèles ne rendent pas compte des microclimats (littoral d'Agay, relief, ville).</li>
-        <li>La position réelle dépend de l'appareil : sur un Mac elle vient du Wi-Fi et peut être approximative (le disque de la carte donne la précision), sur un téléphone elle vient du GPS. Le nom du lieu est celui du service OpenStreetMap, à environ 1 km près.</li>
-        <li>Les sources peuvent se contredire ; l'appli signale, par exemple, des rafales annoncées plus faibles que le vent max, sans les corriger.</li>
-        <li>Aucun pourcentage de fiabilité n'est affiché : il n'existe pas de source sûre pour le justifier.</li>
-      </ul>
-
-      <h3>Observations des stations d'aéroport</h3>
-      <ul>
-        <li>Pression, orages et pluie observés viennent des messages METAR des aéroports. La pression est un QNH : la pression de la station ramenée au niveau de la mer selon l'atmosphère standard (1 à 2 hPa d'écart possible avec un calcul fait avec la température réelle, surtout en altitude).</li>
-        <li>Les aéroports sont espacés d'environ 50 km et publient environ toutes les 30 minutes : un orage ou une averse locale peut échapper à toutes les stations.</li>
-        <li>Seule la partie observée du message compte ; les groupes de prévision (TEMPO, BECMG) sont ignorés.</li>
-      </ul>
-
-      <h3>Principes</h3>
-      <p>HTML, CSS et JavaScript natifs (modules ES) : pas de framework, pas de compilation, pas de serveur (seule exception : Leaflet, chargé à la demande pour la carte). Le site est statique et peut être hébergé tel quel sur GitHub Pages. Chaque fichier est appelé avec un numéro de version tiré de son contenu (<code>app.js?v=…</code>, posé par <code>npm run version</code> avant chaque publication) : la page et ses fichiers changent toujours ensemble, jamais un mélange d'anciennes et de nouvelles versions. Aucune clé ni secret n'existe dans le code : toutes les requêtes partent du navigateur vers des API publiques.</p>
-
-      <h3>Fichiers</h3>
-      <ul class="code-list">
-        <li><code>index.html</code>, <code>styles.css</code> : structure, charte «&nbsp;Carnet pastel&nbsp;», mode clair et mode sombre selon le réglage du système (<code>prefers-color-scheme</code>), mise en page responsive.</li>
-        <li><code>app.js</code> : orchestration : écran Ici / Ailleurs (position, lieu choisi, actualisation, ligne fixe, retour en haut), carte, détail d'un jour, favoris, aide.</li>
-        <li><code>home.js</code> : écran Ici / Ailleurs (quand l'ouvrir, phrase de pluie, 24 heures qui défilent ensemble et se calent sur l'heure entière, réglette, 7 jours, vent et girouette, lever ou coucher du soleil dans les heures affichées, soleil du jour recalculé chaque minute tant que l'écran est ouvert, avertissements, légende). L'icône du marcheur vient de <a href="https://tabler.io/icons" rel="noopener">Tabler Icons</a> (licence MIT).</li>
-        <li><code>day.js</code> : détail d'un jour (pluie heure par heure, 4 moments, lignes de pluie, encadré «&nbsp;hors du commun&nbsp;»).</li>
-        <li><code>walk.js</code> et <code>walkui.js</code> : verdict «&nbsp;Balade ?&nbsp;» (pluie par quart d'heure, mêmes modèles que l'écran), sa fenêtre (réglette, frise, «&nbsp;À savoir&nbsp;», modèles) et les 12 heures.</li>
-        <li><code>weather-provider.js</code> : appel de prévision, normalisation, choix du modèle pour chaque valeur. <code>weather-render.js</code> : mots et nombres communs (valeurs manquantes, ciel, vent, modèles, jours hors du commun), vigilances et sources.</li>
-        <li><code>weathermap.js</code> et <code>skymap.js</code> : calques de la carte (nuages, pluie, barbules du vent, radar, stations, réglette des heures).</li>
-        <li><code>barometer.js</code> : cadran du baromètre (SVG : échelle, aiguilles) et sa fenêtre ; <code>cadran-laiton.webp</code> : image du boîtier en laiton, créée avec ChatGPT à la demande de l'auteur. <code>observation.js</code> : messages METAR (pression et sa tendance sur 3 h, pluie et orages observés, stations de la carte).</li>
-        <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu. <code>places.js</code> : lieux proposés et recherche. <code>myplaces.js</code> : favoris et «&nbsp;Mes lieux&nbsp;». <code>warnings.js</code> : vigilances.</li>
-        <li><code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>loading.js</code> : fenêtre de chargement. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
-        <li><code>info.js</code> : cette fenêtre (l'onglet Légende est rempli à chaque affichage, avec les modèles du moment). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
-        <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
-      </ul>
-
-      <h3>Appels réseau (tous depuis le navigateur)</h3>
-      <ul>
-        <li><strong>Prévision</strong> : un appel à Open-Meteo pour Ici, un pour le lieu d'Ailleurs, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays. Variables horaires, quotidiennes et «&nbsp;current&nbsp;», fuseau du lieu.</li>
-        <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 26 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir les 12 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
-        <li><strong>Humidité habituelle</strong> (Balade) : 10 petits appels aux archives d'Open-Meteo (réanalyse ERA5 d'ECMWF, maille d'environ 25&nbsp;km : ce n'est pas une station), un par année des 10 dernières années complètes, de 15 jours avant à 15 jours après la même date ; pour chaque heure locale, le quart, la moitié et les trois quarts des valeurs (25e, 50e et 75e centiles). Gardée dans ce navigateur (<code>meteo.humnorm</code>, 12 lieux au plus, lieu arrondi à 0,1°) et réutilisée à 3 jours près : une normale ne change pas.</li>
-        <li><strong>Recherche d'un lieu</strong> : à chaque recherche, jusqu'à 10 résultats.</li>
-        <li><strong>Position réelle</strong> (Ici) : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo et vers le service de noms de lieux OpenStreetMap Nominatim (un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, l'écran affiche «&nbsp;Position GPS&nbsp;». Le fuseau est celui de l'appareil. La position n'est pas gardée.</li>
-        <li><strong>Stations d'aéroport</strong> : un appel à l'Iowa Environmental Mesonet demande les derniers messages METAR des stations du pays (par exemple <code>FR__ASOS</code>, réponse gardée 10 minutes), sans envoyer votre position : la station la plus proche est choisie sur l'appareil. Cette même réponse donne la pression mesurée, les orages et la pluie observés à moins de 50 km (seulement dans la partie observée du message) et les stations de la carte. Disponible pour les pays qui ont un réseau national chez ce service ; pas pour le Canada ni les États-Unis, découpés par région (la pression du modèle s'affiche alors, précédée de «&nbsp;≈&nbsp;»). <strong>Tendance</strong> : un second appel (gardé 10 minutes) demande les relevés des dernières heures de cette seule station ; le service connaît donc le code de la station la plus proche (par exemple <code>LFSI</code>), pas votre position. Le relevé retenu a entre 2 h 30 et 3 h 30 de moins que le dernier.</li>
-        <li><strong>Alertes ECCC</strong> : pour les lieux du Canada seulement, avec un délai de 8 secondes.</li>
-        <li><strong>Carte</strong> (à la demande seulement) : la bibliothèque <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> 1.9.4 est chargée depuis unpkg.com à la première ouverture, avec contrôle d'intégrité, et les tuiles viennent d'OpenStreetMap (<a href="https://operations.osmfoundation.org/policies/tiles/" rel="noopener">conditions d'utilisation</a>). Les interrupteurs «&nbsp;Nuages&nbsp;» et «&nbsp;Pluie&nbsp;» font, à chaque activation ou déplacement, un appel à Open-Meteo pour une grille d'environ 50 points couvrant la zone affichée, avec la prévision des 12 heures suivantes pour la réglette (passer de l'un à l'autre redessine l'image sans nouvel appel) ; le premier point est le lieu de la carte (votre position arrondie à 0,01°, ou le lieu d'Ailleurs). Avec «&nbsp;Vent&nbsp;», la grille est plus serrée (environ 140 points, 16 au plus par côté) ; les barbules sont dessinées dans le navigateur, sans appel de plus. L'image est interpolée entre ces points : un ordre de grandeur, pas une observation ; la pluie est le cumul du pas du modèle ramené à l'heure. Le serveur de tuiles voit la zone affichée (environ 1 km au premier zoom) et la page l'adresse ; la position exacte n'est dessinée que sur l'appareil. Avec le fond relief, les tuiles viennent d'<a href="https://opentopomap.org/about" rel="noopener">OpenTopoMap</a> (licence CC-BY-SA, crédit affiché sur la carte ; service gratuit et sans garantie, parfois lent ; tuiles jusqu'au zoom 17, agrandies au-delà). Le fond satellite superpose deux sources : dessous, <a href="https://cloudless.eox.at" rel="noopener">EOxCloudless</a> 2025 d'EOX (images Sentinel-2 de Copernicus sans nuages, monde entier, pixels de 10 m donc floues de près ; usage personnel non commercial permis, licence CC BY-NC-SA 4.0, crédit affiché sur la carte) ; dessus, les photographies aériennes de l'<a href="https://cartes.gouv.fr/" rel="noopener">IGN</a> (Géoplateforme, Licence Ouverte, sans clé ni limite d'usage), très nettes en France, et jusqu'au zoom 12 seulement ailleurs. Le radar vient de <a href="https://www.rainviewer.com/api.html" rel="noopener">RainViewer</a> (gratuit pour un usage personnel ou éducatif, crédit affiché sur la carte, sans garantie de disponibilité, 100 demandes par minute au plus) : une liste des images est lue à l'allumage (relue après 5 minutes), puis seules les images regardées sont chargées (gardées 2 jours par le navigateur). RainViewer fournit ses images jusqu'au zoom 7 : au-delà, elles sont agrandies, donc moins nettes. Les couleurs sont celles de sa palette «&nbsp;Universal Blue&nbsp;» (réflectivité en dBZ), sauf la neige, redessinée en violet dans le navigateur : chaque point est classé pluie ou neige d'après le tableau officiel des couleurs (essai sur des images réelles : 99 à 100 % des points reconnus ; les autres, moins de 1 %, restent tels quels) ; les mm/h de la légende en sont tirés par la relation de Marshall-Palmer (Z = 200 R<sup>1,6</sup>), une approximation valable pour la pluie seulement. Chacun de ces services voit la zone affichée.</li>
-      </ul>
-
-      <h3>Choix du modèle, valeur par valeur</h3>
-      <p>Pour chaque heure et chaque variable, on retient le premier modèle de la liste qui fournit une valeur, et le modèle est mémorisé dans la donnée. Pour un jour, pluie, températures, ressenti, vent, rafales et probabilité viennent des heures d'un seul modèle (le premier qui les a toutes) ; ciel, direction dominante, lever et coucher viennent des valeurs quotidiennes, avec la même règle. Aucune moyenne n'est faite. La frontière «&nbsp;fiabilité en baisse&nbsp;» est le premier jour où le modèle court n'a plus de température, plafonnée à J+5. Une donnée absente reste <code>null</code>, jamais 0.</p>
-
-      <h3>Dates et fuseaux</h3>
-      <p>Les jours et les heures sont ceux du fuseau du lieu, tels que renvoyés par l'API ; la date locale d'aujourd'hui est calculée avec <code>Intl</code> et sert à détecter des données qui ne commencent plus aujourd'hui. Pour la position réelle, le fuseau est celui de l'appareil. Le jour et la nuit des heures viennent du lever et du coucher du soleil renvoyés par l'API. Les 24 heures se calculent sur les heures locales ISO, ce qui évite les erreurs de changement d'heure et de frontière de date (Tokyo vu de France).</p>
-
-      <h3>Stockage et sécurité</h3>
-      <ul>
-        <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
-        <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
-        <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
-        <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
-        <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
-      </ul>
-
-      <h3>Qualité</h3>
-      <ul>
-        <li>Environ 200 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
-        <li>Un script de contrôle sur de vraies données pour les 9 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
-        <li>Accessibilité : onglets et fenêtres utilisables au clavier, états signalés autrement que par la couleur, zones tactiles d'au moins 44 px, contrastes texte et fond mesurés au-dessus de 4,5:1.</li>
-      </ul>
+      <!-- « Sous le capot » (09/12/2026) : un bloc repliable bien visible, fermé à chaque ouverture de l'aide ; ses rubriques sont dedans, repliées elles aussi -->
+      <details class="help-under" id="help-under">
+        <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : sources, fiabilité mesurée, technique</span></span></summary>
+        <details class="howto help-fold">
+          <summary>D'où viennent les valeurs</summary>
+          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon c'est la JMA, pour le Canada le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Pourquoi 7 jours seulement</summary>
+          <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Pluie, vent, températures</summary>
+          <ul>
+            <li><strong>Quantité de pluie</strong> : les mm sont écrits sur les 7 jours, avec la probabilité. À partir de J+4, prenez-les comme un ordre de grandeur incertain : comparée aux pluviomètres de Météo-France (2,5 ans, 5 villes), la quantité ne fait pas mieux que d'annoncer «&nbsp;sec&nbsp;» à 5 jours et n'est pas fiable à 7 jours. C'est toujours la valeur d'un seul modèle.</li>
+            <li><strong>Probabilité</strong> : pour un jour, c'est la probabilité horaire la plus forte de la journée, pas la probabilité de pluie sur toute la journée ; elle n'a pas été mesurée comme la quantité. Météo-France n'en publie pas (via Open-Meteo) : en France, le pourcentage vient d'ECMWF et les mm de Météo-France. Deux modèles différents peuvent se contredire (par exemple «&nbsp;0 mm&nbsp;» et «&nbsp;63 %&nbsp;») ; la ligne «&nbsp;Modèles&nbsp;» le montre.</li>
+            <li><strong>Vent</strong> : «&nbsp;12 km/h raf. 25&nbsp;», avec une girouette (sa pointe va où va le vent, nord en haut) et la direction d'où il vient en mots («&nbsp;vent du sud-est&nbsp;») ; pour les jours, la direction dominante. Pour un jour, seulement des maxima (vent max, rafales max), jamais une moyenne.</li>
+            <li><strong>Température</strong> : minimale et maximale du jour local ; ressenti pour les heures.</li>
+            <li><strong>Valeurs d'un jour tirées des heures</strong> : la pluie d'un jour est la somme de ses heures, de 0 h à minuit ; minimale, maximale, ressenti, vent max, rafales max et probabilité sont les extrêmes de ses heures. Le tout vient d'un seul modèle : Météo-France si toutes les heures du jour viennent de lui, sinon ECMWF pour la journée entière. Pourquoi : pour ECMWF au-delà de J+3, les totaux quotidiens fournis par Open-Meteo ne correspondent pas à ses propres heures (constaté le 28/11/2026 : 3 mm tombés un mercredi soir comptés dans le total du jeudi). Ainsi, les 24 heures, les 7 jours et leur détail concordent. Limite : un creux ou un pic entre deux heures n'est pas vu.</li>
+            <li><strong>Pluie heure par heure et par quart d'heure</strong> : la quantité par heure n'a pas été mesurée comme celle du jour ; elle est probablement moins fiable, car une averse décalée d'une heure fausse la ligne. Les vrais quarts d'heure n'existent qu'en France, sur environ 6 heures (AROME) ; au-delà, et ailleurs, c'est la pluie de l'heure partagée en quatre. Ce sont des prévisions, pas un radar : d'où «&nbsp;vers 15:30&nbsp;».</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Vigilances</summary>
+          <p>La vigilance officielle n'est affichée que si elle peut être vérifiée. Pour le Canada, les alertes d'Environnement et Changement climatique Canada sont lues et reproduites sans modification. Pour la France, le Japon et les autres pays, l'écran indique «&nbsp;Vigilance officielle : non confirmée&nbsp;» avec un lien vers le service officiel. L'appli ne déduit jamais une vigilance «&nbsp;verte&nbsp;» du beau temps.</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Sources et licences</summary>
+          <ul>
+            <li><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> : prévisions et recherche de lieux (<a href="https://open-meteo.com/en/terms" rel="noopener">conditions d'utilisation</a>, usage non commercial).</li>
+            <li><a href="https://mesonet.agron.iastate.edu/" rel="noopener">Iowa Environmental Mesonet</a> (Université d'État de l'Iowa, domaine public) : messages METAR des stations d'aéroport, pour la pression mesurée, la pluie et les orages observés (Ici, Ailleurs et «&nbsp;Balade ?&nbsp;») et les stations de la carte.</li>
+            <li><strong>Météo-France</strong> (AROME, ARPEGE, via Open-Meteo), sous Licence Ouverte : «&nbsp;Source : Météo-France&nbsp;», mentionné seulement quand ses valeurs sont affichées.</li>
+            <li><strong>ECMWF</strong>, <strong>NOAA (GFS)</strong>, <strong>JMA</strong> et <strong>Environnement et Changement climatique Canada (GEM)</strong>, via Open-Meteo.</li>
+            <li>Nom du lieu de votre position : <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap</a> (Nominatim).</li>
+            <li>Alertes canadiennes : <em>Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.</em></li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Limites</summary>
+          <ul>
+            <li>De J+4 à J+6, la fiabilité baisse nettement, surtout pour la quantité de pluie ; au-delà, rien n'est affiché.</li>
+            <li>Les modèles ne rendent pas compte des microclimats (littoral d'Agay, relief, ville).</li>
+            <li>La position réelle dépend de l'appareil : sur un Mac elle vient du Wi-Fi et peut être approximative (le disque de la carte donne la précision), sur un téléphone elle vient du GPS. Le nom du lieu est celui du service OpenStreetMap, à environ 1 km près.</li>
+            <li>Les sources peuvent se contredire ; l'appli signale, par exemple, des rafales annoncées plus faibles que le vent max, sans les corriger.</li>
+            <li>Aucun pourcentage de fiabilité n'est affiché : il n'existe pas de source sûre pour le justifier.</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Observations des stations d'aéroport</summary>
+          <ul>
+            <li>Pression, orages et pluie observés viennent des messages METAR des aéroports. La pression est un QNH : la pression de la station ramenée au niveau de la mer selon l'atmosphère standard (1 à 2 hPa d'écart possible avec un calcul fait avec la température réelle, surtout en altitude).</li>
+            <li>Les aéroports sont espacés d'environ 50 km et publient environ toutes les 30 minutes : un orage ou une averse locale peut échapper à toutes les stations.</li>
+            <li>Seule la partie observée du message compte ; les groupes de prévision (TEMPO, BECMG) sont ignorés.</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Principes</summary>
+          <p>HTML, CSS et JavaScript natifs (modules ES) : pas de framework, pas de compilation, pas de serveur (seule exception : Leaflet, chargé à la demande pour la carte). Le site est statique et peut être hébergé tel quel sur GitHub Pages. Chaque fichier est appelé avec un numéro de version tiré de son contenu (<code>app.js?v=…</code>, posé par <code>npm run version</code> avant chaque publication) : la page et ses fichiers changent toujours ensemble, jamais un mélange d'anciennes et de nouvelles versions. Aucune clé ni secret n'existe dans le code : toutes les requêtes partent du navigateur vers des API publiques.</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Fichiers</summary>
+          <ul class="code-list">
+            <li><code>index.html</code>, <code>styles.css</code> : structure, charte «&nbsp;Carnet pastel&nbsp;», mode clair et mode sombre selon le réglage du système (<code>prefers-color-scheme</code>), mise en page responsive.</li>
+            <li><code>app.js</code> : orchestration : écran Ici / Ailleurs (position, lieu choisi, actualisation, ligne fixe, retour en haut), carte, détail d'un jour, favoris, aide.</li>
+            <li><code>home.js</code> : écran Ici / Ailleurs (quand l'ouvrir, phrase de pluie, 24 heures qui défilent ensemble et se calent sur l'heure entière, réglette, 7 jours, vent et girouette, lever ou coucher du soleil dans les heures affichées, soleil du jour recalculé chaque minute tant que l'écran est ouvert, avertissements, légende). L'icône du marcheur vient de <a href="https://tabler.io/icons" rel="noopener">Tabler Icons</a> (licence MIT).</li>
+            <li><code>day.js</code> : détail d'un jour (pluie heure par heure, 4 moments, lignes de pluie, encadré «&nbsp;hors du commun&nbsp;»).</li>
+            <li><code>walk.js</code> et <code>walkui.js</code> : verdict «&nbsp;Balade ?&nbsp;» (pluie par quart d'heure, mêmes modèles que l'écran), sa fenêtre (réglette, frise, «&nbsp;À savoir&nbsp;», modèles) et les 12 heures.</li>
+            <li><code>weather-provider.js</code> : appel de prévision, normalisation, choix du modèle pour chaque valeur. <code>weather-render.js</code> : mots et nombres communs (valeurs manquantes, ciel, vent, modèles, jours hors du commun), vigilances et sources.</li>
+            <li><code>weathermap.js</code> et <code>skymap.js</code> : calques de la carte (nuages, pluie, barbules du vent, radar, stations, réglette des heures).</li>
+            <li><code>barometer.js</code> : cadran du baromètre (SVG : échelle, aiguilles) et sa fenêtre ; <code>cadran-laiton.webp</code> : image du boîtier en laiton, créée avec ChatGPT à la demande de l'auteur. <code>observation.js</code> : messages METAR (pression et sa tendance sur 3 h, pluie et orages observés, stations de la carte).</li>
+            <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu. <code>places.js</code> : lieux proposés et recherche. <code>myplaces.js</code> : favoris et «&nbsp;Mes lieux&nbsp;». <code>warnings.js</code> : vigilances.</li>
+            <li><code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>loading.js</code> : fenêtre de chargement. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
+            <li><code>info.js</code> : cette fenêtre (l'onglet Légende est rempli à chaque affichage, avec les modèles du moment). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
+            <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Appels réseau (tous depuis le navigateur)</summary>
+          <ul>
+            <li><strong>Prévision</strong> : un appel à Open-Meteo pour Ici, un pour le lieu d'Ailleurs, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays. Variables horaires, quotidiennes et «&nbsp;current&nbsp;», fuseau du lieu.</li>
+            <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 26 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir les 12 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
+            <li><strong>Humidité habituelle</strong> (Balade) : 10 petits appels aux archives d'Open-Meteo (réanalyse ERA5 d'ECMWF, maille d'environ 25&nbsp;km : ce n'est pas une station), un par année des 10 dernières années complètes, de 15 jours avant à 15 jours après la même date ; pour chaque heure locale, le quart, la moitié et les trois quarts des valeurs (25e, 50e et 75e centiles). Gardée dans ce navigateur (<code>meteo.humnorm</code>, 12 lieux au plus, lieu arrondi à 0,1°) et réutilisée à 3 jours près : une normale ne change pas.</li>
+            <li><strong>Recherche d'un lieu</strong> : à chaque recherche, jusqu'à 10 résultats.</li>
+            <li><strong>Position réelle</strong> (Ici) : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo et vers le service de noms de lieux OpenStreetMap Nominatim (un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, l'écran affiche «&nbsp;Position GPS&nbsp;». Le fuseau est celui de l'appareil. La position n'est pas gardée.</li>
+            <li><strong>Stations d'aéroport</strong> : un appel à l'Iowa Environmental Mesonet demande les derniers messages METAR des stations du pays (par exemple <code>FR__ASOS</code>, réponse gardée 10 minutes), sans envoyer votre position : la station la plus proche est choisie sur l'appareil. Cette même réponse donne la pression mesurée, les orages et la pluie observés à moins de 50 km (seulement dans la partie observée du message) et les stations de la carte. Disponible pour les pays qui ont un réseau national chez ce service ; pas pour le Canada ni les États-Unis, découpés par région (la pression du modèle s'affiche alors, précédée de «&nbsp;≈&nbsp;»). <strong>Tendance</strong> : un second appel (gardé 10 minutes) demande les relevés des dernières heures de cette seule station ; le service connaît donc le code de la station la plus proche (par exemple <code>LFSI</code>), pas votre position. Le relevé retenu a entre 2 h 30 et 3 h 30 de moins que le dernier.</li>
+            <li><strong>Alertes ECCC</strong> : pour les lieux du Canada seulement, avec un délai de 8 secondes.</li>
+            <li><strong>Carte</strong> (à la demande seulement) : la bibliothèque <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> 1.9.4 est chargée depuis unpkg.com à la première ouverture, avec contrôle d'intégrité, et les tuiles viennent d'OpenStreetMap (<a href="https://operations.osmfoundation.org/policies/tiles/" rel="noopener">conditions d'utilisation</a>). Les interrupteurs «&nbsp;Nuages&nbsp;» et «&nbsp;Pluie&nbsp;» font, à chaque activation ou déplacement, un appel à Open-Meteo pour une grille d'environ 50 points couvrant la zone affichée, avec la prévision des 12 heures suivantes pour la réglette (passer de l'un à l'autre redessine l'image sans nouvel appel) ; le premier point est le lieu de la carte (votre position arrondie à 0,01°, ou le lieu d'Ailleurs). Avec «&nbsp;Vent&nbsp;», la grille est plus serrée (environ 140 points, 16 au plus par côté) ; les barbules sont dessinées dans le navigateur, sans appel de plus. L'image est interpolée entre ces points : un ordre de grandeur, pas une observation ; la pluie est le cumul du pas du modèle ramené à l'heure. Le serveur de tuiles voit la zone affichée (environ 1 km au premier zoom) et la page l'adresse ; la position exacte n'est dessinée que sur l'appareil. Avec le fond relief, les tuiles viennent d'<a href="https://opentopomap.org/about" rel="noopener">OpenTopoMap</a> (licence CC-BY-SA, crédit affiché sur la carte ; service gratuit et sans garantie, parfois lent ; tuiles jusqu'au zoom 17, agrandies au-delà). Le fond satellite superpose deux sources : dessous, <a href="https://cloudless.eox.at" rel="noopener">EOxCloudless</a> 2025 d'EOX (images Sentinel-2 de Copernicus sans nuages, monde entier, pixels de 10 m donc floues de près ; usage personnel non commercial permis, licence CC BY-NC-SA 4.0, crédit affiché sur la carte) ; dessus, les photographies aériennes de l'<a href="https://cartes.gouv.fr/" rel="noopener">IGN</a> (Géoplateforme, Licence Ouverte, sans clé ni limite d'usage), très nettes en France, et jusqu'au zoom 12 seulement ailleurs. Le radar vient de <a href="https://www.rainviewer.com/api.html" rel="noopener">RainViewer</a> (gratuit pour un usage personnel ou éducatif, crédit affiché sur la carte, sans garantie de disponibilité, 100 demandes par minute au plus) : une liste des images est lue à l'allumage (relue après 5 minutes), puis seules les images regardées sont chargées (gardées 2 jours par le navigateur). RainViewer fournit ses images jusqu'au zoom 7 : au-delà, elles sont agrandies, donc moins nettes. Les couleurs sont celles de sa palette «&nbsp;Universal Blue&nbsp;» (réflectivité en dBZ), sauf la neige, redessinée en violet dans le navigateur : chaque point est classé pluie ou neige d'après le tableau officiel des couleurs (essai sur des images réelles : 99 à 100 % des points reconnus ; les autres, moins de 1 %, restent tels quels) ; les mm/h de la légende en sont tirés par la relation de Marshall-Palmer (Z = 200 R<sup>1,6</sup>), une approximation valable pour la pluie seulement. Chacun de ces services voit la zone affichée.</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Choix du modèle, valeur par valeur</summary>
+          <p>Pour chaque heure et chaque variable, on retient le premier modèle de la liste qui fournit une valeur, et le modèle est mémorisé dans la donnée. Pour un jour, pluie, températures, ressenti, vent, rafales et probabilité viennent des heures d'un seul modèle (le premier qui les a toutes) ; ciel, direction dominante, lever et coucher viennent des valeurs quotidiennes, avec la même règle. Aucune moyenne n'est faite. La frontière «&nbsp;fiabilité en baisse&nbsp;» est le premier jour où le modèle court n'a plus de température, plafonnée à J+5. Une donnée absente reste <code>null</code>, jamais 0.</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Dates et fuseaux</summary>
+          <p>Les jours et les heures sont ceux du fuseau du lieu, tels que renvoyés par l'API ; la date locale d'aujourd'hui est calculée avec <code>Intl</code> et sert à détecter des données qui ne commencent plus aujourd'hui. Pour la position réelle, le fuseau est celui de l'appareil. Le jour et la nuit des heures viennent du lever et du coucher du soleil renvoyés par l'API. Les 24 heures se calculent sur les heures locales ISO, ce qui évite les erreurs de changement d'heure et de frontière de date (Tokyo vu de France).</p>
+        </details>
+        <details class="howto help-fold">
+          <summary>Stockage et sécurité</summary>
+          <ul>
+            <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
+            <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
+            <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
+            <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
+            <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
+          </ul>
+        </details>
+        <details class="howto help-fold">
+          <summary>Qualité</summary>
+          <ul>
+            <li>Environ 200 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
+            <li>Un script de contrôle sur de vraies données pour les 9 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
+            <li>Accessibilité : onglets et fenêtres utilisables au clavier, états signalés autrement que par la couleur, zones tactiles d'au moins 44 px, contrastes texte et fond mesurés au-dessus de 4,5:1.</li>
+          </ul>
+        </details>
+      </details>
     </section>
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T16:46Z" data-v="68371c09">9 décembre 2026 à 17:46</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T17:26Z" data-v="331de6a8">9 décembre 2026 à 18:26</time></span></p>
   </div>
 </dialog>
 
@@ -406,6 +440,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=f2ed0b18"></script>
+<script type="module" src="app.js?v=990cb2c3"></script>
 </body>
 </html>

@@ -1,4 +1,6 @@
 // Fenêtre d'information : <dialog> natif (focus, Échap, retour du focus), onglets accessibles (la date de dernière modification est écrite dans index.html par npm run version).
+import { foldTip } from "./weather-render.js?v=439326f8";
+
 const $ = (id) => {
   const el = document.getElementById(id);
   // Un élément absent signale presque toujours des fichiers publiés de versions différentes (index.html ancien avec app.js récent, par exemple).
@@ -34,7 +36,28 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
       selectTab(tabs[(next + tabs.length) % tabs.length], true);
     });
   });
-  const open = (tab, from) => { returnTo = from; selectTab(tab); dlg.showModal(); };
+  // Mode d'emploi en accordéons (09/12/2026) : à chaque ouverture de l'aide, « En deux mots » seul ouvert
+  const folds = [...$("m-panel-how").querySelectorAll("details.help-fold")];
+  const titleOf = (d) => [...d.querySelector("summary").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim(); // sans l'icône
+  folds.forEach((d) => foldTip(d, `« ${titleOf(d)} »`));
+  const under = $("help-under");
+  foldTip(under, "« Sous le capot »");
+  const resetFolds = () => { folds.forEach((d) => { d.open = d.id === "help-brief"; }); under.open = false; };
+  // Ouvrir une rubrique (09/12/2026, demandé) : les autres du même niveau se replient, puis l'aide défile pour montrer en haut
+  // le titre de la rubrique précédente (repliée) et, dessous, celle qu'on vient d'ouvrir. Écouteur sur le clic du titre
+  // (Entrée et Espace en envoient un aussi) plutôt que sur « toggle », que les ouvertures faites par le code déclenchent également.
+  const body = dlg.querySelector(".modal-body");
+  for (const d of [...folds, under]) {
+    d.querySelector("summary").addEventListener("click", () => requestAnimationFrame(() => {
+      if (!d.open) return;
+      for (const o of d.parentElement.children) if (o !== d && o.tagName === "DETAILS") o.open = false;
+      let prev = d.previousElementSibling;
+      while (prev && prev.tagName !== "DETAILS" && prev.tagName !== "SUMMARY") prev = prev.previousElementSibling;
+      const top = (prev ?? d).getBoundingClientRect().top - body.getBoundingClientRect().top;
+      body.scrollTo({ top: body.scrollTop + top - 6, behavior: "smooth" });
+    }));
+  }
+  const open = (tab, from) => { returnTo = from; resetFolds(); selectTab(tab); dlg.showModal(); };
 
   $("info-close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("close", () => returnTo.focus());

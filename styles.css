@@ -177,7 +177,7 @@ body:has(dialog.modal[open]) { overflow: hidden; }
 .modal-head h2 { flex: 1 1 auto; min-width: 0; }
 .modal-head .btn { flex: none; white-space: nowrap; }
 .m-tabs { display: flex; gap: 8px; padding: 4px 20px 12px; border-bottom: 1px solid var(--line); }
-@media (max-width: 380px) { .m-tabs { flex-wrap: wrap; } } /* 3 onglets depuis le 28/11/2026 ; filet de sécurité si un texte s'allonge */
+@media (max-width: 380px) { .m-tabs { flex-wrap: wrap; } } /* 2 onglets depuis le 09/12/2026 ; filet de sécurité si un texte s'allonge */
 .m-tab { flex: 1; min-height: 44px; padding: 9px 12px; border: 1px solid var(--help-border); border-radius: var(--radius-control); background: var(--help); color: var(--ink); font: inherit; cursor: pointer; }
 .m-tab:hover { filter: brightness(.96); }
 .m-tab[aria-selected="true"] { background: var(--help-active); border: 2px solid var(--help-active-border); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
@@ -208,6 +208,27 @@ body:has(dialog.modal[open]) { overflow: hidden; }
 .howto[open] > summary::after { background-image: var(--fold-up); }
 .howto > summary:hover::after { opacity: .85; }
 .howto-list { margin: 10px 0 0; padding-left: 20px; }
+/* Aide en accordéons (09/12/2026) : une rubrique = un repli, plus serrés que les .howto isolés ; « Sous le capot » = petit titre de groupe */
+.help-fold { margin-top: 0; padding-top: 2px; }
+.help-fold > summary { min-height: 50px; font-size: 16.5px; }
+.help-fold:last-of-type { border-bottom: 1px solid var(--line); } .help-fold:first-child { border-top: 0; }
+.help-fold > ul, .help-fold > p { margin: 0 0 12px; }
+.help-fold li { margin: 6px 0; }
+/* « Sous le capot » : bloc à part, encadré et teinté, nettement distinct des rubriques au-dessus */
+.help-under { margin: 28px 0 8px; padding: 0; border: 0; } /* seule la ligne du titre est teintée (demandé le 09/12/2026) ; les rubriques dessous sur le fond normal */
+.help-under > summary { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border: 1.5px solid var(--help-border); border-radius: 16px; background: var(--help); list-style: none; cursor: pointer; }
+.help-under > summary::-webkit-details-marker { display: none; }
+.help-under > summary::after { content: ""; flex: none; width: 20px; height: 20px; background: var(--fold-down) center / 20px no-repeat; opacity: .7; }
+.help-under[open] > summary::after { background-image: var(--fold-up); }
+.help-under-ico { flex: none; font-size: 26px; line-height: 1; color: var(--primary); }
+.help-under-t { flex: 1; font: 400 21px/1.2 Georgia, serif; color: var(--ink); }
+.help-under-s { display: block; margin-top: 3px; font: 400 13.5px/1.35 var(--font-body); color: var(--muted); }
+.help-under > .help-fold:first-of-type { margin-top: 6px; border-top: 0; }
+/* Icône devant le titre de chaque rubrique du mode d'emploi (emoji, ou marcheur et baromètre de l'appli en bleu) */
+.help-fold > summary { justify-content: flex-start; }
+.help-fold > summary::after { margin-left: auto; }
+.help-ico { flex: none; width: 28px; text-align: center; font-size: 20px; line-height: 1; }
+.help-ico svg { width: 24px; height: 24px; vertical-align: -5px; color: var(--primary); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .howto-list li { margin: 4px 0; line-height: 1.5; }
 
 /* ligne d'état visible dans l'en-tête des cartes repliées (vigilances, sources) */
