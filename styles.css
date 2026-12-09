@@ -351,6 +351,8 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-title .walk-storm-btn { vertical-align: middle; margin-left: 4px; }
 .walk-rain { margin: 0 0 10px; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); } /* frise de pluie dans le même cadre que la tuile météo (08/12/2026) */
 .walk-rain .walk-sub-row { margin-top: 0; }
+.walk-rain .walk-sub { flex-wrap: wrap; } .walk-rain .walk-sub-txt { white-space: nowrap; } /* titre jamais coupé : s'il ne reste pas la place, le total passe dessous (402 px) */
+.walk-total { align-self: center; margin-left: 4px; font-size: 14px; font-weight: 400; color: var(--muted); white-space: nowrap; } /* « total 0,4 mm » à droite du titre de la frise (09/12/2026) */
 .walk-rain .walk-sub { display: inline-flex; align-items: flex-start; gap: 6px; line-height: 1.3; font-size: 15.5px; font-weight: 600; color: var(--ink); } .walk-sub-ico { width: 19px; height: 19px; margin-top: 0.5px; } /* titre plus lisible, parapluie (08/12/2026, demandé) */
 .walk-tl { padding: 6px 22px 0; } /* marges : place pour la première et la dernière heure de l'axe, centrées sur les bords */
 .walk-cols { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); align-items: end; }
@@ -376,6 +378,7 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 /* Ligne température et vent sous le verdict (07/12/2026) */
 /* Tuile météo de Balade (08/12/2026, maquette maquettes/balade-marcheur.html, variante A) : deux lignes (température, vent), puis humidité. */
 .walk-wx { margin: 12px 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.walk-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; } .walk-tap:active { transform: scale(.985); } .walk-tap:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 8px; } /* tuiles qui ouvrent la carte (09/12/2026) : rien au repos */
 .walk-wx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .walk-wx-row + .walk-wx-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .walk-wx-ico { font-size: 30px; line-height: 1; } .walk-wx-t { font-size: 30px; font-weight: 700; line-height: 1; } .walk-wx-lab { font-weight: 600; } .walk-wx-m { color: var(--muted); }
 .walk-wx-feel { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); } .walk-wx-feel b, .walk-wx-w b { color: var(--ink); font-weight: 700; }
@@ -445,11 +448,14 @@ dialog.walk12-modal { width: min(480px, calc(100vw - 24px)); }
 .w12-box i { width: 100%; background: var(--rain); } .w12-box i.is-over { background: var(--alert-red); }
 .w12-mm { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .w12-mm b { font-size: 14.5px; white-space: nowrap; } .w12-mm b.is-dry { font-weight: 400; color: var(--muted); } .w12-mm small { color: var(--muted); font-size: 11.5px; }
 .w12-p { color: var(--muted); font-size: 14px; white-space: nowrap; } .w12-p.is-hi { color: var(--ink); font-weight: 700; }
-.w12-w { gap: 2px; font-size: 14px; white-space: nowrap; } .w12-w .vane.is-small { margin-right: 2px; vertical-align: 0; }
+.w12-w { flex-wrap: wrap; gap: 0 2px; font-size: 14px; white-space: nowrap; } .w12-w .vane.is-small { margin-right: 2px; vertical-align: 0; }
 .w12-g { margin-left: 3px; color: var(--muted); font-size: 12.5px; } .w12-g.is-hi { color: var(--extreme-text); font-weight: 700; }
 .w12-sun { grid-column: 1 / -1; padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: var(--sun-pill); color: var(--ink); font-size: 13.5px; }
 .w12-sun.is-rise { background: var(--rise-pill); }
 .w12-notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); } .modal-body .w12-notes li { font-size: 13.5px; line-height: 1.45; }
+/* 09/12/2026 (constaté sur iPhone à 402 px : tableau rogné à droite, 350 px de contenu pour 334) : jusqu'à 440 px, « raf. » toujours sous
+   la vitesse (choix de l'utilisateur), écarts de 6 px, colonnes à leur largeur naturelle, le vent prend le reste */
+@media (max-width: 440px) { .w12-grid { column-gap: 6px; grid-template-columns: max-content 26px max-content max-content max-content auto; } .w12-w { display: block; padding-top: 7px; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } }
 @media (max-width: 360px) { .w12-grid { column-gap: 5px; } .walk12-modal .modal-head, .walk12-modal .modal-body { padding-left: 12px; padding-right: 12px; } .walk12-sub { margin-left: 12px; } .w12-pill { min-width: 38px; padding: 3px 4px; } .w12-grid { grid-template-columns: auto 22px auto minmax(52px, 1fr) auto auto; } .w12-sky { font-size: 19px; } .w12-w { display: block; padding-top: 7px; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } }
 
 /* Écran d'accueil (25/11/2026) : plein écran, une zone par sujet, tons crème */

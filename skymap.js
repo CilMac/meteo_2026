@@ -128,6 +128,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   setPlayButton();
   const stop = () => { clearInterval(playing); playing = 0; setPlayButton(); };
   const steps = () => sky?.data?.steps ?? [];
+  let wantAt = null; // instant à montrer dès l'arrivée des données (Balade : l'heure du départ), voir goAt
   function goTo(k) {
     step = Math.max(0, Math.min(k, steps().length));
     range.value = String(step);
@@ -178,6 +179,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
       last = { bounds: L.latLngBounds([bounds.south, bounds.west], [bounds.north, bounds.east]), zoom: z };
       bar.hidden = !timeline || got.steps.length === 0;
       range.max = String(got.steps.length);
+      if (wantAt !== null) { const k = got.steps.findIndex((x) => x.at > wantAt); step = k >= 0 ? k + 1 : 0; wantAt = null; } // heure qui contient l'instant voulu
       goTo(step); // garde l'heure choisie après un déplacement de la carte (dessine, vent, texte)
     } catch (e) {
       if (id !== seq) return;
@@ -364,7 +366,9 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     update: () => { if (on) refresh(); else loadWind(); }, // nouvelle position : on relit
     off: () => { if (on || radarOn) setShow({ clouds: false, rain: false, wind: false, radar: false }); },
     turnOn: (key) => { if (!show[key]) setShow(key === "radar" ? { clouds: false, rain: false, wind: false, radar: true } : { ...show, [key]: true, radar: false }); }, // comme un toucher sur l'interrupteur
-    pause: () => { stop(); if (step) goTo(0); }, // fermeture de la carte : la lecture s'arrête, on rouvrira sur « Maintenant »
+    pause: () => { stop(); wantAt = null; if (step) goTo(0); },
+    // Montre l'heure qui contient l'instant `ms` (étape dont la fin suit ms : départ 21:05 → 22:00, pluie de 21:00 à 22:00) ; hors des 12 h : « Maintenant ».
+    goAt: (ms) => { wantAt = ms; if (sky) { const k = steps().findIndex((x) => x.at > ms); goTo(k >= 0 ? k + 1 : 0); } }, // relu à l'arrivée des données fraîches // fermeture de la carte : la lecture s'arrête, on rouvrira sur « Maintenant »
   };
 }
 

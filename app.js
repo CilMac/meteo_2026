@@ -5,12 +5,12 @@ import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=1474d713";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=cee9838d";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2851c34c";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=86ea1ca5";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=3e8a9cb2";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=c2135aba";
-import { localToMs, fetchNextHour } from "./walk.js?v=fadf97d1";
+import { initWalk } from "./walkui.js?v=309a6873";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=822f7cc2";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=a8435b78";
+import { localToMs, fetchNextHour } from "./walk.js?v=e078f1f1";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=af6d49e2";
 import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
@@ -299,6 +299,8 @@ async function readHere(id, onFound = () => {}) {
   return true;
 }
 const walk = initWalk({
+  // Tuiles de Balade (09/12/2026) : la carte du lieu de l'écran, calque « Pluie » ou « Vent », à l'heure du départ (at, ms ; null = maintenant)
+  openMap: (layer, at, from) => { const t = homeTarget(); if (t) openMap(from, t, (m) => { from.title = m; from.closest(".walk-body")?.prepend(Object.assign(document.createElement("p"), { className: "muted small", textContent: m })); }, layer, at); },
   fallbackFocus: () => $("home-refresh"), // si l'heure touchée n'existe plus (écran d'accueil redessiné), le curseur revient sur Actualiser
   // mêmes modèles que l'écran d'accueil (selon le pays de la position)
   // Ici : la position ; Ailleurs : le lieu choisi (06/12/2026). Mêmes modèles que l'écran (selon le pays).
@@ -509,7 +511,7 @@ const homeMapDlg = $("home-map-dlg");
 // btn : bouton qui ouvre la carte (désactivé pendant le chargement, puis rendu tel qu'il était) ; target : lieu montré (voir drawMap) ;
 // fail(texte) : où dire que la carte est indisponible. Titre : « à votre position » seulement pour la position actuelle, sinon le nom du lieu.
 // layer : calque allumé dès l'ouverture (« wind » depuis la pastille du vent de l'écran d'accueil, « rain » depuis l'icône du ciel), échelle « météo » comme au toucher.
-async function openMap(btn, target, fail, layer = null) {
+async function openMap(btn, target, fail, layer = null, at = null) {
   const was = btn.disabled;
   btn.disabled = true;
   try {
@@ -520,6 +522,7 @@ async function openMap(btn, target, fail, layer = null) {
     homeMapDlg.showModal();
     drawMap(L, target, { saved: readMapPrefs(), onSave: saveMapPrefs, timeline: true });
     if (layer) mapState.sky.turnOn(layer);
+    if (at !== null) mapState.sky.goAt(at); // Balade : la réglette sur l'heure du départ (au-delà de 12 h : « Maintenant »)
   } catch (e) { fail(`Carte indisponible : ${e.message}`); }
   finally { btn.disabled = was; }
 }

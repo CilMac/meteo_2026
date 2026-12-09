@@ -1,9 +1,9 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=fadf97d1";
+import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=e078f1f1";
 import { stormParts, precipParts } from "./observation.js?v=af6d49e2";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=3e8a9cb2";
+import { durationText } from "./home.js?v=822f7cc2";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=8ea58f32";
 
@@ -79,7 +79,7 @@ function weatherLine(steps) {
   dir.setAttribute("aria-label", from ? from.replace(/^(du|de l'|d')\s?/, "") : "inconnue");
   wind.append("vent de\u00a0", dir, "\u00a0: max\u00a0", el("b", "", `${num0(w.wind)}\u00a0km/h`), " ", el("span", "walk-wx-m", "raf."), "\u00a0", el("b", "", num0(w.gust))); // coupure seulement avant « raf. »
   r2.append(vane(w.dir) ?? el("span", "walk-wx-novane"), wind);
-  tile.append(r1, r2);
+  tile.append(mapTap(r1, "rain"), mapTap(r2, "wind"));
   return tile;
 }
 
@@ -158,6 +158,18 @@ function dialSvg(v, { zone = null, rain = false } = {}) {
   if (isPct(v)) { const [nx, ny] = P(v, 38); s += `<line class="needle" x1="60" y1="60" x2="${nx}" y2="${ny}"/><circle class="hub" cx="60" cy="60" r="4.5"/>`; }
   return `<svg class="walk-dial" viewBox="0 -2 120 68" aria-hidden="true" focusable="false">${s}</svg>`;
 }
+// Zones qui ouvrent la carte (09/12/2026, demandé ; aucun indice visible au repos, seulement un enfoncement au toucher) :
+// ligne du ciel et frise → calque « Pluie », ligne du vent → calque « Vent ». Bouton pour le clavier et le lecteur d'écran.
+const MAP_TAP = { rain: "ouvre la carte de la pluie", wind: "ouvre la carte du vent" };
+function mapTap(node, kind) {
+  node.classList.add("walk-tap");
+  node.dataset.map = kind;
+  node.setAttribute("role", "button");
+  node.tabIndex = 0;
+  node.append(el("span", "sr-only", ` (${MAP_TAP[kind]})`));
+  node.title = `Toucher : ${MAP_TAP[kind].replace(/^ouvre/, "ouvrir")}`;
+  return node;
+}
 // Observation d'une station, version compacte (09/12/2026) : « 💧 Bruine, intensité faible — aéroport de …, relevé de 12:00 »,
 // puis la mise en garde en petit gris (textes : stormParts / precipParts dans observation.js, testés).
 function obsLine(cls, icon, p) {
@@ -190,7 +202,7 @@ function humProbTile(hum, norm, prob, probHours) {
   return tile;
 }
 // isTomorrow(ms) : l'instant tombe le lendemain, dans le fuseau du lieu (06/12/2026 : départ possible jusqu'à 24 h → « demain 14:00 »).
-export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getSun = () => null, getSunBand = () => null, fallbackFocus = () => null }) {
+export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getSun = () => null, getSunBand = () => null, openMap = null, fallbackFocus = () => null }) {
   const $ = (id) => {
     const e = document.getElementById(id);
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
@@ -311,7 +323,12 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       info.setAttribute("aria-expanded", String(tlHelpOpen));
       const sub = el("p", "walk-sub");
       sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
-      sub.append(snowy ? "Précipitations en mm d'eau par quart d'heure" : "Pluie en mm par quart d'heure");
+      sub.append(el("span", "walk-sub-txt", snowy ? "Précipitations en mm d'eau par quart d'heure" : "Pluie en mm par quart d'heure"));
+      // Total des bâtons affichés (09/12/2026, demandé) : « total 0,4 mm », « total 0 mm » (vrai zéro), « total — » si un quart d'heure manque.
+      const tot = stepsTotal(advice.steps);
+      const total = el("span", "walk-total", `total\u00a0${tot === null ? "—" : `${nf1.format(tot)}\u00a0mm`}`);
+      total.title = "Somme des quarts d'heure de la frise";
+      sub.append(total);
       head.append(sub, info);
       const help = el("ul", "compact-help walk-tl-help");
       help.id = "walk-tl-help";
@@ -326,7 +343,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       info.addEventListener("click", () => { tlHelpOpen = help.hidden; help.hidden = !tlHelpOpen; info.setAttribute("aria-expanded", String(tlHelpOpen)); });
       const rain = el("section", "walk-rain"); // même cadre que la tuile météo (08/12/2026, demandé)
       rain.append(head, help, timeline(advice.steps, fmtTime));
-      kids.push(rain);
+      kids.push(mapTap(rain, "rain"));
     }
     kids.push(...obs);
     // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la frise ; compte à rebours seulement pour un
@@ -573,6 +590,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     dlg.showModal(); body.scrollTop = 0; load(); tickLeft();
   };
   $("walk-close").addEventListener("click", () => dlg.close());
+  // Carte depuis une tuile (09/12/2026) : à l'heure du départ (null = « dans l'heure » : maintenant). Le « i » de la frise garde son rôle ;
+  // un toucher juste après un glissé est déjà avalé (écouteur en phase de capture plus haut).
+  const mapFrom = (z) => { if (openMap) openMap(z.dataset.map, anchor === null && offset === 0 ? null : startMs(), z); };
+  body.addEventListener("click", (e) => { const z = e.target.closest("[data-map]"); if (z && !e.target.closest("button, a, summary")) mapFrom(z); });
+  body.addEventListener("keydown", (e) => { const z = e.target.closest?.("[data-map]"); if (z && e.target === z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mapFrom(z); } });
   // « ↺ Maintenant » (08/12/2026) : retour d'un coup au départ dans l'heure ; le focus passe à la réglette (le bouton disparaît).
   nowBtn.addEventListener("click", () => { goSlot(0); rt.focus({ preventScroll: true }); });
   dlg.addEventListener("close", () => { seq++; clearTimeout(tick); (returnFocus?.isConnected ? returnFocus : fallbackFocus())?.focus(); }); // le curseur revient sur l'heure touchée

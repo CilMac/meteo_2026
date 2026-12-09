@@ -82,7 +82,9 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
   const q = new URLSearchParams({
     latitude: String(r2(lat)), longitude: String(r2(lon)), // arrondi à 0,01° (environ 1 km), comme pour la prévision
     minutely_15: Object.values(MINUTELY).join(","),
-    past_minutely_15: "1", forecast_minutely_15: String((MAX_OFFSET_H + 2) * 4),
+    // 4 quarts d'heure passés (09/12/2026, était 1) : la ligne de l'heure en cours des « 12 h » additionne ses 4 quarts ; avec un seul,
+    // elle restait à « — » dès 15 min passées. Les autres calculs (verdict, écran) ne lisent que les pas après maintenant.
+    past_minutely_15: "4", forecast_minutely_15: String((MAX_OFFSET_H + 2) * 4),
     hourly: Object.values(HOURLY).join(","), forecast_hours: String(MAX_OFFSET_H + 2),
     models: models.join(","),
     timezone: "GMT", wind_speed_unit: "kmh",
@@ -168,6 +170,12 @@ export function localToMs(iso, tz) {
 }
 
 // Pas de 15 minutes qui concernent l'heure à venir : ceux qui se terminent après « maintenant » et commencent avant « maintenant + 1 h ».
+// Total d'une grandeur sur les quarts d'heure donnés (« total 0,4 mm » à droite du titre de la frise, 09/12/2026) : arrondi au dixième ;
+// un quart d'heure sans valeur → null (jamais une somme partielle) ; aucun quart d'heure → null.
+export function stepsTotal(steps, key = "mm") {
+  if (!steps?.length || steps.some((s) => !isNum(s[key]))) return null;
+  return Math.round(steps.reduce((a, s) => a + s[key], 0) * 10) / 10;
+}
 export function windowSteps(rows, now) {
   return rows.filter((r) => r.t > now && r.t - STEP_MS < now + WINDOW_MS).sort((a, b) => a.t - b.t);
 }
@@ -278,8 +286,9 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const remarks = walkRemarks(steps, { depth, uv, wet: anyWet, now });
   const facts = [];
   if (maxLvl > 0) facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
-  // cumul : seulement s'il n'est pas nul (07/12/2026 : « 0 mm » répétait le verdict « Sec dans l'heure »)
-  if (kind === "snow" ? snowSum > 0 : mmSum > 0) facts.push(kind === "snow" ? `Cumul de neige approximatif sur l'heure : ${fr1(snowSum)} cm.` : `Cumul approximatif sur l'heure : ${fr1(mmSum)} mm.`);
+  // cumul de pluie : à droite du titre de la frise depuis le 09/12/2026 (« total 0,4 mm », stepsTotal) ; la neige en cm reste ici, s'il y en a.
+  // Somme des quarts d'heure de la frise (souvent 5, soit 1 h 15 : tous ceux qui touchent l'heure suivant le départ), d'où « sur la frise ».
+  if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif sur la frise : ${fr1(snowSum)} cm.`);
   // probabilité : plus dans les faits depuis le 08/12/2026, elle est dans la tuile humidité | pluie (walkui.js, humProbTile)
   const danger = remarks.some((r) => r.sev === "danger");
   const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=b85dd37e">
+<link rel="stylesheet" href="styles.css?v=4d679521">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -240,8 +240,9 @@
         <li>Ouverte par le marcheur (départ maintenant) ou en touchant une heure d'Ici ou d'Ailleurs (départ à cette heure-là). Faut-il partir ? Un verdict pour l'heure qui suit le départ : son titre en haut ; toucher le bandeau (flèche à droite) déplie l'explication, qui reste dépliée d'un départ à l'autre.</li>
         <li>À côté du titre, en bleu, l'heure de départ, suivie en gris du temps qui reste avant («&nbsp;départ à 19:04 - dans 1&nbsp;h&nbsp;»), sauf pour un départ dans l'heure ; «&nbsp;↺ maint.&nbsp;», à droite, sous «&nbsp;12 h&nbsp;», ramène d'un coup au départ dans l'heure ; dessous, la <strong>réglette des 24 heures</strong> : la barre bleue = l'heure de départ, le trait = minuit ; la toucher ou la faire glisser choisit le départ. <strong>Glisser</strong> le contenu vers la gauche ou la droite avance ou recule le départ d'une heure, jusqu'à 24 heures («&nbsp;départ demain à 14:00&nbsp;» quand il tombe le lendemain).</li>
         <li>Sous le verdict, la <strong>tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; puis la girouette et «&nbsp;vent de SO&nbsp;: max …&nbsp;raf. …&nbsp;» : direction d'où vient le vent au départ, en abrégé (N, NE, E, SE, S, SO, O, NO), vent max et rafales max de l'heure.</li>
+        <li>Toucher la ligne du ciel ou la frise de pluie ouvre la <strong>carte</strong> avec «&nbsp;Pluie&nbsp;» allumée, la ligne du vent avec «&nbsp;Vent&nbsp;» allumé, à l'heure du départ (l'heure qui le contient ; au-delà des 12 heures de la carte, sur «&nbsp;Maintenant&nbsp;»). Fermer la carte ramène à Balade.</li>
         <li>Dessous, deux <strong>demi-cadrans</strong>, le pourcentage sous chacun. À gauche, l'<strong>humidité</strong> au départ (aiguille, de 0 à 100&nbsp;%) ; l'arc fin au-dessus = ses valeurs habituelles ici, à cette date et à cette heure (la moitié des cas), le petit trait = la valeur médiane ; le détail («&nbsp;plus humide que d'habitude&nbsp;», «&nbsp;habituel&nbsp;: 85 à 94&nbsp;%&nbsp;») est dans l'infobulle. En décembre, 90&nbsp;% n'a souvent rien d'étonnant ; l'humidité ne prévoit à elle seule ni bruine ni brouillard. À droite («&nbsp;Pluie - probabilité&nbsp;»), la <strong>probabilité de précipitations</strong> de l'heure qui commence au départ (de 17&nbsp;h à 18&nbsp;h pour un départ à 17:15), sur un arc en trois teintes : sous 30&nbsp;%, de 30 à 69&nbsp;% («&nbsp;possible&nbsp;»), dès 70&nbsp;% («&nbsp;probable&nbsp;»). La probabilité et les mm sont deux informations distinctes : 89&nbsp;% avec 0&nbsp;mm prévu, c'est possible (les modèles ne disent pas la même chose).</li>
-        <li>La frise : un bâton par quart d'heure, le chiffre dessous est la pluie tombée en mm (les chiffres s'additionnent). Bâton plein à 0,75 mm, rouge au-delà.</li>
+        <li>La frise : un bâton par quart d'heure, le chiffre dessous est la pluie tombée en mm (les chiffres s'additionnent : leur somme est le «&nbsp;total&nbsp;» à droite du titre, «&nbsp;—&nbsp;» si un quart d'heure manque). La frise couvre souvent un peu plus d'une heure : tous les quarts d'heure qui touchent l'heure suivant le départ. Bâton plein à 0,75 mm, rouge au-delà.</li>
         <li>Sous la frise, <strong>⚡ orage</strong> ou <strong>💧 pluie observée</strong> si une station d'aéroport à moins de 50 km en signale : ce qui est observé d'abord, puis l'aéroport, sa distance et l'heure du relevé. C'est une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
         <li>Dessous, le <strong>soleil au moment du départ</strong>, comme sur Ici : lever, coucher et la barre du jour (ou de la nuit). Le compte à rebours «&nbsp;dans …&nbsp;» n'apparaît que pour un départ dans l'heure ; plus tard, seulement les heures.</li>
         <li>«&nbsp;À savoir&nbsp;» signale chaleur, froid («&nbsp;Froid et gel&nbsp;» quand il gèle aussi), verglas, brouillard, vent fort, UV, nuit. Ces seuils sont ceux de l'application, pas des seuils officiels. Tout en bas, repliés : les modèles utilisés et les précautions.</li>
@@ -380,7 +381,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T11:33Z" data-v="fd35deec">9 décembre 2026 à 12:33</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T15:54Z" data-v="4c1b2585">9 décembre 2026 à 16:54</time></span></p>
   </div>
 </dialog>
 
@@ -403,6 +404,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=e4ab9a34"></script>
+<script type="module" src="app.js?v=164cf7a0"></script>
 </body>
 </html>
