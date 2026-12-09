@@ -318,7 +318,7 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 /* Balade ? en plein écran (07/12/2026, choix B) : bandeau de l'écran (pilule de retour, titre, réglette), contenu en colonne centrée qui défile dessous. */
 dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .walk-body { padding: 14px var(--side) calc(30px + env(safe-area-inset-bottom)); touch-action: pan-y; }
-.walk-verdict { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius-card); border: 1px solid var(--line); border-left-width: 7px; background: var(--note); }
+.walk-verdict { display: block; padding: 0; border-radius: var(--radius-card); border: 1px solid var(--line); border-left-width: 7px; background: var(--note); }
 .walk-verdict.is-go { border-left-color: var(--success-border); background: var(--success); }
 .walk-verdict.is-short, .walk-verdict.is-light { border-left-color: var(--alert-yellow); background: var(--attention); }
 .walk-verdict.is-wait, .walk-verdict.is-shower, .walk-verdict.is-mixed { border-left-color: var(--alert-orange); background: var(--attention); }
@@ -327,6 +327,21 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-ico { font-size: 38px; line-height: 1; flex: none; }
 .walk-title { margin: 0; font: 700 19px/1.25 var(--font-title); }
 .walk-text { margin: 4px 0 0; }
+/* Verdict replié (09/12/2026, maquette balade-compacte.html, C2) : icône + titre + chevron discret (celui de « Vigilances, sources et
+   limites ») ; le texte dessous, aligné sur le titre. */
+.walk-verdict > summary { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 10px 14px; list-style: none; color: var(--ink); font-weight: inherit; }
+.walk-verdict > summary::-webkit-details-marker { display: none; }
+.walk-verdict > summary .walk-ico { font-size: 30px; }
+.walk-verdict > summary .walk-title { flex: 1; min-width: 0; }
+.walk-verdict > summary::after { content: ""; flex: none; width: 18px; height: 18px; background: var(--fold-down) center / 18px 18px no-repeat; opacity: .55; }
+.walk-verdict[open] > summary::after { background-image: var(--fold-up); }
+.walk-verdict > summary:hover::after { opacity: .85; }
+.walk-verdict > .walk-text { margin: -4px 14px 12px 56px; }
+.walk-verdict > .walk-storm-help { margin: 0 14px 12px 56px; }
+/* Observation compacte, sous la frise (09/12/2026) : phénomène en gras d'abord, mise en garde en petit gris dessous */
+.walk-obs-precip.is-short, .walk-obs-storm.is-short { margin: 0 0 10px; line-height: 1.35; font-weight: 400; }
+.walk-obs-precip.is-short b, .walk-obs-storm.is-short b { font-weight: 700; }
+.obs-note { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
 .walk-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 4px; }
 .walk-sub { margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
 .walk-sub-row .walk-sub { margin: 0; }
@@ -367,21 +382,19 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-wx-thermo { width: 20px; height: 20px; fill: none; stroke: var(--thermo); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .walk-wx-thermo circle { fill: var(--thermo); stroke: none; }
 .walk-wx-novane { width: 30px; } .walk-wx-w { flex: 1 1 0; min-width: 0; } /* à 320 px, le texte du vent passe à la ligne à côté de la girouette, pas dessous */
 /* Tuile partagée humidité | pluie de Balade (08/12/2026, maquette maquettes/balade-humidite-proba-2.html, choix B demi-cadrans) */
-.walk-hp { display: grid; grid-template-columns: 1fr 1px 1fr; margin: 0 0 10px; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-variant-numeric: tabular-nums; }
+.walk-hp { display: grid; grid-template-columns: 1fr 1px 1fr; margin: 0 0 10px; padding: 9px 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-variant-numeric: tabular-nums; }
 .walk-hp-sep { background: var(--line); }
 .walk-hp-half { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 6px; text-align: center; }
 .walk-hp-t { display: inline-flex; align-items: flex-start; justify-content: center; gap: 6px; font-size: 15.5px; font-weight: 600; line-height: 1.3; color: var(--ink); } /* même titre que la frise de pluie (08/12/2026) */
 .walk-hp-ico { flex: none; width: 19px; height: 19px; margin-top: 0.5px; }
 @media (max-width: 374px) { .walk-hp-t { min-height: 2.6em; align-items: center; } } /* « Pluie - probabilité » sur deux lignes : même hauteur à gauche, cadrans alignés */ .walk-hp-ico.is-hum { fill: var(--line-ico); } .walk-hp-ico.is-rain { fill: none; stroke: var(--rain); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.walk-hp-dial { width: min(150px, 100%); margin-top: 4px; } .walk-dial { display: block; width: 100%; overflow: visible; }
+.walk-hp-dial { width: min(104px, 100%); margin-top: 2px; } /* compact : 104 px (09/12/2026, C2), 150 avant */ .walk-dial { display: block; width: 100%; overflow: visible; }
 .walk-dial .seg { fill: none; stroke-width: 10; } .walk-dial .seg.is-hum { stroke: color-mix(in srgb, var(--line-ico) 75%, var(--day-track)); }
 .walk-dial .seg.is-low { stroke: color-mix(in srgb, var(--rain) 25%, var(--day-track)); } .walk-dial .seg.is-mid { stroke: color-mix(in srgb, var(--rain) 60%, var(--day-track)); } .walk-dial .seg.is-hi { stroke: var(--rain); }
 .walk-dial .zone { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 3; } .walk-dial .med { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
 .walk-dial .needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .walk-dial .hub { fill: var(--ink); }
 .walk-dial text { font-size: 10px; fill: var(--muted); font-family: var(--font-body); }
-.walk-hp-v { margin-top: -4px; font-size: 22px; font-weight: 700; }
-.walk-hp-w { margin-top: 2px; font-size: 14px; font-weight: 600; } .walk-hp-w.is-hi { color: var(--primary); }
-.walk-hp-sub { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.walk-hp-v { margin-top: 3px; font-size: 20px; line-height: 1.15; font-weight: 700; }
 :root { --thermo: #c45a3a; --hum-from: #a9cdea; }
 @media (prefers-color-scheme: dark) { :root { --thermo: #e08a6a; --hum-from: #3f6a8c; } }
 .walk-body .home-today { margin: 4px 0 14px; } /* soleil au départ, sous la frise de pluie */

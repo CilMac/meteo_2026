@@ -1,7 +1,7 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
 import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=fadf97d1";
-import { stormText, precipText } from "./observation.js?v=9b23b237";
+import { stormParts, precipParts } from "./observation.js?v=af6d49e2";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
 import { durationText } from "./home.js?v=3e8a9cb2";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
@@ -158,6 +158,14 @@ function dialSvg(v, { zone = null, rain = false } = {}) {
   if (isPct(v)) { const [nx, ny] = P(v, 38); s += `<line class="needle" x1="60" y1="60" x2="${nx}" y2="${ny}"/><circle class="hub" cx="60" cy="60" r="4.5"/>`; }
   return `<svg class="walk-dial" viewBox="0 -2 120 68" aria-hidden="true" focusable="false">${s}</svg>`;
 }
+// Observation d'une station, version compacte (09/12/2026) : « 💧 Bruine, intensité faible — aéroport de …, relevé de 12:00 »,
+// puis la mise en garde en petit gris (textes : stormParts / precipParts dans observation.js, testés).
+function obsLine(cls, icon, p) {
+  const line = el("p", `${cls} is-short`);
+  line.append(`${icon} `, el("b", "", p.what), ` — ${p.where}`, el("span", "obs-note", "C'est une observation, pas une prévision."));
+  return line;
+}
+const capWord = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function humProbTile(hum, norm, prob, probHours) {
   const tile = el("div", "walk-hp");
   const half = (icon, name, v, svg, word, sub, hi) => {
@@ -165,16 +173,19 @@ function humProbTile(hum, norm, prob, probHours) {
     t.innerHTML = icon; t.append(name); // icône : texte fixe du code
     const d = el("div", "walk-hp-dial"); d.innerHTML = svg; // nombres seulement
     h.append(t, d, el("b", "walk-hp-v", isPct(v) ? `${Math.round(v)}\u00a0%` : "—"));
-    if (word) h.append(el("span", `walk-hp-w${hi ? " is-hi" : ""}`, word));
-    if (sub) h.append(el("span", "walk-hp-sub", sub));
+    // Compact (09/12/2026, maquette maquettes/balade-compacte.html, C2 ; demandé : « uniquement le pourcentage sous ces graphiques ») :
+    // le mot et la ligne du dessous ne s'affichent plus ; ils restent pour le lecteur d'écran et dans l'infobulle de la moitié.
+    const extra = [word, sub].filter(Boolean).join(", ");
+    if (extra) { h.append(el("span", "sr-only", `, ${extra}`)); h.title = h.title || extra; }
     return h;
   };
   const q = norm.q, verdict = humVerdict(hum, q);
   const humSub = q ? `habituel\u00a0: ${q.p25}\u00a0à\u00a0${q.p75}\u00a0%` : norm.state === "loading" ? "habituel\u00a0: …" : "habituel\u00a0: —";
   const left = half(DROP, "Humidité", hum, dialSvg(hum, { zone: q }), verdict ? HUM_WORDS[verdict] : null, humSub, false);
-  if (q) left.title = `Valeurs habituelles ici, à cette date et à cette heure : de ${q.p25} à ${q.p75} % (valeur médiane ${q.p50} %), sur les 10 dernières années (réanalyse ERA5).`;
+  if (q) left.title = `${verdict ? `${capWord(HUM_WORDS[verdict])}. ` : ""}Valeurs habituelles ici, à cette date et à cette heure : de ${q.p25} à ${q.p75} % (valeur médiane ${q.p50} %), sur les 10 dernières années (réanalyse ERA5).`;
   const pw = isPct(prob) ? (prob >= LIKELY_PCT ? "probable" : prob >= RISK_PCT ? "possible" : "peu probable") : null;
   const right = half(UMBRELLA, "Pluie\u00a0- probabilité", prob, dialSvg(prob, { rain: true }), pw, probHours ?? null, isPct(prob) && prob >= RISK_PCT);
+  if (pw) right.title = `Probabilité de précipitations${probHours ? ` de ${probHours.replace("→", "à")}` : ""} : ${pw}.`;
   tile.append(left, el("i", "walk-hp-sep"), right);
   return tile;
 }
@@ -187,7 +198,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   };
   const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
   // Départ : « maintenant + offset heures », ou une heure fixe (anchor, ms) choisie en touchant une heure de « Lieu actuel ».
-  let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
+  let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, verdictOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
   const startMs = () => anchor ?? Date.now() + offset * HOUR_MS;
   const latestMs = () => Date.now() + MAX_OFFSET_H * HOUR_MS;
 
@@ -238,7 +249,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   const tickLeft = () => { clearTimeout(tick); if (!dlg.open) return; tick = setTimeout(() => { if (dlg.open && anchor !== null && anchor > Date.now()) syncStepper(startMs()); tickLeft(); }, 60000 - (Date.now() % 60000) + 50); };
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.
-  function stormHelp(storm, title) {
+  function stormHelp(storm, title, verdict) {
     const info = el("button", "mini-info-btn walk-info-btn walk-storm-btn", "i");
     Object.assign(info, { type: "button", title: "Fiabilité de l'alerte orage" });
     info.setAttribute("aria-label", "Fiabilité de l'alerte orage");
@@ -258,27 +269,38 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       "Taux de fiabilité : non mesuré. Pas de chiffre plutôt qu'un chiffre inventé.",
       "En pratique : ciel qui noircit, tonnerre au loin → mettez-vous à l'abri, quelle que soit la prévision.",
     ].forEach((t) => help.append(el("li", "", t)));
-    info.addEventListener("click", () => { stormHelpOpen = help.hidden; help.hidden = !stormHelpOpen; info.setAttribute("aria-expanded", String(stormHelpOpen)); });
+    // Le « i » est dans le titre, donc dans le summary du verdict replié : il ne replie pas le verdict ; il le déplie pour montrer l'aide.
+    info.addEventListener("click", (e) => {
+      e.preventDefault();
+      stormHelpOpen = help.hidden; help.hidden = !stormHelpOpen; info.setAttribute("aria-expanded", String(stormHelpOpen));
+      if (stormHelpOpen) verdict.open = true;
+    });
     return help;
   }
 
   function render(advice, at, sources, start, isNow, hp) {
     const snowy = advice.kind === "snow";
-    const verdict = el("div", `walk-verdict is-${advice.level}`);
-    const ico = el("div", "walk-ico", advice.level === "go" ? "" : ICON[advice.level] ?? "❓");
+    // Verdict replié (09/12/2026, maquette maquettes/balade-compacte.html, C2 ; demandé : « tout lire en arrivant, dont les bâtons ») :
+    // icône + titre visibles, le texte dans l'accordéon ; ouvert une fois, il le reste d'un départ à l'autre (comme « Modèles et précautions »).
+    const verdict = el("details", `walk-verdict is-${advice.level}`);
+    verdict.open = verdictOpen;
+    verdict.addEventListener("toggle", () => { verdictOpen = verdict.open; });
+    const sum = el("summary");
+    const ico = el("span", "walk-ico", advice.level === "go" ? "" : ICON[advice.level] ?? "❓");
     if (advice.level === "go") ico.innerHTML = '<svg class="ico-walk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-walk"/></svg>';
-    verdict.append(ico);
-    const txt = el("div", "walk-txt");
     const title = el("h3", "walk-title", advice.title);
-    txt.append(title, el("p", "walk-text", advice.text));
-    verdict.append(txt);
+    sum.append(ico, title);
+    verdict.append(sum, el("p", "walk-text", advice.text));
+    foldTip(verdict, "le conseil");
+    if (advice.storm) verdict.append(stormHelp(advice.storm, title, verdict)); // « i » du titre : fiabilité de l'alerte orage
     const kids = [verdict];
     if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours));
-    if (advice.storm) kids.push(stormHelp(advice.storm, title)); // « i » du titre : fiabilité de l'alerte orage
-    const observed = stormText(getStorms(), fmtTime); // orage OBSERVÉ par une station d'aéroport proche, en ce moment
-    if (observed) kids.push(el("p", "walk-obs-storm", `${observed} C'est une observation, pas une prévision.`));
-    const wet = precipText(getPrecip(), fmtTime); // pluie, bruine ou neige OBSERVÉE par une station proche, en ce moment
-    if (wet) kids.push(el("p", "walk-obs-precip", `${wet} C'est une observation, pas une prévision.`));
+    // Observations des stations (orage, pluie) : sous la frise depuis le 09/12/2026 (d'abord la prévision, puis ce qui est observé à côté).
+    const obs = [];
+    const storm = stormParts(getStorms(), fmtTime); // orage OBSERVÉ par une station d'aéroport proche, en ce moment
+    if (storm) obs.push(obsLine("walk-obs-storm", "⚡", storm));
+    const wet = precipParts(getPrecip(), fmtTime); // pluie, bruine ou neige OBSERVÉE par une station proche, en ce moment
+    if (wet) obs.push(obsLine("walk-obs-precip", "💧", wet));
     if (advice.steps.length >= 3 && advice.level !== "unknown") {
       // légende + « i » à droite : explication courte de la frise, ouverte ou fermée d'un toucher
       const head = el("div", "walk-sub-row");
@@ -306,6 +328,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       rain.append(head, help, timeline(advice.steps, fmtTime));
       kids.push(rain);
     }
+    kids.push(...obs);
     // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la frise ; compte à rebours seulement pour un
     // départ dans l'heure (sinon : heures seules, sans ambiguïté entre « depuis maintenant » et « depuis le départ »).
     if (advice.level !== "unknown") { const band = getSunBand(start, isNow); if (band) kids.push(band); }

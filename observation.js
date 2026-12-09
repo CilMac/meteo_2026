@@ -277,6 +277,22 @@ export function precipText(list, fmtTime) {
   const more = n ? ` (et ${n} autre${n > 1 ? "s" : ""} station${n > 1 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "";
   return `💧 Observé à l'aéroport de ${s.name} (${Math.round(s.km)} km), relevé de ${fmtTime(s.at)} — ${wxText(s.code)}${more}.`;
 }
+// Version compacte pour « Balade ? » (09/12/2026, demandé : « compacte ne veut pas dire perte d'infos importantes ») : le phénomène
+// d'abord (what), puis la station (where). Mêmes informations que stormText / precipText (phénomène, intensité, à proximité ou récent,
+// aéroport, distance, heure du relevé, autres stations), sauf le code METAR (« (-DZ) »), jugé inutile par l'utilisateur.
+const otherStations = (n) => (n ? ` (et ${n} autre${n > 1 ? "s" : ""} station${n > 1 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "");
+// trait d'union insécable (U+2011) : « St.-dizier » ne se coupe pas en fin de ligne
+const obsWhere = (list, fmtTime) => `aéroport de ${list[0].name.replace(/-/g, "\u2011")} (${Math.round(list[0].km)} km), relevé de ${fmtTime(list[0].at)}${otherStations(list.length - 1)}`;
+const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export function stormParts(storms, fmtTime) {
+  if (!Array.isArray(storms) || !storms.length) return null;
+  const k = storms[0].kind;
+  return { what: k === "ts" ? "Orage" : k === "vc" ? "Orage à proximité" : "Orage récent (dans l'heure passée)", where: obsWhere(storms, fmtTime) };
+}
+export function precipParts(list, fmtTime) {
+  if (!Array.isArray(list) || !list.length) return null;
+  return { what: capFirst(wxText(list[0].code).replace(/\s\([^()]*\)$/, "")), where: obsWhere(list, fmtTime) };
+}
 
 // ── Message METAR décodé pour la bulle d'une station (26/11/2026) ─────────────────────────────────────────────────────────────────
 // Seule la partie OBSERVÉE est lue (comme pour l'orage). Valeurs telles que publiées, converties seulement d'unité : vent en nœuds
