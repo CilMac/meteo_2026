@@ -199,14 +199,14 @@ body:has(dialog.modal[open]) { overflow: hidden; }
 }
 @media (max-width: 400px) { .m-tab { font-size: 14px; } } /* une seule ligne à 375 px, même l'onglet choisi en gras */
 
-/* explications repliables (aide, Balade) : bouton lavande, fermé par défaut */
-.howto { margin-top: 12px; padding-top: 0; border-top: 0; }
-.howto > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; list-style: none; border: 1px solid var(--help-border); border-radius: var(--radius-control); background: var(--help); color: var(--ink); font-size: 15px; font-weight: 600; }
+/* explications repliables (aide, baromètre, Balade) : repli discret partout depuis le 09/12/2026 (audit, choix de l'utilisateur ; avant : bouton
+   lavande « ▾ ») : trait fin au-dessus, titre gras, petit chevron gris à droite, comme « Vigilances, sources et limites » et « Modèles et précautions » */
+.howto { margin-top: 16px; padding-top: 6px; border-top: 1px solid var(--line); }
+.howto > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; list-style: none; color: var(--ink); font-size: 15.5px; font-weight: 700; }
 .howto > summary::-webkit-details-marker { display: none; }
-.howto > summary::after { content: "▾"; font-size: 16px; }
-.howto > summary:hover { filter: brightness(.96); }
-.howto[open] > summary { background: var(--help-active); border-color: var(--help-active-border); }
-.howto[open] > summary::after { content: "▴"; }
+.howto > summary::after { content: ""; flex: none; width: 18px; height: 18px; background: var(--fold-down) center / 18px no-repeat; opacity: .55; }
+.howto[open] > summary::after { background-image: var(--fold-up); }
+.howto > summary:hover::after { opacity: .85; }
 .howto-list { margin: 10px 0 0; padding-left: 20px; }
 .howto-list li { margin: 4px 0; line-height: 1.5; }
 
@@ -401,12 +401,6 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 :root { --thermo: #c45a3a; --hum-from: #a9cdea; }
 @media (prefers-color-scheme: dark) { :root { --thermo: #e08a6a; --hum-from: #3f6a8c; } }
 .walk-body .home-today { margin: 4px 0 14px; } /* soleil au départ, sous la frise de pluie */
-/* « Modèles et précautions » : repli discret, trait fin et petit chevron gris (comme la tuile du bas de l'écran) */
-.howto.walk-more { margin-top: 16px; padding-top: 6px; border-top: 1px solid var(--line); }
-.walk-more > summary { display: flex; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-weight: 700; }
-.walk-more > summary::after { content: ""; width: 18px; height: 18px; background: var(--fold-down) center / 18px no-repeat; opacity: .55; }
-.walk-more[open] > summary { background: none; } .walk-more[open] > summary::after { content: ""; background-image: var(--fold-up); }
-.walk-more > summary:hover { filter: none; } .walk-more > summary:hover::after { opacity: .85; }
 .walk-sources { margin: 12px 0 0; color: var(--ink); }
 .walk-msg { margin: 8px 0; }
 .walk-msg.is-err { padding: 8px 10px; border-radius: 8px; background: var(--error); border: 1px solid var(--error-border); }
@@ -432,6 +426,7 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 
 /* Les 12 prochaines heures (07/12/2026, maquette maquettes/balade-12h.html) : affichage seul, une ligne par heure */
 dialog.walk12-modal { width: min(480px, calc(100vw - 24px)); }
+.walk-src { margin: 14px 0 4px; } .walk12-src { flex: none; margin: 0; padding: 6px 20px 10px; } /* attributions de Balade et « 12 h » (09/12/2026) */
 .walk12-sub { margin: -4px 20px 4px; color: var(--muted); font-size: 14px; }
 .w12-grid { display: grid; grid-template-columns: minmax(max-content, 1fr) 26px minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 1fr) minmax(max-content, 1.2fr); /* espace libre réparti entre les colonnes (07/12/2026, demandé), comme les 7 jours */ column-gap: 8px; font-variant-numeric: tabular-nums; }
 .w12-row { display: contents; }
@@ -517,7 +512,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home.is-there .home-actions { margin-bottom: 0; }
 .home.is-there .home-sub { margin-top: 8px; }
 .home.is-there .home-sub .home-when { margin: 0; }
-.home-info { display: flex; flex-direction: column; gap: 8px; } .home-info .attrib { margin: 0; text-align: center; }
+.home-info { display: flex; flex-direction: column; gap: 8px; padding-bottom: 56px; } /* 56 px : la dernière ligne peut remonter au-dessus du bouton ↑ (il la couvrait, audit du 09/12/2026) */ .home-info .attrib { margin: 0; text-align: center; }
 .home-fold > summary h2 { font-size: 18px; }
 .home-fold > summary { row-gap: 4px; } .home-fold > summary .fold-status.is-alert { margin-top: 6px; }
 /* flèche discrète (07/12/2026, demandé) : chevron seul, sans cadre lavande, centré sur la ligne du titre */
@@ -635,6 +630,10 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-icon { font-size: 20px; text-align: center; }
 .home-wk-t { font-weight: 700; white-space: nowrap; } .home-wk-t .is-extreme, .home-wk-w .is-extreme { color: var(--extreme-text); font-weight: 700; }
 .home-wk-r, .home-wk-w { font-size: 14px; line-height: 1.25; } .home-wk-r b { color: var(--muted); font-weight: 600; white-space: nowrap; } .home-wk-r b.is-wet { color: var(--ink); font-weight: 700; }
+.home-wk-r { display: flex; align-items: center; gap: 4px; } /* jauge des mm à gauche (09/12/2026) */
+@media (min-width: 394px) and (max-width: 440px) { .home-wk-grid { column-gap: 6px; } } /* iPhone 402 px : avec la jauge, 8 px d'écart faisaient dépasser le vent de 7 px */
+.home-wk-gauge { flex: none; display: flex; align-items: flex-end; width: 6px; height: 30px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.home-wk-gauge > span { width: 100%; border-radius: 3px; background: var(--rain); } .home-wk-gauge > span.is-over { background: var(--alert-red); } .home-wk-gauge.is-missing { visibility: hidden; }
 .home-wk-w .nw { white-space: nowrap; } .home-wk-w .vane { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
 .home-wk-grid > .home-wk-sep { grid-column: 1 / -1; min-height: 0; margin: 4px 0; padding: 8px 12px; color: var(--ink); font-size: 14px; }
 @media (min-width: 500px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 34px repeat(3, minmax(max-content, 1fr)); column-gap: 16px; } } /* Mac, iPad : colonne du ciel et écarts plus larges */

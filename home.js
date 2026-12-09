@@ -1,9 +1,9 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=e078f1f1";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=4b899d30";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
-import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=8ea58f32";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=439326f8";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -163,13 +163,17 @@ export function homeHours(data, count = HOME_HOURS) {
 // 7 jours (06/12/2026, lot 3 de la refonte « Ici / Ailleurs », maquette maquettes/ici-ailleurs.html) : une ligne par jour, les
 // valeurs du jour telles que la page les donne (modèle retenu valeur par valeur) : ciel, min / max, mm et %, vent max et rafales max.
 // sep : la ligne ouvre le bloc « fiabilité en baisse » (J+4). alert : sujets hors du commun du jour (nom en rouge, expliqués dans le détail).
+// Jauge des mm d'un jour dans les 7 jours (09/12/2026, demandé) : verticale = mm (convention de l'appli), échelle fixe, pleine à 10 mm
+// (limite pluie modérée / forte, même seuil que l'ancienne jauge des 15 jours) ; au-delà, pleine et rouge ; 0 mm : vide ; absent : pas de jauge.
+export const WEEK_MM_FULL = 10;
 export function weekRows(data) {
   return firstWeek(data).map((d) => {
     const w = weatherInfo(d.weatherCode.value, false), x = extremeDay(d), mm = d.precipSum.value, p = d.precipProbMax?.value;
     return {
       i: d.dayIndex, label: d.dayIndex === 0 ? "Auj." : dayLabel(d.date), date: d.date, icon: w.icon, sky: w.label,
       tmin: deg(d.tempMin.value), tmax: deg(d.tempMax.value), minRed: isExtremeTemp(d.tempMin.value), maxRed: isExtremeTemp(d.tempMax.value),
-      mm: isNum(mm) ? `${num1(mm)}\u00a0mm` : "—\u00a0mm", wet: isNum(mm) && mm > 0, prob: isNum(p) ? `${num0(p)}\u00a0%` : "—\u00a0%",
+      mm: isNum(mm) ? `${num1(mm)}\u00a0mm` : "—\u00a0mm", wet: isNum(mm) && mm > 0,
+      gauge: isNum(mm) ? (mm > 0 ? Math.max(10, Math.min(100, Math.round((mm / WEEK_MM_FULL) * 100))) : 0) : null, gaugeOver: isNum(mm) && mm > WEEK_MM_FULL, prob: isNum(p) ? `${num0(p)}\u00a0%` : "—\u00a0%",
       wind: isNum(d.windMax.value) ? `${num0(d.windMax.value)}\u00a0km/h` : "—\u00a0km/h", gust: isNum(d.gustMax.value) ? num0(d.gustMax.value) : "—",
       gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
       alert: x ? x.title.replace(/^Hors du commun\u00a0: /, "") : null, sep: d.dayIndex === COMPACT_BLOCKS[1][0],
@@ -279,7 +283,7 @@ const link = (href, text) => { const a = el("a", "", text); a.href = href; a.rel
 // Légende des bâtons : ce qu'ils mesurent, et ce que vaut un bâton plein (ou le rouge, dès qu'il y en a un).
 function barsCaption(steps) {
   const full = `${num2(MINI_MM_FULL / 4)}\u00a0mm`, over = steps?.some((s) => isNum(s.mm) && mmPerHour(s.mm) > MINI_MM_FULL);
-  return el("div", "home-cap", el("span", "", "Pluie en mm par quart d'heure"), el("span", "", hidden(el("i", over ? "is-over" : "")), over ? `plus de ${full}` : `plein\u00a0: ${full}`));
+  return el("div", "home-cap", el("span", "", "Pluie par quart d'heure"), el("span", "", hidden(el("i", over ? "is-over" : "")), over ? `plus de ${full}` : `plein\u00a0: ${full}`));
 }
 // Bâtons sur fond gris (le maximum dessiné) : même échelle que « Balade ? » (plein à 3 mm dans l'heure, rouge au-delà).
 // Depuis le 07/12/2026 : une seule piste pour tous les quarts d'heure, qui défile dans une fenêtre (.home-view) ; le lecteur d'écran
@@ -512,6 +516,15 @@ function weekDayBtn(r) {
   return b;
 }
 const redIf = (red, text) => el("span", red ? "is-extreme" : "", red ? RED() : null, text);
+function weekGauge(r) {
+  const g = el("span", "home-wk-gauge");
+  g.setAttribute("aria-hidden", "true"); // le chiffre à côté dit déjà les mm
+  if (r.gauge === null) { g.classList.add("is-missing"); return g; }
+  const fill = el("span", r.gaugeOver ? "is-over" : "");
+  fill.style.height = `${r.gauge}%`;
+  g.append(fill);
+  return g;
+}
 function buildWeek(data) {
   const rows = weekRows(data), grid = el("div", "home-wk-grid");
   grid.append(hidden(el("div", "home-wk-row is-hd", el("span", ""), el("span", ""), ...["Temp.", "Pluie", "Vent max"].map((t) => el("span", "", t)))));
@@ -521,7 +534,7 @@ function buildWeek(data) {
       el("span", "home-wk-name", weekDayBtn(r)),
       el("span", "home-wk-icon", hidden(el("span", "", r.icon)), said(`${r.sky}, `)),
       el("span", "home-wk-t", said("minimale "), redIf(r.minRed, r.tmin), " / ", said("maximale "), redIf(r.maxRed, r.tmax)),
-      el("span", "home-wk-r", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob),
+      el("span", "home-wk-r", weekGauge(r), el("span", "", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob)),
       el("span", "home-wk-w", el("span", "nw", vane(r.dir, true), r.dir === null ? null : said(`vent ${windFrom(r.dir)}, `), said("vent max "), r.wind), el("br"),
         el("span", `nw${r.gustRed ? " is-extreme" : ""}`, r.gustRed ? RED() : null, "raf.\u00a0", r.gust,
           r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
@@ -701,7 +714,7 @@ export function homeLegend(data, steps) {
       { title: "7 jours", note: "au lieu de l'écran", rows: [
         { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
-        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: "Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle." },
+        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle.` },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
       { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },

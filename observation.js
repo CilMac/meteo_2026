@@ -36,7 +36,7 @@ export function pickStation(rows, lat, lon, { now = Date.now(), maxKm = OBS_MAX_
     const hpa = qnhHpa(r), at = Date.parse(r.utc_valid);
     if (hpa === null || !Number.isFinite(at) || now - at > maxAgeMs || at - now > 10 * 60 * 1000) continue;
     const km = distanceKm(lat, lon, r.lat, r.lon);
-    if (km <= maxKm) found.push({ station: r.station, name: typeof r.name === "string" ? r.name : r.station, km, hpa, at });
+    if (km <= maxKm) found.push({ station: r.station, name: typeof r.name === "string" ? stationName(r.name) : r.station, km, hpa, at });
   }
   found.sort((a, b) => a.km - b.km);
   return found[0] ?? null;
@@ -221,7 +221,7 @@ export function stormsNear(rows, lat, lon, { now = Date.now(), maxKm = STORM_OBS
     const storm = metarStorm(r.raw);
     if (!storm) continue;
     const km = distanceKm(lat, lon, r.lat, r.lon);
-    if (km <= maxKm) out.push({ station: r.station, name: typeof r.name === "string" ? r.name : r.station, km, at, ...storm });
+    if (km <= maxKm) out.push({ station: r.station, name: typeof r.name === "string" ? stationName(r.name) : r.station, km, at, ...storm });
   }
   return out.sort((a, b) => a.km - b.km);
 }
@@ -263,7 +263,7 @@ export function precipNear(rows, lat, lon, { now = Date.now(), maxKm = STORM_OBS
     const code = metarPrecip(r.raw);
     if (!code) continue;
     const km = distanceKm(lat, lon, r.lat, r.lon);
-    if (km <= maxKm) out.push({ station: r.station, name: typeof r.name === "string" ? r.name : r.station, km, at, code });
+    if (km <= maxKm) out.push({ station: r.station, name: typeof r.name === "string" ? stationName(r.name) : r.station, km, at, code });
   }
   return out.sort((a, b) => a.km - b.km);
 }
@@ -280,6 +280,15 @@ export function precipText(list, fmtTime) {
 // Version compacte pour « Balade ? » (09/12/2026, demandé : « compacte ne veut pas dire perte d'infos importantes ») : le phénomène
 // d'abord (what), puis la station (where). Mêmes informations que stormText / precipText (phénomène, intensité, à proximité ou récent,
 // aéroport, distance, heure du relevé, autres stations), sauf le code METAR (« (-DZ) »), jugé inutile par l'utilisateur.
+// Nom de station de l'IEM mis en forme (09/12/2026, audit, choix de l'utilisateur) : « St.-dizier » → « St.-Dizier », « Bar-le-duc » → « Bar-le-Duc ».
+// Majuscule au début de chaque mot (après début, espace, trait d'union, barre, parenthèse, apostrophe), sauf les petits mots des noms
+// français composés (le, la, les, de, du, des, en, sur, sous, lès, aux, au, et, d', l') hors du premier ; le reste du nom n'est pas touché.
+const SMALL_WORDS = new Set(["le", "la", "les", "de", "du", "des", "en", "sur", "sous", "lès", "aux", "au", "et", "d", "l"]); // « d’ », « l’ » : élision
+export function stationName(name) {
+  if (typeof name !== "string") return name;
+  return name.replace(/(^|[\s\-/('’])(\p{Ll})(\p{L}*)/gu, (m, sep, first, rest, at) =>
+    at > 0 && SMALL_WORDS.has(first + rest) ? m : `${sep}${first.toUpperCase()}${rest}`);
+}
 const otherStations = (n) => (n ? ` (et ${n} autre${n > 1 ? "s" : ""} station${n > 1 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "");
 // trait d'union insécable (U+2011) : « St.-dizier » ne se coupe pas en fin de ligne
 const obsWhere = (list, fmtTime) => `aéroport de ${list[0].name.replace(/-/g, "\u2011")} (${Math.round(list[0].km)} km), relevé de ${fmtTime(list[0].at)}${otherStations(list.length - 1)}`;
@@ -383,7 +392,7 @@ export function stationsForMap(rows, { now = Date.now(), maxAgeMs = OBS_MAX_AGE_
     if (!Number.isFinite(at) || now - at > maxAgeMs || at - now > 10 * 60 * 1000) continue;
     const hpa = qnhHpa(r), storm = now - at <= STORM_OBS_MAX_AGE_MS ? metarStorm(r.raw) : null;
     if (hpa === null && !storm) continue;
-    out.push({ station: r.station, name: typeof r.name === "string" ? r.name : r.station, lat: r.lat, lon: r.lon, at, hpa, storm, obs: metarObs(r.raw), raw: typeof r.raw === "string" ? r.raw : null });
+    out.push({ station: r.station, name: typeof r.name === "string" ? stationName(r.name) : r.station, lat: r.lat, lon: r.lon, at, hpa, storm, obs: metarObs(r.raw), raw: typeof r.raw === "string" ? r.raw : null });
   }
   return out;
 }

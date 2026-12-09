@@ -4,8 +4,8 @@
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=8ea58f32";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=822f7cc2";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=439326f8";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=b61b43c3";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -70,15 +70,15 @@ export const blockNote = (d) => (d.precipSum?.model === "ecmwf_ifs025" && d.dayI
 // Phrase de pluie du jour, lexique commun (28/11/2026) : « Sec » = 0 mm et pas de bruine annoncée ; dès 0,1 mm, au moins
 // « quelques gouttes » ; probabilité : « possible » dès 30 %, « probable » dès 70 %, toujours avec son chiffre.
 const PART = ["la nuit", "le matin", "l'après-midi", "le soir"];
-// Quand la probabilité est la plus forte (mots de l'écran d'accueil) : première suite d'heures qui l'atteignent, « entre 20 h et
-// 21 h », « entre 23 h et minuit ». `hours` : dayHours. Sans heures ou à 0 % : pas d'heure (elle ne dirait rien).
+// Quand la probabilité est la plus forte (mots de l'écran d'accueil) : première suite d'heures qui l'atteignent, « 69 % de 20 h
+// à 21 h », « de 23 h à minuit ». `hours` : dayHours. Sans heures ou à 0 % : pas d'heure (elle ne dirait rien).
 export function peakText(pct, hours = []) {
   if (!isNum(pct)) return "Probabilité : —.";
   const k = hours.findIndex((x) => x.prob === pct);
   if (pct === 0 || k < 0) return `Probabilité la plus forte : ${num0(pct)} %.`;
   let e = k; while (e + 1 < hours.length && hours[e + 1].prob === pct) e++;
   const to = hours[e].to === 24 ? "minuit" : `${hours[e].to} h`;
-  return `Probabilité la plus forte entre ${hours[k].from} h et ${to} (${num0(pct)} %).`;
+  return `Probabilité la plus forte\u00a0: ${num0(pct)}\u00a0% de ${hours[k].from} h à ${to}.`; // chiffre d'abord (audit du 09/12/2026 : « entre 15 h et 22 h (100 %) » se lisait mal)
 }
 // Neige (28/11/2026, maquette maquettes/detail-jour-soleil.html, variante N1) : une ligne de plus, les jours où il en tombe.
 // « surtout … » seulement si ce n'est pas déjà dit pour la pluie (même moment).

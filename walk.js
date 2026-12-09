@@ -200,24 +200,26 @@ export function walkRemarks(steps, { depth = null, uv = null, wet = false, now =
   const add = (sev, icon, text) => r.push({ sev, icon, text });
   const feelsMax = max(steps.map((s) => s.feels)), feelsMin = min(steps.map((s) => s.feels)), tempMin = min(steps.map((s) => s.temp));
   const gust = max(steps.map((s) => s.gust)), vis = min(steps.map((s) => s.vis));
-  if (feelsMax >= HEAT_DANGER) add("danger", "🥵", `Chaleur dangereuse : ressenti jusqu'à ${Math.round(feelsMax)} °C. Évitez l'effort, sortez tôt ou tard, emportez beaucoup d'eau. (La vigilance canicule officielle n'est pas vérifiée ici : vigilance.meteofrance.fr.)`);
-  else if (feelsMax >= HEAT_WARN) add("warn", "☀️", `Forte chaleur : ressenti jusqu'à ${Math.round(feelsMax)} °C. Eau, chapeau, crème solaire, pauses à l'ombre.`);
-  if (feelsMin <= COLD_DANGER) add("danger", "🥶", `Froid extrême : ressenti ${Math.round(feelsMin)} °C. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);
-  else if (feelsMin <= COLD_WARN) add("warn", "🧤", `Gel : ressenti ${Math.round(feelsMin)} °C. Bonnet, gants et plusieurs couches chaudes.`);
-  else if (feelsMin <= COLD_INFO) add("info", "🧣", `Frais : ressenti ${Math.round(feelsMin)} °C. Prévoyez une couche chaude.`);
+  if (feelsMax >= HEAT_DANGER) add("danger", "🥵", `Chaleur dangereuse : ressenti jusqu'à ${Math.round(feelsMax)}°. Évitez l'effort, sortez tôt ou tard, emportez beaucoup d'eau. (La vigilance canicule officielle n'est pas vérifiée ici : vigilance.meteofrance.fr.)`);
+  else if (feelsMax >= HEAT_WARN) add("warn", "☀️", `Forte chaleur : ressenti jusqu'à ${Math.round(feelsMax)}°. Eau, chapeau, crème solaire, pauses à l'ombre.`);
+  if (feelsMin <= COLD_DANGER) add("danger", "🥶", `Froid extrême : ressenti ${Math.round(feelsMin)}°. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);
+  else if (feelsMin <= COLD_WARN) add("warn", "🧤", `Gel : ressenti ${Math.round(feelsMin)}°. Bonnet, gants et plusieurs couches chaudes.`);
+  else if (feelsMin <= COLD_INFO) add("info", "🧣", `Frais : ressenti ${Math.round(feelsMin)}°. Prévoyez une couche chaude.`);
   const frost = r.find((x) => x.icon === "🧤"); // « Gel : ressenti … » déjà dit : le verglas s'y ajoute (une seule carte « Froid et gel », 07/12/2026)
-  if (tempMin <= 1 && wet) add("warn", "🧊", "Température proche de 0 °C avec des précipitations : risque de verglas sur les routes et les sentiers. Marchez prudemment, chaussures adhérentes.");
-  else if (tempMin <= 0 && frost) frost.text = `Froid et gel : ressenti ${Math.round(feelsMin)}\u00a0°C, air à ${Math.round(tempMin)}\u00a0°C. Bonnet, gants et plusieurs couches chaudes. Plaques de verglas possibles là où le sol est humide ou à l'ombre.`;
-  else if (tempMin <= 0) add("info", "🧊", `Gel (${Math.round(tempMin)} °C) : plaques de verglas possibles là où le sol est humide ou à l'ombre.`);
+  if (tempMin <= 1 && wet) add("warn", "🧊", "Température proche de 0° avec des précipitations : risque de verglas sur les routes et les sentiers. Marchez prudemment, chaussures adhérentes.");
+  else if (tempMin <= 0 && frost) frost.text = `Froid et gel : ressenti ${Math.round(feelsMin)}°, air à ${Math.round(tempMin)}°. Bonnet, gants et plusieurs couches chaudes. Plaques de verglas possibles là où le sol est humide ou à l'ombre.`;
+  else if (tempMin <= 0) add("info", "🧊", `Gel (${Math.round(tempMin)}°) : plaques de verglas possibles là où le sol est humide ou à l'ombre.`);
   if (isNum(depth) && depth >= 0.01) add(depth >= 0.2 ? "warn" : "info", "⛄", `Neige au sol : environ ${Math.round(depth * 100)} cm. Chaussures adaptées ; sentiers glissants ou difficiles à lire.`);
-  if (Number.isFinite(vis) && (vis < FOG_WARN_M || steps.some((s) => FOG_CODES.includes(s.code)))) {
+  const fog = Number.isFinite(vis) && (vis < FOG_WARN_M || steps.some((s) => FOG_CODES.includes(s.code)));
+  if (fog) {
     add(vis < FOG_DANGER_M ? "danger" : "warn", "🌫️", Number.isFinite(vis) && vis < FOG_WARN_M ? `Brouillard : visibilité jusqu'à ${Math.round(vis / 10) * 10} m. Restez sur des chemins connus, soyez visible.` : "Brouillard possible : visibilité réduite. Restez sur des chemins connus.");
   }
   if (gust >= GUST_DANGER) add("danger", "💨", `Vent très fort : rafales jusqu'à ${Math.round(gust)} km/h. Évitez forêts, crêtes et zones découvertes.`);
   else if (gust >= GUST_WARN) add("warn", "💨", `Vent fort : rafales jusqu'à ${Math.round(gust)} km/h. Prudence près des arbres.`);
   if (isNum(uv) && uv >= 6) add(uv >= 8 ? "warn" : "info", "🕶️", `Indice UV ${Math.round(uv)} (${uv >= 11 ? "extrême" : uv >= 8 ? "très élevé" : "élevé"}) : lunettes, chapeau, crème solaire.`);
   const days = steps.map((s) => s.day);
-  if (days.every((d) => d === 0)) add("info", "🔦", "Il fait nuit : lampe frontale ou vêtements visibles, restez sur des chemins connus.");
+  // « chemins connus » déjà dit par le brouillard : pas deux fois (audit du 09/12/2026)
+  if (days.every((d) => d === 0)) add("info", "🔦", `Il fait nuit : lampe frontale ou vêtements visibles${fog ? "" : ", restez sur des chemins connus"}.`);
   else if (days[0] === 1 && days.includes(0)) add("info", "🌆", `La nuit tombe dans environ ${minutes(steps[days.indexOf(0)].t - STEP_MS - now)} min : prévoyez une lampe.`);
   return r;
 }
@@ -285,7 +287,9 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const peak = kind === "snow" ? Math.max(...steps.map((s) => (isNum(s.snow) ? s.snow : s.mm * SNOW_CM_PER_MM))) * 4 : mmPerHour(Math.max(...steps.map((s) => s.mm)));
   const remarks = walkRemarks(steps, { depth, uv, wet: anyWet, now });
   const facts = [];
-  if (maxLvl > 0) facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
+  // pic : neige seulement (cm/h, que la frise en mm d'eau ne montre pas) ; pour la pluie, retiré le 09/12/2026 (audit, choix de l'utilisateur) :
+  // « 0,8 mm/h » se comparait à tort aux bâtons en mm par quart d'heure, et la frise montre déjà le pic.
+  if (maxLvl > 0 && kind === "snow") facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
   // cumul de pluie : à droite du titre de la frise depuis le 09/12/2026 (« total 0,4 mm », stepsTotal) ; la neige en cm reste ici, s'il y en a.
   // Somme des quarts d'heure de la frise (souvent 5, soit 1 h 15 : tous ceux qui touchent l'heure suivant le départ), d'où « sur la frise ».
   if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif sur la frise : ${fr1(snowSum)} cm.`);

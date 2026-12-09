@@ -1,11 +1,11 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=e078f1f1";
-import { stormParts, precipParts } from "./observation.js?v=af6d49e2";
+import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4b899d30";
+import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=822f7cc2";
+import { durationText } from "./home.js?v=b61b43c3";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=8ea58f32";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=439326f8";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -157,6 +157,15 @@ function dialSvg(v, { zone = null, rain = false } = {}) {
   }
   if (isPct(v)) { const [nx, ny] = P(v, 38); s += `<line class="needle" x1="60" y1="60" x2="${nx}" y2="${ny}"/><circle class="hub" cx="60" cy="60" r="4.5"/>`; }
   return `<svg class="walk-dial" viewBox="0 -2 120 68" aria-hidden="true" focusable="false">${s}</svg>`;
+}
+// Attributions obligatoires en bas de Balade (09/12/2026 : absentes depuis le plein écran du 07/12, règle « toujours visible ») :
+// Open-Meteo toujours ; l'IEM (messages METAR) seulement quand une observation de station est affichée.
+const link = (href, text) => Object.assign(document.createElement("a"), { href, rel: "noopener", textContent: text });
+function attribution(withObs) {
+  const p = el("p", "home-src walk-src");
+  p.append(link("https://open-meteo.com/", "Weather data by Open-Meteo.com"));
+  if (withObs) p.append(" · Observations : ", link("https://mesonet.agron.iastate.edu/", "Iowa Environmental Mesonet"));
+  return p;
 }
 // Zones qui ouvrent la carte (09/12/2026, demandé ; aucun indice visible au repos, seulement un enfoncement au toucher) :
 // ligne du ciel et frise → calque « Pluie », ligne du vent → calque « Vent ». Bouton pour le clavier et le lecteur d'écran.
@@ -363,7 +372,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     foldTip(more, "les modèles utilisés et les précautions");
     if (sources) more.append(el("p", "small walk-sources", sources));
     more.append(el("p", "muted small walk-note", `Calculé à ${fmtTime(at)} avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour l'écran (modèles ci-dessus), ${getHere()?.here === false ? "pour le lieu choisi, arrondi à 1 km" : "pour votre position arrondie à 1 km"}. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
-    kids.push(more);
+    kids.push(more, attribution(obs.length > 0));
     body.replaceChildren(...kids);
   }
 

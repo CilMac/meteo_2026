@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=de170d5e">
+<link rel="stylesheet" href="styles.css?v=c5115296">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -141,6 +141,8 @@
   </div>
   <p class="walk12-sub" id="walk12-sub"></p>
   <div class="modal-body walk12-body" id="walk12-body"></div>
+  <!-- 09/12/2026 : attribution obligatoire, toujours visible (absente jusque-là) -->
+  <p class="home-src walk12-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a></p>
 </dialog>
 
 <!-- Chargement en cours : petite fenêtre non bloquante avec barre d'avancement (étapes réellement terminées) -->
@@ -381,7 +383,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T16:03Z" data-v="3ba29633">9 décembre 2026 à 17:03</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-09T16:46Z" data-v="68371c09">9 décembre 2026 à 17:46</time></span></p>
   </div>
 </dialog>
 
@@ -404,6 +406,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=1804f7b9"></script>
+<script type="module" src="app.js?v=f2ed0b18"></script>
 </body>
 </html>

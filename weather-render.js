@@ -213,11 +213,11 @@ export function buildSources(data, warnings = null) {
 }
 
 // Attributions obligatoires : toujours visibles, même quand « Sources et limites » est replié.
+// Depuis le 09/12/2026 (audit) : sans le lien « Weather data by Open-Meteo.com », déjà dans le pied fixe de l'écran (il était écrit deux fois de suite).
 export function buildAttribution(data, warnings = null) {
   const models = displayedModels(data);
-  const attribution = h("p", { class: "attrib muted small" }, h("a", { href: "https://open-meteo.com/", rel: "noopener", text: "Weather data by Open-Meteo.com" }), " · ",
-    h("a", { href: "https://open-meteo.com/en/terms", rel: "noopener", text: "conditions d'utilisation" }));
-  if (models.includes("meteofrance_seamless")) attribution.append(" · Source : Météo-France");
+  const attribution = h("p", { class: "attrib muted small" }, h("a", { href: "https://open-meteo.com/en/terms", rel: "noopener", text: "Conditions d'utilisation d'Open-Meteo" }));
+  if (models.includes("meteofrance_seamless")) attribution.append(" · Source\u00a0: Météo\u2011France"); // insécables : « Météo- / France » se coupait
   if (warnings?.status === "confirmed") {
     attribution.append(` · ${ECCC_ATTRIBUTION} `, h("a", { href: ECCC_LICENCE_URL, rel: "noopener", text: "(licence)" }));
   }
