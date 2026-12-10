@@ -5,7 +5,7 @@ import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=b19b48f7";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2851c34c";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d4463e2d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=eb55e449";
 import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b61b43c3";
@@ -523,6 +523,7 @@ async function openMap(btn, target, fail, layer = null, at = null) {
     $("home-map").setAttribute("aria-label", target.here ? "Carte de votre position" : `Carte : ${target.name}`);
     homeMapDlg.showModal();
     drawMap(L, target, { saved: readMapPrefs(), onSave: saveMapPrefs, timeline: true });
+    mapState.sky.only(layer); // ouverte par une icône d'un sujet : seul son interrupteur ; par le bouton carte : tous
     if (layer) mapState.sky.turnOn(layer);
     if (at !== null) mapState.sky.goAt(at); // Balade : la réglette sur l'heure du départ (au-delà de 12 h : « Maintenant »)
   } catch (e) { fail(`Carte indisponible : ${e.message}`); }

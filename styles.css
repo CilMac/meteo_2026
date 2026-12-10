@@ -288,10 +288,14 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 .sky-switch { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 6px 4px 10px; font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 2px solid var(--precip-border); border-radius: var(--radius-control); cursor: pointer; box-shadow: 0 1px 4px #0003; }
 .sky-switch-state { min-width: 38px; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; color: var(--muted); background: var(--note); border: 1px solid var(--line); }
 .sky-switch.is-on { background: var(--precip-sel); }
+.sky-switch[hidden] { display: none; }
+.sky-more { justify-content: center; width: 40px; padding: 4px; } /* bouton déroulant : chevron seul, à gauche de l'interrupteur affiché */
+.sky-more::after { content: ""; width: 18px; height: 18px; background: var(--fold-down) center / 18px no-repeat; opacity: .75; transition: transform .2s; }
+.sky-more.is-open::after { transform: rotate(180deg); } /* carte ouverte par l'icône d'un sujet : seul son interrupteur */
 .sky-switch.is-on .sky-switch-state { color: var(--on-primary); background: var(--primary); border-color: var(--primary-border); }
 .sky-wind { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); box-shadow: 0 1px 4px #0003; }
 .sky-wind[hidden], .sky-legend[hidden] { display: none; }
-.sky-wind-text { display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.sky-wind-text { display: flex; flex-direction: column; gap: 1px; text-align: left; white-space: nowrap; } /* deux lignes, jamais plus (10/12/2026) */
 .sky-wind-sub { color: var(--muted); font-size: 12px; }
 .sky-dial { fill: var(--note); stroke: var(--line); stroke-width: 1.5; }
 .sky-n { font: 700 8px var(--font-body); fill: var(--muted); }
@@ -308,7 +312,7 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 .sky-status.is-err { color: var(--ink); background: var(--error); padding: 4px 8px; border-radius: 6px; }
 .leaflet-container .sky-img { max-width: none; }
 /* Calque « Vent » : barbules (27/11/2026) ; grande flèche masquée tant qu'il est allumé ; légende « 10 · 50 km/h » + « i » */
-.sky-panel.is-barbs .sky-wind { display: none; }
+
 .leaflet-container .sky-barb { background: none; border: 0; pointer-events: none; }
 .sky-barb svg, .sky-barb-ico svg { display: block; }
 .sky-wind-key { position: relative; display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; font: 12px/1.2 var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); box-shadow: 0 1px 4px #0003; }
@@ -321,7 +325,7 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 .sky-wind-help .sky-wh-title { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
 .sky-wh-row { display: flex; align-items: center; gap: 8px; }
 .leaflet-control-scale-line { font: 11px var(--font-body); color: #222; }
-@media (max-width: 520px) { .sky-panel, .sky-wind-sub { font-size: 12px; } .sky-switch { gap: 6px; padding-left: 8px; } .sky-wind-text { max-width: 8.5em; } .sky-wind { padding-right: 8px; } .sky-legend { width: min(170px, calc(100vw - 90px)); } }
+@media (max-width: 520px) { .sky-panel, .sky-wind-sub { font-size: 12px; } .sky-switch { gap: 6px; padding-left: 8px; } .sky-wind { padding-right: 8px; } .sky-legend { width: min(170px, calc(100vw - 90px)); } }
 .trend-arrow { width: 14px; height: 14px; margin-left: 5px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .trend-arrow.is-up { color: var(--trend-up); transform: rotate(-45deg); }
 .trend-arrow.is-down { color: var(--trend-down); transform: rotate(45deg); }

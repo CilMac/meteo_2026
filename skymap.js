@@ -53,6 +53,26 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   const swRain = makeSwitch("rain", "Pluie", "Afficher ou masquer la pluie à cet instant (valeurs des modèles)");
   const swWind = makeSwitch("wind", "Vent", "Afficher ou masquer le vent en barbules (km/h, valeurs des modèles)");
   const swRadar = radar ? makeSwitch("radar", "Radar", "Afficher ou masquer la pluie observée par les radars (2 dernières heures, RainViewer)") : null;
+  // Carte ouverte par l'icône d'un sujet : seul son interrupteur, et à sa gauche un bouton déroulant qui montre ou cache les autres (10/12/2026, demandé).
+  // Ouverte par le bouton carte (key null, 10/12/2026, demandé) : tous déroulés au départ ; au premier calque allumé, repli sur les calques allumés.
+  let onlyKey = null, onlyOpen = false, generic = false;
+  const more = el("button", "sky-switch sky-more");
+  more.type = "button"; more.hidden = true;
+  more.setAttribute("aria-label", "Autres calques");
+  more.addEventListener("click", () => { onlyOpen = !onlyOpen; paintOnly(); });
+  switches.prepend(more);
+  function paintOnly() {
+    // Replié : les calques allumés restent affichés (deux choisis en déroulant : les deux ; demandé le 10/12/2026), sinon celui de l'icône.
+    // Recalculé seulement au repli et à l'ouverture de la carte : éteindre un calque replié ne fait pas sauter les boutons.
+    const kept = Object.keys(show).filter((k) => show[k]);
+    const keep = kept.length ? kept : onlyKey ? [onlyKey] : null; // bouton carte, rien d'allumé : tous
+    for (const b of switches.querySelectorAll("[data-layer]")) b.hidden = !onlyOpen && keep !== null && !keep.includes(b.dataset.layer);
+    more.hidden = keep === null && !onlyOpen;
+    if (more.hidden) onlyOpen = false;
+    more.setAttribute("aria-expanded", String(onlyOpen));
+    more.classList.toggle("is-open", onlyOpen);
+    more.title = onlyOpen ? "Masquer les autres calques" : "Afficher les autres calques (Nuages, Pluie, Vent, Radar)";
+  }
   const wind = el("div", "sky-wind"); wind.hidden = true;
   const arrow = windArrow(), windText = el("div", "sky-wind-text");
   const windMain = el("strong", "sky-wind-main"), windSub = el("span", "sky-wind-sub");
@@ -153,7 +173,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     arrow.style.visibility = a === null ? "hidden" : "visible";
     if (a !== null) arrow.querySelector(".sky-arrow").style.transform = `rotate(${a}deg)`;
     windMain.textContent = windFromText(h.dir);
-    windSub.textContent = h.wind === null ? "" : `${nf0.format(h.wind)} km/h${h.gust === null ? "" : `, rafales ${nf0.format(h.gust)} km/h`} · ${label}`;
+    windSub.textContent = h.wind === null ? "" : `${nf0.format(h.wind)} km/h${h.gust === null ? "" : ` raf. ${nf0.format(h.gust)}`} · ${label}`; // une ligne (10/12/2026 : quatre sur iPhone avec « rafales … km/h »)
   }
 
   // La flèche du vent est toujours affichée (calque ON ou OFF) ; hors calque, un appel d'un seul point.
@@ -204,7 +224,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     const head = f.hour
       ? `Prévision pour ${fmtTime(f.at)}${show.rain ? ` (pluie tombée de ${fmtTime(f.at - 3600e3)} à ${fmtTime(f.at)})` : ""}.`
       : `Modèles à l'instant${f.at ? ` (${fmtTime(f.at)})` : ""}.`;
-    // Vent du point marqué (les rafales n'ont pas de barbule) : même texte que la grande flèche, masquée tant que le calque Vent est allumé.
+    // Vent du point marqué (les rafales n'ont pas de barbule) : même texte que la grande flèche, toujours affichée (10/12/2026).
     const h = f.here, kmh = (v) => (v === null ? "—" : `${nf0.format(v)} km/h`);
     // Heure par heure, les rafales sont le maximum de l'heure qui s'achève (même convention que la pluie) : on le dit.
     const from = h.dir === null ? "" : ` (${windFromText(h.dir).replace(/^Vent/, "vent")})`;
@@ -335,6 +355,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     show.clouds = Boolean(next.clouds); show.rain = Boolean(next.rain); show.wind = Boolean(next.wind); show.radar = radar && Boolean(next.radar);
     on = show.clouds || show.rain || show.wind; radarOn = show.radar;
     const any = on || radarOn;
+    if (!first && generic && onlyOpen && !wasAny && any) { onlyOpen = false; paintOnly(); } // premier calque choisi : repli
     for (const [b, v] of [[swCloud, show.clouds], [swRain, show.rain], [swWind, show.wind], [swRadar, show.radar]]) {
       if (!b) continue;
       b.setAttribute("aria-checked", String(v)); b.lastElementChild.textContent = v ? "ON" : "OFF"; b.classList.toggle("is-on", v);
@@ -346,7 +367,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     clearTimeout(timer); // le changement d'échelle a pu programmer une relecture : celle qui suit suffit
     if (wasRadar && !radarOn) stopRadar();
     windKey.hidden = !show.wind; if (!show.wind) closeWindHelp();
-    panel.classList.toggle("is-barbs", show.wind); // grande flèche masquée (voir plus haut)
+    panel.classList.toggle("is-barbs", show.wind); // la grande flèche reste affichée, calque Vent compris (10/12/2026, demandé)
     if (on && wasModel && (!show.wind || sky?.dense)) paint(); // déjà lu : on redessine seulement (le vent demande la grille serrée)
     else if (on) refresh();
     else if (wasModel) { stop(); step = 0; bar.hidden = true; seq++; overlay?.remove(); overlay = null; last = null; sky = null; barbs.clearLayers(); }
@@ -365,6 +386,8 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     isOn: () => on,
     update: () => { if (on) refresh(); else loadWind(); }, // nouvelle position : on relit
     off: () => { if (on || radarOn) setShow({ clouds: false, rain: false, wind: false, radar: false }); },
+    // Carte ouverte par une icône d'un sujet (vent, ciel, tuiles de Balade ; 10/12/2026, demandé) : seul son interrupteur est montré ; null = tous.
+    only: (key) => { onlyKey = key; generic = key === null; onlyOpen = generic; paintOnly(); if (generic) more.hidden = true; }, // déroulés : chevron inutile tant que rien n'est allumé
     turnOn: (key) => { if (!show[key]) setShow(key === "radar" ? { clouds: false, rain: false, wind: false, radar: true } : { ...show, [key]: true, radar: false }); }, // comme un toucher sur l'interrupteur
     pause: () => { stop(); wantAt = null; if (step) goTo(0); },
     // Montre l'heure qui contient l'instant `ms` (étape dont la fin suit ms : départ 21:05 → 22:00, pluie de 21:00 à 22:00) ; hors des 12 h : « Maintenant ».
