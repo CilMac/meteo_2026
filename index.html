@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=9ad09357">
+<link rel="stylesheet" href="styles.css?v=64adcbda">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -290,7 +290,7 @@
         <ul>
           <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
           <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
-          <li>Barre <strong>verticale</strong> = mm ; barre <strong>horizontale</strong> = probabilité.</li>
+          <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
           <li><strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
           <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins. Ce n'est pas une vigilance officielle.</li>
@@ -417,7 +417,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T10:48Z" data-v="1def368e">10 décembre 2026 à 11:48</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T16:48Z" data-v="8990be3f">10 décembre 2026 à 17:48</time></span></p>
   </div>
 </dialog>
 
@@ -440,6 +440,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=5ff2a38b"></script>
+<script type="module" src="app.js?v=f590065b"></script>
 </body>
 </html>

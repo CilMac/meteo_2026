@@ -3,7 +3,7 @@
 import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4b899d30";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=b61b43c3";
+import { durationText } from "./home.js?v=3fbd386c";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=439326f8";
 

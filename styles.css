@@ -29,7 +29,7 @@
   --wind-bg: #f0f4ec; --wind-sel: #e2ebdc; --wind-border: #708868;
 
   /* données météo : teintes douces, petites surfaces uniquement */
-  --rain: #5b8fb0; --wind: #4a9387; --wind-2: #b3d8d1; --alert-yellow: #d9a400; --alert-orange: #d9822b; --alert-red: #c0392b; --extreme: #b5352a; --extreme-text: #b5352a; --fav-fill: #e8b923; --fav-edge: #a07a10; /* étoile des favoris */
+  --prob: #74808a; /* probabilité : ardoise, pour ne pas la confondre avec les mm en bleu (10/12/2026) */ --rain: #5b8fb0; --wind: #4a9387; --wind-2: #b3d8d1; --alert-yellow: #d9a400; --alert-orange: #d9822b; --alert-red: #c0392b; --extreme: #b5352a; --extreme-text: #b5352a; --fav-fill: #e8b923; --fav-edge: #a07a10; /* étoile des favoris */
   --trend-up: #2f7d4f; --trend-down: #a8412c; --trend-steady: #6f7d73; /* tendance de la pression ; rouge brique, pas celui des alertes */
 
   --fold-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23343c38' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5l7 7 7-7'/%3E%3C/svg%3E");
@@ -65,7 +65,7 @@
     --precip-bg: #27313a; --precip-sel: #33485a; --precip-border: #86a9c0;
     --temp-bg: #342e22; --temp-sel: #4a3f28; --temp-border: #cdab6e;
     --wind-bg: #2a322b; --wind-sel: #3a4b36; --wind-border: #93b08b;
-    --rain: #7fb3d6; --wind: #52c0b0; --wind-2: #2c6a62; --alert-yellow: #e6b800; --alert-orange: #e8923a; --alert-red: #e05a4b; --extreme-text: #f58d80; /* texte rouge lisible sur fond sombre */ --fav-fill: #e8b923; --fav-edge: #f3d36b;
+    --prob: #a3afb8; --rain: #7fb3d6; --wind: #52c0b0; --wind-2: #2c6a62; --alert-yellow: #e6b800; --alert-orange: #e8923a; --alert-red: #e05a4b; --extreme-text: #f58d80; /* texte rouge lisible sur fond sombre */ --fav-fill: #e8b923; --fav-edge: #f3d36b;
     --trend-up: #7cc79a; --trend-down: #f0957b; --trend-steady: #8e9a90;
   }
 }
@@ -418,7 +418,7 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 @media (max-width: 374px) { .walk-hp-t { min-height: 2.6em; align-items: center; } } /* « Pluie - probabilité » sur deux lignes : même hauteur à gauche, cadrans alignés */ .walk-hp-ico.is-hum { fill: var(--line-ico); } .walk-hp-ico.is-rain { fill: none; stroke: var(--rain); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .walk-hp-dial { width: min(104px, 100%); margin-top: 2px; } /* compact : 104 px (09/12/2026, C2), 150 avant */ .walk-dial { display: block; width: 100%; overflow: visible; }
 .walk-dial .seg { fill: none; stroke-width: 10; } .walk-dial .seg.is-hum { stroke: color-mix(in srgb, var(--line-ico) 75%, var(--day-track)); }
-.walk-dial .seg.is-low { stroke: color-mix(in srgb, var(--rain) 25%, var(--day-track)); } .walk-dial .seg.is-mid { stroke: color-mix(in srgb, var(--rain) 60%, var(--day-track)); } .walk-dial .seg.is-hi { stroke: var(--rain); }
+.walk-dial .seg.is-low { stroke: color-mix(in srgb, var(--prob) 25%, var(--day-track)); } .walk-dial .seg.is-mid { stroke: color-mix(in srgb, var(--prob) 60%, var(--day-track)); } .walk-dial .seg.is-hi { stroke: var(--prob); }
 .walk-dial .zone { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 3; } .walk-dial .med { stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
 .walk-dial .needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .walk-dial .hub { fill: var(--ink); }
 .walk-dial text { font-size: 10px; fill: var(--muted); font-family: var(--font-body); }
@@ -635,7 +635,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-sun-pill { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; background: var(--sun-pill); box-shadow: inset 0 0 0 1px var(--sun-pill-edge); color: var(--ink); font-size: 13.5px; line-height: 19px; white-space: nowrap; font-variant-numeric: tabular-nums; } .home-sun-pill.is-rise { background: var(--rise-pill); box-shadow: inset 0 0 0 1px var(--rise-pill-edge); } .home-h-icon { margin: 3px 0; font-size: 27px; line-height: 1.2; } .home-h-temp { font-size: 21px; font-weight: 500; line-height: 1.25; }
 .home-h-mm { margin-top: 2px; color: var(--muted); font-size: 14px; } .home-h-mm.is-wet { color: var(--ink); font-weight: 600; } .home-h-gust { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .home-h-temp.is-extreme, .home-h-gust.is-extreme { color: var(--extreme-text); font-weight: 700; } .home-temp.is-extreme { color: var(--extreme-text); } @media (max-width: 699px) { .home-h-gust.is-extreme { font-size: 14px; } }
-.home-h-prob { margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.25; } .hbar-box.home-h-bar { width: min(52px, 74%); height: 6px; margin: 3px 0 5px; } .home-h-bar .hbar { background: var(--rain); }
+.home-h-prob { margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.25; } .hbar-box.home-h-bar { width: min(52px, 74%); height: 6px; margin: 3px 0 5px; } .home-h-bar .hbar { background: var(--prob); }
 /* Sous la situation (26/11/2026) : pression (bouton) et vent, deux pastilles ; la seconde plus large pour « vent du nord-ouest ». */
 .home-chips { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 8px; margin-top: 14px; }
 .home-chips .home-baro { justify-content: center; min-width: 0; min-height: 50px; padding-inline: 6px; gap: 4px; border-color: var(--home-edge); background: color-mix(in srgb, var(--surface) 55%, transparent); }
@@ -657,6 +657,19 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-r, .home-wk-w { font-size: 14px; line-height: 1.25; } .home-wk-r b { color: var(--muted); font-weight: 600; white-space: nowrap; } .home-wk-r b.is-wet { color: var(--ink); font-weight: 700; }
 .home-wk-r { display: flex; align-items: center; gap: 4px; } /* jauge des mm à gauche (09/12/2026) */
 @media (min-width: 394px) and (max-width: 440px) { .home-wk-grid { column-gap: 6px; } } /* iPhone 402 px : avec la jauge, 8 px d'écart faisaient dépasser le vent de 7 px */
+.home-h-rain { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; } .home-h-rain .home-wk-gauge { height: calc(24px + var(--lift)); margin-block: .5px; } /* jauge des mm de l'heure (10/12/2026) */
+/* Tuile des heures (10/12/2026, demandé) : le contenu remonte de --lift (+ 3 px pris à la ligne « demain ») dans le vide du haut et la ligne des mm
+   grandit d'autant : hauteur de la tuile et autres lignes inchangées. Traits entre colonnes en fond, pour qu'ils ne remontent pas. */
+.home-hours { --lift: 8px; }
+.home-hours > .home-view { margin-top: calc(-1 * var(--lift)); }
+.home-hstrip { --gap-h: 5px; --hour-h: 19px; } /* températures resserrées (1,05 au lieu de 1,25), la place gagnée descend les heures sous « demain » (10/12/2026, demandé) */
+.home-hstrip .home-h-day { min-height: 13px; margin-bottom: var(--gap-h); line-height: 13px; }
+.home-hstrip .home-h-temp { line-height: 1.05; }
+.home-hstrip .home-h-walk { box-sizing: border-box; align-items: center; height: calc(var(--hour-h) + 16px); } /* même hauteur avec ou sans pastille de soleil : lignes alignées d'une colonne à l'autre */
+.home-hstrip .home-hour + .home-hour { border-left-color: transparent; background: linear-gradient(var(--line), var(--line)) 0 var(--lift) / 1px 100% no-repeat border-box; }
+@media (min-width: 700px) { .home-hours { --lift: 14px; } .home-hstrip { --gap-h: 6px; --hour-h: 23px; } }
+@media (min-width: 700px) and (min-height: 1000px) { .home-hstrip { --gap-h: 7px; --hour-h: 27px; } }
+@media (min-width: 700px) and (max-height: 900px), (max-height: 700px) { .home-hours { --lift: 4px; } } /* marges du haut déjà réduites */
 .home-wk-gauge { flex: none; display: flex; align-items: flex-end; width: 6px; height: 30px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .home-wk-gauge > span { width: 100%; border-radius: 3px; background: var(--rain); } .home-wk-gauge > span.is-over { background: var(--alert-red); } .home-wk-gauge.is-missing { visibility: hidden; }
 .home-wk-w .nw { white-space: nowrap; } .home-wk-w .vane { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
