@@ -342,7 +342,7 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 /* Balade dans l'heure : icône d'imperméable discrète à côté de « Carte » ; fenêtre avec verdict, frise de pluie, détails */
 /* Balade ? en plein écran (07/12/2026, choix B) : bandeau de l'écran (pilule de retour, titre, réglette), contenu en colonne centrée qui défile dessous. */
 dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-.walk-body { padding: 14px var(--side) calc(30px + env(safe-area-inset-bottom)); touch-action: pan-y; }
+.walk-body { padding: 14px var(--side) calc(30px + env(safe-area-inset-bottom)); touch-action: pan-y; overflow-x: hidden; }
 .walk-verdict { display: block; padding: 0; border-radius: var(--radius-card); border: 1px solid var(--line); border-left-width: 7px; background: var(--note); }
 .walk-verdict.is-go { border-left-color: var(--success-border); background: var(--success); }
 .walk-verdict.is-short, .walk-verdict.is-light { border-left-color: var(--alert-yellow); background: var(--attention); }
@@ -431,11 +431,11 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-msg.is-err { padding: 8px 10px; border-radius: 8px; background: var(--error); border: 1px solid var(--error-border); }
 
 /* En-tête de « Balade ? » (06/12/2026, choix A) : titre et « lieu · départ … » à gauche ; capsule ‹ | › | ✕ du détail d'un jour à droite */
-.walk-head { display: block; flex: none; padding: calc(12px + env(safe-area-inset-top)) var(--side) 6px; background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
+.walk-head { display: block; flex: none; padding: calc(12px + env(safe-area-inset-top)) var(--side) 10px; background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
 .walk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 /* « 12 h » (07/12/2026) : bleu pâle = ouvre une autre fenêtre ; à la hauteur du rond de retour */
 .btn.nav-sq.walk-12h { width: auto; min-height: 44px; padding: 0 12px; font: 700 16px/1 var(--font-body); font-variant-numeric: tabular-nums; }
-.walk-ruler { margin-top: 8px; }
+.walk-ruler { margin: 10px 0 12px; } /* entre la pluie et le soleil (10/12/2026) */
 .walk-titles { flex: 1 1 auto; min-width: 0; }
 .walk-titles h2 { flex: none; margin: 0; }
 /* « ↺ maint. » (08/12/2026) : à droite de la ligne du titre, sous « 12 h » ; place réservée à droite pour que le texte se replie avant lui */
@@ -447,12 +447,14 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-when { color: var(--primary); font-size: 17px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; } .walk-left { color: var(--muted); font-weight: 400; } /* « - dans 1 h 02 min » (08/12/2026) */
 /* Titres en haut à gauche (07/12/2026, maquette maquettes/titres-haut.html, choix 2) : un seul titre par écran, en Georgia 28 px ;
    le lieu (repère, 16 px gris foncé) et le sous-titre (départ 17 px, « Dans 4 jours » 15 px) au second rang. */
-#walk-title { font: 400 28px/1.2 var(--font-title); }
+#walk-title, #walk12-title { font: 400 28px/1.2 var(--font-title); }
 
 /* Les 12 prochaines heures (07/12/2026, maquette maquettes/balade-12h.html) : affichage seul, une ligne par heure */
-dialog.walk12-modal { width: min(480px, calc(100vw - 24px)); }
-.walk-src { margin: 14px 0 4px; } .walk12-src { flex: none; margin: 0; padding: 6px 20px 10px; } /* attributions de Balade et « 12 h » (09/12/2026) */
-.walk12-sub { margin: -4px 20px 4px; color: var(--muted); font-size: 14px; }
+/* Plein écran (10/12/2026, demandé) : même en-tête que Balade ; colonne de 760 px au plus, au-delà les valeurs d'une même heure seraient trop éloignées */
+dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.walk12-body { padding: 12px var(--side) 14px; }
+.walk-src { margin: 14px 0 4px; } .walk12-modal > .walk12-src { flex: none; /* plus fort que .home-src, qui prendrait toute la hauteur */ margin: 0; padding: 6px var(--side) calc(10px + env(safe-area-inset-bottom)); } /* attributions de Balade et « 12 h » (09/12/2026) */
+.walk12-sub { flex: none; color: var(--muted); font-size: 14px; }
 .w12-grid { display: grid; grid-template-columns: minmax(max-content, 1fr) 26px minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 1fr) minmax(max-content, 1.2fr); /* espace libre réparti entre les colonnes (07/12/2026, demandé), comme les 7 jours */ column-gap: 8px; font-variant-numeric: tabular-nums; }
 .w12-row { display: contents; }
 .w12-row > * { display: flex; align-items: center; min-height: 46px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
@@ -472,11 +474,12 @@ dialog.walk12-modal { width: min(480px, calc(100vw - 24px)); }
 .w12-g { margin-left: 3px; color: var(--muted); font-size: 12.5px; } .w12-g.is-hi { color: var(--extreme-text); font-weight: 700; }
 .w12-sun { grid-column: 1 / -1; padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: var(--sun-pill); color: var(--ink); font-size: 13.5px; }
 .w12-sun.is-rise { background: var(--rise-pill); }
+@media (min-width: 700px) { .w12-row > * { min-height: 50px; } .w12-head > * { min-height: 0; font-size: 14px; } .w12-pill, .w12-mm b { font-size: 17px; } .w12-pill { min-width: 54px; } .w12-sky { font-size: 25px; } .w12-t b { font-size: 20px; } .w12-t small, .w12-g { font-size: 14px; } .w12-p, .w12-w { font-size: 17px; } .w12-sun { font-size: 15px; } .modal-body .w12-notes li { font-size: 14.5px; } } /* grand écran : plus lisible, la place ne manque plus (10/12/2026) */
 .w12-notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); } .modal-body .w12-notes li { font-size: 13.5px; line-height: 1.45; }
 /* 09/12/2026 (constaté sur iPhone à 402 px : tableau rogné à droite, 350 px de contenu pour 334) : jusqu'à 440 px, « raf. » toujours sous
    la vitesse (choix de l'utilisateur), écarts de 6 px, colonnes à leur largeur naturelle, le vent prend le reste */
-@media (max-width: 440px) { .w12-grid { column-gap: 6px; grid-template-columns: max-content 26px max-content max-content max-content auto; } .w12-w { display: block; padding-top: 7px; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } }
-@media (max-width: 360px) { .w12-grid { column-gap: 5px; } .walk12-modal .modal-head, .walk12-modal .modal-body { padding-left: 12px; padding-right: 12px; } .walk12-sub { margin-left: 12px; } .w12-pill { min-width: 38px; padding: 3px 4px; } .w12-grid { grid-template-columns: auto 22px auto minmax(52px, 1fr) auto auto; } .w12-sky { font-size: 19px; } .w12-w { display: block; padding-top: 7px; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } }
+@media (max-width: 440px) { .w12-grid { column-gap: 6px; grid-template-columns: minmax(max-content, 1fr) 26px minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 1fr) minmax(max-content, 1fr); } .w12-row:not(.w12-head) > * { min-height: 45px; padding: 3px 0; } .w12-row:not(.w12-head) > .w12-w { display: block; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } } /* 45 px par ligne : les 12 heures tiennent sur iPhone, zones réservées comprises */
+@media (max-width: 360px) { .w12-grid { column-gap: 5px; } dialog.walk12-modal { --side: 12px; } .w12-pill { min-width: 38px; padding: 3px 4px; } .w12-grid { grid-template-columns: auto 22px auto minmax(52px, 1fr) auto auto; } .w12-sky { font-size: 19px; } .w12-w { display: block; padding-top: 7px; line-height: 1.25; } .w12-g { display: block; margin-left: 0; } }
 
 /* Écran d'accueil (25/11/2026) : plein écran, une zone par sujet, tons crème */
 dialog.home { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
@@ -499,7 +502,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .map-dlg.is-bare .leaflet-top { top: env(safe-area-inset-top); }
 .map-bare.is-on a, .map-dlg.is-bare .map-bare a { background: var(--precip-sel) !important; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left)); background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
-.map-head h2 { margin: 0; font: 400 24px/1.2 var(--font-title); } .map-head h2 span { color: var(--muted); font: 15px var(--font-body); }
+.map-titles { min-width: 0; } .map-titles p { margin: 0; } .map-head h2 { margin: 0; font: 400 24px/1.2 var(--font-title); } .map-head h2 span { color: var(--muted); font: 15px var(--font-body); }
 #home-map-close { width: 50px; min-height: 50px; padding: 0; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); font-size: 20px; }
 .map-full { flex: 1; min-height: 0; z-index: 0; background: var(--note); } .map-full img { max-width: none; } .map-full.leaflet-container { font: inherit; } .map-full .leaflet-control-attribution { font-size: 13px; line-height: 1.4; } /* crédit du relief sur une ligne dès 375 px (14 px : 378 px, 3 de trop) ; Leaflet met 12 px */
 .map-dlg .sky-status { margin: 0; padding: 6px 18px; }
@@ -755,7 +758,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 /* Détail d'un jour (28/11/2026, maquette maquettes/detail-jour.html) : reprend l'écran d'accueil (classe .home), un seul bouton en haut à droite. */
 .day-title { margin: 0; min-width: 0; font: 400 28px/1.2 var(--font-title); }
 .day #day-when { font-size: 15px; } .day .day-kicker { margin-top: 4px; }
-@media (max-width: 350px) { .day-title, #walk-title { font-size: 25px; } } /* « Dimanche 28 septembre » (le plus long) sur une ligne à 320 px */
+@media (max-width: 350px) { .day-title, #walk-title, #walk12-title { font-size: 25px; } } /* « Dimanche 28 septembre » (le plus long) sur une ligne à 320 px */
 .day .home-head { flex-direction: column; align-items: flex-start; gap: 0; } .day .home-when { margin-right: 0; }
 /* Haut du détail d'un jour (07/12/2026, maquette maquettes/retour-jour.html) : pilule de retour bleu pâle (mène à un autre écran, comme
    les boutons .go), réglette des 7 jours à droite (passe dessous si le nom du lieu est long), surtitre gris en capitales. */
@@ -766,9 +769,9 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--precip-border); border-radius: 50%; background: var(--precip-sel); color: var(--primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .day-back:active { transform: scale(.94); }
 .day-back svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.back-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--ink) 75%, transparent); font: 600 16px/1.25 var(--font-body); }
-.day-days { flex: 1 1 190px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 3px; max-width: 260px; margin-left: auto; }
-.day-days button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 40px; justify-content: center; padding: 0; border: 0; background: none; color: var(--muted); font: 12.5px/1.2 var(--font-body); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.back-name { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; color: color-mix(in srgb, var(--ink) 75%, transparent); font: 600 16px/1.25 var(--font-body); }
+.day-days { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 3px; } /* fixés en bas, dans le pied (10/12/2026, demandé) */
+.day-days button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 44px; justify-content: center; padding: 0; border: 0; background: none; color: var(--muted); font: 14px/1.2 var(--font-body); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .day-days i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .day-days .is-on { color: var(--primary); font-weight: 700; } .day-days .is-on i { height: 10px; margin-top: -2px; background: var(--primary); opacity: .85; }
 .day-days button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
@@ -854,6 +857,9 @@ span.pl-pick { cursor: default; }
 .mini-bar .mb-wx { flex: none; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mini-bar .mb-sp { flex: 1; }
 .mini-bar .btn.nav-sq { width: 40px; min-height: 40px; border-radius: 12px; } .mini-bar .home-i { font: italic 700 19px/1 var(--font-title); } .mini-bar .mini-svg { width: 20px; height: 20px; }
+/* 10/12/2026 (demandé) : épingle (position de l'appareil), et dans Balade coordonnées sous le nom, dans la hauteur du rond ← */
+.back-n { overflow: hidden; text-overflow: ellipsis; } .back-n .pin { margin-right: 4px; font-size: 14px; }
+.back-gps { color: var(--muted); font-weight: 400; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .back-lead.is-small { flex: 0 1 auto; gap: 8px; } .back-lead.is-small .day-back { width: 36px; height: 36px; } .back-lead.is-small svg { width: 17px; height: 17px; } .back-lead.is-small .back-name { font-size: 15px; }
 @media (max-width: 350px) { .mini-bar .mb-wx { font-size: 14.5px; } }
 /* Bandeau resserré sur téléphone (07/12/2026, même lot) : rien d'enlevé, tailles et marges réduites. */

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=64adcbda">
+<link rel="stylesheet" href="styles.css?v=24134f85">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -81,7 +81,8 @@
      (à votre position sur « Ici », lieu choisi sur « Ailleurs ») -->
 <dialog id="home-map-dlg" class="map-dlg" aria-labelledby="home-map-title">
   <div class="map-head">
-    <h2 id="home-map-title">Carte <span>· à votre position</span></h2>
+    <!-- 10/12/2026 (demandé) : coordonnées du lieu marqué, dans la hauteur du ✕ ; « carte seule » les cache avec l'en-tête -->
+    <div class="map-titles"><h2 id="home-map-title">Carte <span>· à votre position</span></h2><p id="home-map-gps" class="back-gps"></p></div>
     <button type="button" id="home-map-close" class="btn" aria-label="Fermer" title="Fermer">✕</button>
   </div>
   <div id="home-map" class="map-full" role="region" aria-label="Carte de votre position"></div>
@@ -92,10 +93,9 @@
   <div class="home-in" tabindex="-1" autofocus>
     <header class="home-top">
       <!-- 07/12/2026 (maquette maquettes/retour-jour.html, choix 1A 2A 3A, bleu pâle) : pilule de retour vers l'écran d'où l'on vient
-           (nom de son lieu), réglette des 7 jours à la place de ‹ ›, surtitre « Détail de la journée » -->
+           (nom de son lieu), réglette des 7 jours (en bas depuis le 10/12/2026) à la place de ‹ ›, surtitre « Détail de la journée » -->
       <div class="day-nav">
         <div class="back-lead"><button type="button" id="day-close" class="day-back" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg></button><b id="day-back-name" class="back-name"></b></div>
-        <div id="day-days" class="day-days" role="group" aria-label="Jour affiché"></div>
       </div>
       <div class="home-head">
         <p class="day-kicker">Détail de la journée</p>
@@ -106,6 +106,8 @@
     </header>
     <div id="day-body" class="home-body"></div>
     <div class="home-foot day-foot">
+      <!-- 10/12/2026 (demandé, maquette maquettes/reglettes.html, choix C) : les 7 jours fixés en bas, toujours visibles -->
+      <div id="day-days" class="day-days" role="group" aria-label="Jour affiché"></div>
       <p class="home-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a></p>
     </div>
   </div>
@@ -127,19 +129,24 @@
            du titre, sous « 12 h » (le texte se replie avant lui) ; caché pour un départ dans l'heure -->
       <button type="button" id="walk-now" class="home-now-btn walk-now" title="Revenir au départ dans l'heure" aria-label="Revenir au départ dans l'heure" hidden>↺ maint.</button>
     </div>
+  </div>
+  <!-- 10/12/2026 (demandé, maquette maquettes/reglettes.html) : réglette sous la pluie, au-dessus du soleil, comme sur Ici et Ailleurs.
+       Elle reste en place quand le contenu glisse : walk-main (verdict … pluie) et walk-rest (soleil …) sont redessinés autour d'elle. -->
+  <div class="modal-body walk-body" id="walk-body">
+    <div id="walk-main" class="walk-part" aria-live="polite"></div>
     <div class="home-ruler walk-ruler">
       <div class="home-rtrack" id="walk-rtrack" tabindex="0" role="slider" aria-label="Heure de départ, sur 24 heures" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div class="home-rwin" id="walk-rwin"></div></div>
       <div class="home-rlab" id="walk-rlab" aria-hidden="true"></div>
     </div>
+    <div id="walk-rest" class="walk-part" aria-live="polite"></div>
   </div>
-  <div class="modal-body walk-body" id="walk-body" aria-live="polite"></div>
 </dialog>
 <dialog id="walk12" class="modal walk12-modal" aria-labelledby="walk12-title">
-  <div class="modal-head">
-    <h2 id="walk12-title">Les 12 prochaines heures</h2>
-    <button type="button" id="walk12-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
+  <!-- 10/12/2026 (demandé) : plein écran, en-tête de Balade (rond ← seul cliquable : retour à Balade) -->
+  <div class="modal-head walk-head">
+    <div class="walk-top"><div class="back-lead"><button type="button" id="walk12-close" class="day-back" aria-label="Retour à Balade" title="Retour à Balade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg></button><b id="walk12-name" class="back-name"></b></div><span class="walk12-sub" id="walk12-sub"></span></div>
+    <div class="walk-titles"><h2 id="walk12-title">Les 12 prochaines heures</h2></div>
   </div>
-  <p class="walk12-sub" id="walk12-sub"></p>
   <div class="modal-body walk12-body" id="walk12-body"></div>
   <!-- 09/12/2026 : attribution obligatoire, toujours visible (absente jusque-là) -->
   <p class="home-src walk12-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a></p>
@@ -239,7 +246,7 @@
       <details class="howto help-fold">
         <summary><span class="help-ico" aria-hidden="true">📅</span>Détail d'un jour</summary>
         <ul>
-          <li><strong>Ouvert</strong> en touchant le nom d'un jour, pour le lieu de l'écran. Bandeau bleu-gris. La <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;») : le jour affiché en bleu, toucher un autre y mène.</li>
+          <li><strong>Ouvert</strong> en touchant le nom d'un jour, pour le lieu de l'écran. Bandeau bleu-gris. La <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;»), toujours visible en bas : le jour affiché en bleu, toucher un autre y mène.</li>
           <li><strong>En haut</strong> : ciel, minimale et maximale, ressenti, lever et coucher, durée du jour, vent max et rafales max. Aujourd'hui et demain, «&nbsp;soleil 30 min / 8 h 36&nbsp;» : ensoleillement prévu sur la durée du jour, peu sûr (d'où rien au-delà).</li>
           <li><strong>Pluie</strong>, une ligne par sujet : <strong>%</strong> la probabilité la plus forte et son heure ; <strong>goutte</strong> le moment où il tombe le plus (ou «&nbsp;0 mm&nbsp;») ; <strong>flocon</strong> la neige, déjà comptée en eau dans les mm.</li>
           <li><strong>Heure par heure</strong> : un bâton par heure, plein à 3 mm, rouge au-delà. Bâtons égaux à la suite (au-delà de demain) : ECMWF ne donne la pluie que par blocs de 3 à 6 heures, l'heure exacte n'est pas connue.</li>
@@ -252,7 +259,8 @@
         <summary><span class="help-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg></span>Balade ?</summary>
         <ul>
           <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ ; toucher son bandeau déplie l'explication.</li>
-          <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong> le choisit (trait = minuit) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
+          <li><strong>En haut</strong> : le lieu (épingle rouge = votre position) et ses coordonnées GPS.</li>
+          <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (trait = minuit) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
           <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la frise ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
           <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
           <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
@@ -260,7 +268,7 @@
           <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
           <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
           <li><strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). <strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
-          <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, une ligne par heure, mêmes données. La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
+          <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, en plein écran, une ligne par heure, mêmes données ; ← revient à Balade. La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
         </ul>
       </details>
 
@@ -268,6 +276,7 @@
         <summary><span class="help-ico" aria-hidden="true">🗺️</span>La carte</summary>
         <ul>
           <li><strong>Ouverte</strong> par le bouton du bas, le ciel (Pluie allumée) ou le vent (Vent allumé) ; ouverte ainsi, ou depuis Balade, elle ne montre que cet interrupteur-là ; le chevron à sa gauche déroule les autres. Par le bouton du bas, tous sont affichés, puis repliés dès qu'un calque est allumé. Replié, seuls restent les calques allumés. La flèche du vent, en haut à droite, reste toujours affichée. Point bleu : votre position (le disque = la précision) ; anneau : le lieu d'Ailleurs ; la cible recentre.</li>
+          <li><strong>Sous le titre</strong> : les coordonnées GPS du lieu marqué (elles ne changent pas quand vous déplacez la carte).</li>
           <li><strong>Quatre coins</strong> (premier bouton) : la carte seule ; le même bouton ramène le reste.</li>
           <li><strong>Montagne</strong> : fond relief. <strong>Globe</strong> : fond satellite (photos prises par beau temps, parfois anciennes : ce ne sont pas les nuages d'aujourd'hui). <strong>Manche à air</strong> : stations d'aéroport (toucher une station : son dernier relevé).</li>
           <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (▶ les fait défiler). Barbules en km/h : demi-trait 5, trait 10, triangle 50.</li>
@@ -408,7 +417,7 @@
           <summary>Qualité</summary>
           <ul>
             <li>Environ 200 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
-            <li>Un script de contrôle sur de vraies données pour les 9 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
+            <li>Un script de contrôle sur de vraies données pour les 8 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
             <li>Accessibilité : onglets et fenêtres utilisables au clavier, états signalés autrement que par la couleur, zones tactiles d'au moins 44 px, contrastes texte et fond mesurés au-dessus de 4,5:1.</li>
           </ul>
         </details>
@@ -417,7 +426,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T16:48Z" data-v="8990be3f">10 décembre 2026 à 17:48</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T17:29Z" data-v="6811f2b7">10 décembre 2026 à 18:29</time></span></p>
   </div>
 </dialog>
 
@@ -440,6 +449,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=f590065b"></script>
+<script type="module" src="app.js?v=516e4913"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=439326f8";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=3fbd386c";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=561a2f07";
+import { isExtremeTemp, isExtremeGust } from "./home.js?v=be76a7a5";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },

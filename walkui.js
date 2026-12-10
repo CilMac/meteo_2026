@@ -2,10 +2,11 @@
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
 import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4b899d30";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
+import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=3fbd386c";
+import { durationText } from "./home.js?v=be76a7a5";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0 } from "./weather-render.js?v=439326f8";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=561a2f07";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -117,11 +118,12 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     const c1 = cell("w12-sky"); c1.textContent = sky ? sky.icon : "·"; c1.title = sky ? sky.label : "Ciel inconnu"; c1.setAttribute("aria-label", c1.title);
     const c2 = cell("w12-t"); c2.append(el("b", "", h.temp === null ? "—" : `${num0(h.temp)}°`), el("small", "", `ress. ${h.feels === null ? "—" : `${num0(h.feels)}°`}`));
     const c3 = cell("w12-r");
-    const box = el("span", "w12-box"), bar = el("i", h.mm > FULL_MMH ? "is-over" : "");
-    bar.style.height = `${h.mm > 0 ? Math.max(8, Math.min(100, (h.mm / FULL_MMH) * 100)) : 0}%`;
+    const mm = h.mm === null ? null : Math.round(h.mm * 10) / 10; // au dixième affiché : pas de barre ni de gras devant « 0 mm »
+    const box = el("span", "w12-box"), bar = el("i", mm > FULL_MMH ? "is-over" : "");
+    bar.style.height = `${mm > 0 ? Math.max(8, Math.min(100, (mm / FULL_MMH) * 100)) : 0}%`;
     box.append(bar); box.setAttribute("aria-hidden", "true");
     const mmTxt = el("span", "w12-mm");
-    mmTxt.append(el("b", h.mm ? "" : "is-dry", h.mm === null ? "—" : `${nf1.format(h.mm)} mm`));
+    mmTxt.append(el("b", mm ? "" : "is-dry", mm === null ? "—" : `${nf1.format(mm)} mm`));
     if (h.snow > 0) mmTxt.append(el("small", "", `dont ${nf1.format(h.snow)} cm de neige`));
     c3.append(box, mmTxt);
     const c4 = cell(`w12-p${h.prob >= RISK_PCT ? " is-hi" : ""}`); c4.textContent = h.prob === null ? "—" : `${num0(h.prob)} %`;
@@ -217,7 +219,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
     return e;
   };
-  const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
+  const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), main = $("walk-main"), rest = $("walk-rest"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
   // Départ : « maintenant + offset heures », ou une heure fixe (anchor, ms) choisie en touchant une heure de « Lieu actuel ».
   let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, verdictOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
   const startMs = () => anchor ?? Date.now() + offset * HOUR_MS;
@@ -257,8 +259,8 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     // Réglette : départ = maintenant + N heures, donc « dans N h » rond ; heure touchée : départ fixe, compte qui baisse (minuteur ci-dessous).
     const left = anchor === null ? offset * 60 : Math.ceil((anchor - Date.now()) / 60000);
     if (!isNow && left >= 1) when.append(el("span", "walk-left", `\u00a0-\u00a0dans ${durationText(left)}`));
-    const name = getHere()?.name ?? "";
-    $("walk-back-name").textContent = name; // le lieu de l'écran (à côté du rond ←, en texte : où l'on est)
+    const place = getHere(), name = place?.name ?? "";
+    fillBackName($("walk-back-name"), name, { here: place?.here, gps: place ? formatCoords(place.lat, place.lon) : null }); // le lieu de l'écran et ses coordonnées (à côté du rond ←, en texte : où l'on est)
     $("walk-close").title = name ? `Retour à ${name}` : "Retour"; $("walk-close").setAttribute("aria-label", $("walk-close").title);
     placeWin(anchor === null ? offset : pos(anchor), false);
     rt.setAttribute("aria-valuenow", String(slot()));
@@ -355,15 +357,16 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       kids.push(mapTap(rain, "rain"));
     }
     kids.push(...obs);
-    // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la frise ; compte à rebours seulement pour un
+    const after = []; // sous la réglette
+    // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la réglette ; compte à rebours seulement pour un
     // départ dans l'heure (sinon : heures seules, sans ambiguïté entre « depuis maintenant » et « depuis le départ »).
-    if (advice.level !== "unknown") { const band = getSunBand(start, isNow); if (band) kids.push(band); }
+    if (advice.level !== "unknown") { const band = getSunBand(start, isNow); if (band) after.push(band); }
     if (advice.remarks?.length) {
       const ul = el("ul", "walk-remarks");
       for (const r of advice.remarks) { const li = el("li", `is-${r.sev}`); li.append(el("span", "walk-r-ico", r.icon), el("span", "", r.text)); ul.append(li); }
-      kids.push(el("h4", "walk-h", "À savoir"), ul);
+      after.push(el("h4", "walk-h", "À savoir"), ul);
     }
-    if (advice.facts.length) { const ul = el("ul", "walk-facts"); advice.facts.forEach((f) => ul.append(el("li", "", f))); kids.push(ul); }
+    if (advice.facts.length) { const ul = el("ul", "walk-facts"); advice.facts.forEach((f) => ul.append(el("li", "", f))); after.push(ul); }
     // Modèles et précautions : repliés (demande de l'utilisateur, 22/11/2026) ; l'état ouvert/fermé est gardé d'un départ à l'autre
     const more = el("details", "howto walk-more");
     more.open = moreOpen;
@@ -372,8 +375,8 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     foldTip(more, "les modèles utilisés et les précautions");
     if (sources) more.append(el("p", "small walk-sources", sources));
     more.append(el("p", "muted small walk-note", `Calculé à ${fmtTime(at)} avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour l'écran (modèles ci-dessus), ${getHere()?.here === false ? "pour le lieu choisi, arrondi à 1 km" : "pour votre position arrondie à 1 km"}. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
-    kids.push(more, attribution(obs.length > 0));
-    body.replaceChildren(...kids);
+    after.push(more, attribution(obs.length > 0));
+    main.replaceChildren(...kids); rest.replaceChildren(...after); // la réglette, entre les deux, n'est jamais retirée (elle garde le focus)
   }
 
   // Humidité habituelle (humnorm.js) : 24 heures locales pour le lieu et la date ; lue une fois, gardée dans le navigateur. Pendant la
@@ -417,14 +420,15 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null && offset === 0, { prob: at.prob, probHours, norm: normAt(start) });
   }
 
+  const say = (p) => { main.replaceChildren(p); rest.replaceChildren(); };
   async function load() {
     const here = getHere();
-    if (!here) { body.replaceChildren(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
+    if (!here) { say(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
     const key = `${here.lat.toFixed(2)},${here.lon.toFixed(2)},${(here.models ?? []).join("+")}`;
     if (cache && Date.now() - cache.at < CACHE_MS && cache.key === key) { show(); return; }
     const id = ++seq;
     syncStepper(startMs());
-    body.replaceChildren(el("p", "walk-msg", "Lecture des prévisions à 15 minutes…"));
+    say(el("p", "walk-msg", "Lecture des prévisions à 15 minutes…"));
     try {
       const now = Date.now();
       const { rows, hourly } = await fetchNextHour(here, { now });
@@ -433,7 +437,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       show();
     } catch (e) {
       if (id !== seq) return;
-      body.replaceChildren(el("p", "walk-msg is-err", `Prévisions à 15 minutes indisponibles : ${e instanceof WalkError ? e.message : "erreur inattendue"}. Réessayez dans un moment.`));
+      say(el("p", "walk-msg is-err", `Prévisions à 15 minutes indisponibles : ${e instanceof WalkError ? e.message : "erreur inattendue"}. Réessayez dans un moment.`));
     }
   }
 
@@ -468,15 +472,16 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   // ou d'un geste vif, il sort d'un côté et le départ suivant (ou précédent) entre de l'autre. Au bout, il revient en place.
   let dragEnd = 0, anim = 0;
   const SWIPE_PX = () => Math.min(body.clientWidth / 4, 90); // seuil d'un changement d'heure : un quart de la largeur, 90 px au plus (Mac : la fenêtre est large)
-  const slideBack = () => { body.style.transition = "transform .2s ease-out, opacity .2s"; body.style.transform = ""; body.style.opacity = ""; };
+  // Seuls les contenus glissent ; la réglette, entre les deux, reste en place (10/12/2026).
+  const paint = (transition, x, opacity) => { for (const p of [main, rest]) { p.style.transition = transition; p.style.transform = x ? `translateX(${x}px)` : ""; p.style.opacity = opacity; } };
+  const slideBack = () => paint("transform .2s ease-out, opacity .2s", 0, "");
   const slide = (d) => { // d = +1 : départ plus tard (le contenu part à gauche)
     const id = ++anim, w = body.clientWidth;
-    body.style.transition = "transform .14s ease-in, opacity .14s"; body.style.transform = `translateX(${-d * w * 0.4}px)`; body.style.opacity = "0";
+    paint("transform .14s ease-in, opacity .14s", -d * w * 0.4, "0");
     setTimeout(() => {
       if (id !== anim) return;
       if (!step(d)) { slideBack(); return; }
-      body.scrollTop = 0;
-      body.style.transition = "none"; body.style.transform = `translateX(${d * w * 0.4}px)`;
+      paint("none", d * w * 0.4, "0"); // le défilement vertical est gardé, comme sur Ici
       void body.offsetWidth;
       slideBack();
     }, 140);
@@ -494,7 +499,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     }
     const t = performance.now(); g.vx = (e.clientX - g.lx) / Math.max(1, t - g.lt); g.lx = e.clientX; g.lt = t;
     const blocked = !canStep(dx < 0 ? 1 : -1), f = blocked ? 0.25 : 1; // résistance au bout
-    body.style.transition = "none"; body.style.transform = `translateX(${dx * f}px)`; body.style.opacity = String(1 - Math.min(0.5, Math.abs(dx * f) / body.clientWidth));
+    paint("none", dx * f, String(1 - Math.min(0.5, Math.abs(dx * f) / body.clientWidth)));
   });
   const gEnd = (e) => {
     if (!g) return;
@@ -531,13 +536,14 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const d = ws > 0 ? 1 : -1, w = body.clientWidth;
     if (Math.abs(ws) > SWIPE_PX() && canStep(d)) { wState = "done"; ws = 0; slide(d); wt = setTimeout(() => { wState = null; }, 250); return; }
     const f = canStep(d) ? 1 : 0.25; // résistance au bout
-    body.style.transition = "none"; body.style.transform = `translateX(${-ws * f}px)`; body.style.opacity = String(1 - Math.min(0.5, Math.abs(ws * f) / w));
+    paint("none", -ws * f, String(1 - Math.min(0.5, Math.abs(ws * f) / w)));
     wt = setTimeout(() => { wState = null; ws = 0; slideBack(); }, 160);
   }, { passive: false });
 
   // Réglette : toucher ou faire glisser ; clavier : flèches (1 h), Page préc./suiv. (4 h), Début, Fin.
   const fromX = (cx) => { const r = rt.getBoundingClientRect(); return Math.max(0, Math.min(MAX_OFFSET_H, ((cx - r.left) / r.width) * SLOTS - 0.5)); };
   let rd = false;
+  for (const t of ["pointerdown", "touchstart"]) rt.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // la réglette est dans le contenu : la tirer ne le fait pas glisser
   rt.addEventListener("pointerdown", (e) => { if (e.button) return; rd = true; try { rt.setPointerCapture(e.pointerId); } catch { /* idem */ } placeWin(fromX(e.clientX), true); });
   rt.addEventListener("pointermove", (e) => { if (rd) placeWin(fromX(e.clientX), true); });
   const rUp = (e) => { if (!rd) return; rd = false; if (!goSlot(Math.round(fromX(e.clientX)))) syncStepper(startMs()); };
@@ -549,11 +555,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   });
 
   // « 12 h » : les mêmes données que Balade (en mémoire, ou relues si elles ont plus de 5 min ou concernent un autre lieu).
-  const d12 = $("walk12"), b12 = $("walk12-body"), sub12 = $("walk12-sub");
+  const d12 = $("walk12"), b12 = $("walk12-body"), sub12 = $("walk12-sub"); // plein écran depuis le 10/12/2026
   let seq12 = 0;
   async function open12() {
     const here = getHere(), id = ++seq12;
-    sub12.textContent = here?.name ?? "";
+    fillBackName($("walk12-name"), here?.name ?? "", { here: here?.here }); sub12.textContent = "";
     if (!d12.open) d12.showModal();
     b12.scrollTop = 0;
     if (!here) { b12.replaceChildren(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
@@ -571,11 +577,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       }
     }
     const hours = walkHours(cache.rows, cache.hourly, Date.now(), (t) => fmtTime(t).endsWith(":00"), 12);
-    sub12.textContent = `${here.name ?? ""}${here.name ? " · " : ""}calculé à ${fmtTime(cache.at)}`;
+    sub12.textContent = `calculé à ${fmtTime(cache.at)}`;
     if (!hours.length) { b12.replaceChildren(el("p", "walk-msg is-err", "Prévisions heure par heure indisponibles pour ce lieu.")); return; }
     const notes = el("ul", "w12-notes");
     notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en rouge dès ${GUST_WARN} km/h.`));
-    const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null } })); // la visibilité n'est pas affichée ici
+    const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici
     const models = walkSources(steps, { prob: hours.find((h) => h.probSrc)?.probSrc ?? null });
     if (models) notes.append(el("li", "", models));
     b12.replaceChildren(hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
@@ -583,18 +589,13 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   $("walk-12h").addEventListener("click", open12);
   $("walk12-close").addEventListener("click", () => d12.close());
   d12.addEventListener("close", () => { seq12++; if (dlg.open) $("walk-12h").focus(); });
-  d12.addEventListener("click", (e) => {
-    if (e.target !== d12) return;
-    const r = d12.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d12.close();
-  });
 
   let returnFocus = null;
   const open = (at, from) => {
     t0 = Date.now();
     anchor = Number.isFinite(at) && at > t0 ? Math.min(at, latestMs()) : null; offset = 0;
     returnFocus = from ?? null;
-    ++anim; body.style.transition = "none"; body.style.transform = ""; body.style.opacity = "";
+    ++anim; paint("none", 0, "");
     drawRuler();
     dlg.showModal(); body.scrollTop = 0; load(); tickLeft();
   };

@@ -10,7 +10,6 @@ export const FAVORITES = [
   { id: "strasbourg", name: "Strasbourg", country: "France", countryCode: "FR", latitude: 48.58392, longitude: 7.74553, timezone: "Europe/Paris" },
   { id: "montreal", name: "Montréal", country: "Canada", countryCode: "CA", latitude: 45.50884, longitude: -73.58781, timezone: "America/Toronto" },
   { id: "perigueux", name: "Périgueux", country: "France", countryCode: "FR", latitude: 45.18691, longitude: 0.71439, timezone: "Europe/Paris" },
-  { id: "sarzeau", name: "Sarzeau", country: "France", countryCode: "FR", latitude: 47.52746, longitude: -2.76996, timezone: "Europe/Paris" }, // 29/11/2026, demandé (géocodage Open-Meteo, Morbihan)
   { id: "tokyo", name: "Tokyo", country: "Japon", countryCode: "JP", latitude: 35.6895, longitude: 139.69171, timezone: "Asia/Tokyo" },
 ];
 

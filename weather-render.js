@@ -173,6 +173,11 @@ function h(tag, props = {}, ...children) {
 
 // Épingle rouge = position actuelle de l'appareil, et rien d'autre (écran « Ici »).
 export const buildPin = () => h("span", { class: "pin", "aria-hidden": "true", text: "📍" });
+// Lieu à côté du rond ← (Balade, 12 h, détail d'un jour ; 10/12/2026, demandé) : épingle si c'est la position de l'appareil, nom, et
+// coordonnées en petit dessous (Balade seulement).
+export function fillBackName(node, name, { here = false, gps = null } = {}) {
+  node.replaceChildren(h("span", { class: "back-n" }, here && name ? buildPin() : null, name), gps ? h("small", { class: "back-gps", text: gps }) : "");
+}
 // Barre de pluie en mm, même échelle partout (écran, Balade, détail d'un jour).
 export const MINI_MM_FULL = 3; // barre de pluie (mm) : échelle fixe et proportionnelle de 0 à 3 mm ; au-delà, barre pleine et rouge (≈ 6 % des heures pluvieuses prévues en France, mesuré sur 8 villes)
 

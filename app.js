@@ -1,23 +1,23 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
-import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=4db79912";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=c3545175";
+import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=521daa6a";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=819ea707";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=b19b48f7";
+import { initInfo } from "./info.js?v=74503d26";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d4463e2d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=3534e285";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=3fbd386c";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=b114a178";
+import { initWalk } from "./walkui.js?v=11026f43";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=be76a7a5";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=2cdc501a";
 import { localToMs, fetchNextHour } from "./walk.js?v=4b899d30";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
-import { getPosition, reverseGeocode, placeFromPosition, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=aa2fc0fd";
+import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { foldTip, buildPin, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=439326f8";
+import { foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=561a2f07";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -302,7 +302,7 @@ async function readHere(id, onFound = () => {}) {
 }
 const walk = initWalk({
   // Tuiles de Balade (09/12/2026) : la carte du lieu de l'écran, calque « Pluie » ou « Vent », à l'heure du départ (at, ms ; null = maintenant)
-  openMap: (layer, at, from) => { const t = homeTarget(); if (t) openMap(from, t, (m) => { from.title = m; from.closest(".walk-body")?.prepend(Object.assign(document.createElement("p"), { className: "muted small", textContent: m })); }, layer, at); },
+  openMap: (layer, at, from) => { const t = homeTarget(); if (t) openMap(from, t, (m) => { from.title = m; from.closest(".walk-part")?.prepend(Object.assign(document.createElement("p"), { className: "muted small", textContent: m })); }, layer, at); },
   fallbackFocus: () => $("home-refresh"), // si l'heure touchée n'existe plus (écran d'accueil redessiné), le curseur revient sur Actualiser
   // mêmes modèles que l'écran d'accueil (selon le pays de la position)
   // Ici : la position ; Ailleurs : le lieu choisi (06/12/2026). Mêmes modèles que l'écran (selon le pays).
@@ -520,6 +520,7 @@ async function openMap(btn, target, fail, layer = null, at = null) {
     const L = await loadLeaflet();
     const where = target.here ? "à votre position" : target.name;
     $("home-map-title").querySelector("span").textContent = `· ${where}`;
+    $("home-map-gps").textContent = formatCoords(target.lat, target.lon); // le lieu marqué, pas le centre de l'écran
     $("home-map").setAttribute("aria-label", target.here ? "Carte de votre position" : `Carte : ${target.name}`);
     homeMapDlg.showModal();
     drawMap(L, target, { saved: readMapPrefs(), onSave: saveMapPrefs, timeline: true });
@@ -650,7 +651,7 @@ function showDay(i) {
   dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
   $("day-when").textContent = dayRelative(i).replace(/^./, (c) => c.toUpperCase()); // le lieu est en haut, à côté du rond ← (choix D, 07/12/2026)
-  $("day-back-name").textContent = place;
+  fillBackName($("day-back-name"), place, { here: dayView.home });
   $("day-close").title = `Retour à ${place}`; $("day-close").setAttribute("aria-label", `Retour à ${place}`);
   const m = dayMiniText(d, i), lead = $("day-close").parentElement.cloneNode(true);
   lead.classList.add("is-small"); lead.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
