@@ -357,11 +357,14 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-verdict > summary { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 10px 14px; list-style: none; color: var(--ink); font-weight: inherit; }
 .walk-verdict > summary::-webkit-details-marker { display: none; }
 .walk-verdict > summary .walk-ico { font-size: 30px; }
-.walk-verdict > summary .walk-title { flex: 1; min-width: 0; }
+.walk-vhead { flex: 1; min-width: 0; } .walk-verdict .walk-vhead .walk-title { margin: 0; }
+.walk-vhead .walk-topics { margin: 2px 0 0; color: var(--muted); font-size: 14px; line-height: 1.3; } .walk-verdict[open] .walk-topics { display: none; } /* sujets d'« À savoir », replié seulement (10/12/2026) */
+.walk-know { margin: 0 14px 14px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); } .walk-know .walk-h { margin: 0 0 8px; }
 .walk-verdict > summary::after { content: ""; flex: none; width: 18px; height: 18px; background: var(--fold-down) center / 18px 18px no-repeat; opacity: .55; }
 .walk-verdict[open] > summary::after { background-image: var(--fold-up); }
 .walk-verdict > summary:hover::after { opacity: .85; }
-.walk-verdict > .walk-text { margin: -4px 14px 12px 56px; }
+.walk-verdict > .walk-text { margin: 0 14px 12px 56px; }
+.walk-verdict > .walk-cumul { margin: -2px 14px 6px 56px; font-size: 16px; font-weight: 600; line-height: 1.3; } .walk-cumul strong { font-size: 21px; font-weight: 700; white-space: nowrap; } .walk-cumul span { color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; }
 .walk-verdict > .walk-storm-help { margin: 0 14px 12px 56px; }
 /* Observation compacte, sous la frise (09/12/2026) : phénomène en gras d'abord, mise en garde en petit gris dessous */
 .walk-obs-precip.is-short, .walk-obs-storm.is-short { margin: 0 0 10px; line-height: 1.35; font-weight: 400; }
@@ -396,6 +399,9 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-remarks li.is-warn { border-left-color: var(--alert-orange); background: var(--attention); }
 .walk-remarks li.is-danger { border-left-color: var(--alert-red); background: var(--error); }
 .walk-remarks li.is-info { border-left-color: var(--information-border); }
+/* Dans le pavé du verdict, une carte de la même couleur que lui s'y fondait (10/12/2026) : fond blanc, barre colorée gardée. Orange : toujours ;
+   rose : seulement sur un verdict rose (elle reste la plus forte ailleurs). */
+.walk-know .walk-remarks li.is-warn, .walk-verdict:is(.is-no, .is-storm, .is-ice) .walk-remarks li.is-danger { background: var(--surface); }
 .walk-r-ico { flex: none; font-size: 18px; line-height: 1.3; }
 .walk-verdict.is-caution { border-left-color: var(--alert-orange); background: var(--attention); }
 .walk-verdict.is-ice { border-left-color: var(--alert-red); background: var(--error); }
@@ -796,6 +802,9 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day .home-pager { transition: height 0.28s ease-out; }
 @media (prefers-reduced-motion: reduce) { .day .home-pager { transition: none; } }
 .day-mom-name { font-weight: 600; font-size: 14.5px; } .day-mom-h { font-size: 12.5px; } .day-mom.is-past { opacity: .42; } /* moment passé : une prévision, pas une mesure */
+/* Jauge des mm des moments (10/12/2026, demandé) : la place vient de la ligne des températures, resserrée. */
+.day-mom .home-h-temp { line-height: 1; } .day-mom .home-h-rain .home-wk-gauge { height: 28px; margin-block: 1px; } .day-mom .home-h-mm { margin-top: 0; } .day-mom .home-h-prob { margin-top: 2px; }
+@media (min-width: 700px) { .day-mom .home-h-rain .home-wk-gauge { height: 36px; } }
 .day-sep { margin: 0; } .day-models { margin: 0 4px; }
 .day-alerts p + p { margin-top: 4px; } .day-links a { display: inline-block; padding: 6px 0; margin-right: 18px; }
 /* Bas du détail : l'attribution seule (les boutons ‹ jour › sont montés sur la ligne du titre le 28/11/2026). */

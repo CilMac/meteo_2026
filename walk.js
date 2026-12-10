@@ -197,31 +197,37 @@ export function stepKind(s) {
 // Remarques hors pluie : chaleur, froid, verglas, neige au sol, brouillard, vent, UV, nuit. sev : info | warn | danger.
 export function walkRemarks(steps, { depth = null, uv = null, wet = false, now = Date.now() } = {}) {
   const r = [];
-  const add = (sev, icon, text) => r.push({ sev, icon, text });
+  const add = (sev, icon, topic, text) => r.push({ sev, icon, topic, text }); // topic : le sujet en un mot, pour la ligne du verdict replié
   const feelsMax = max(steps.map((s) => s.feels)), feelsMin = min(steps.map((s) => s.feels)), tempMin = min(steps.map((s) => s.temp));
   const gust = max(steps.map((s) => s.gust)), vis = min(steps.map((s) => s.vis));
-  if (feelsMax >= HEAT_DANGER) add("danger", "🥵", `Chaleur dangereuse : ressenti jusqu'à ${Math.round(feelsMax)}°. Évitez l'effort, sortez tôt ou tard, emportez beaucoup d'eau. (La vigilance canicule officielle n'est pas vérifiée ici : vigilance.meteofrance.fr.)`);
-  else if (feelsMax >= HEAT_WARN) add("warn", "☀️", `Forte chaleur : ressenti jusqu'à ${Math.round(feelsMax)}°. Eau, chapeau, crème solaire, pauses à l'ombre.`);
-  if (feelsMin <= COLD_DANGER) add("danger", "🥶", `Froid extrême : ressenti ${Math.round(feelsMin)}°. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);
-  else if (feelsMin <= COLD_WARN) add("warn", "🧤", `Gel : ressenti ${Math.round(feelsMin)}°. Bonnet, gants et plusieurs couches chaudes.`);
-  else if (feelsMin <= COLD_INFO) add("info", "🧣", `Frais : ressenti ${Math.round(feelsMin)}°. Prévoyez une couche chaude.`);
+  if (feelsMax >= HEAT_DANGER) add("danger", "🥵", "chaleur dangereuse", `Chaleur dangereuse : ressenti jusqu'à ${Math.round(feelsMax)}°. Évitez l'effort, sortez tôt ou tard, emportez beaucoup d'eau. (La vigilance canicule officielle n'est pas vérifiée ici : vigilance.meteofrance.fr.)`);
+  else if (feelsMax >= HEAT_WARN) add("warn", "☀️", "forte chaleur", `Forte chaleur : ressenti jusqu'à ${Math.round(feelsMax)}°. Eau, chapeau, crème solaire, pauses à l'ombre.`);
+  if (feelsMin <= COLD_DANGER) add("danger", "🥶", "froid extrême", `Froid extrême : ressenti ${Math.round(feelsMin)}°. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);
+  else if (feelsMin <= COLD_WARN) add("warn", "🧤", "gel", `Gel : ressenti ${Math.round(feelsMin)}°. Bonnet, gants et plusieurs couches chaudes.`);
+  else if (feelsMin <= COLD_INFO) add("info", "🧣", "temps frais", `Frais : ressenti ${Math.round(feelsMin)}°. Prévoyez une couche chaude.`);
   const frost = r.find((x) => x.icon === "🧤"); // « Gel : ressenti … » déjà dit : le verglas s'y ajoute (une seule carte « Froid et gel », 07/12/2026)
-  if (tempMin <= 1 && wet) add("warn", "🧊", "Température proche de 0° avec des précipitations : risque de verglas sur les routes et les sentiers. Marchez prudemment, chaussures adhérentes.");
+  if (tempMin <= 1 && wet) add("warn", "🧊", "verglas", "Température proche de 0° avec des précipitations : risque de verglas sur les routes et les sentiers. Marchez prudemment, chaussures adhérentes.");
   else if (tempMin <= 0 && frost) frost.text = `Froid et gel : ressenti ${Math.round(feelsMin)}°, air à ${Math.round(tempMin)}°. Bonnet, gants et plusieurs couches chaudes. Plaques de verglas possibles là où le sol est humide ou à l'ombre.`;
-  else if (tempMin <= 0) add("info", "🧊", `Gel (${Math.round(tempMin)}°) : plaques de verglas possibles là où le sol est humide ou à l'ombre.`);
-  if (isNum(depth) && depth >= 0.01) add(depth >= 0.2 ? "warn" : "info", "⛄", `Neige au sol : environ ${Math.round(depth * 100)} cm. Chaussures adaptées ; sentiers glissants ou difficiles à lire.`);
+  else if (tempMin <= 0) add("info", "🧊", "gel", `Gel (${Math.round(tempMin)}°) : plaques de verglas possibles là où le sol est humide ou à l'ombre.`);
+  if (isNum(depth) && depth >= 0.01) add(depth >= 0.2 ? "warn" : "info", "⛄", "neige au sol", `Neige au sol : environ ${Math.round(depth * 100)} cm. Chaussures adaptées ; sentiers glissants ou difficiles à lire.`);
   const fog = Number.isFinite(vis) && (vis < FOG_WARN_M || steps.some((s) => FOG_CODES.includes(s.code)));
   if (fog) {
-    add(vis < FOG_DANGER_M ? "danger" : "warn", "🌫️", Number.isFinite(vis) && vis < FOG_WARN_M ? `Brouillard : visibilité jusqu'à ${Math.round(vis / 10) * 10} m. Restez sur des chemins connus, soyez visible.` : "Brouillard possible : visibilité réduite. Restez sur des chemins connus.");
+    add(vis < FOG_DANGER_M ? "danger" : "warn", "🌫️", "brouillard", Number.isFinite(vis) && vis < FOG_WARN_M ? `Brouillard : visibilité jusqu'à ${Math.round(vis / 10) * 10} m. Restez sur des chemins connus, soyez visible.` : "Brouillard possible : visibilité réduite. Restez sur des chemins connus.");
   }
-  if (gust >= GUST_DANGER) add("danger", "💨", `Vent très fort : rafales jusqu'à ${Math.round(gust)} km/h. Évitez forêts, crêtes et zones découvertes.`);
-  else if (gust >= GUST_WARN) add("warn", "💨", `Vent fort : rafales jusqu'à ${Math.round(gust)} km/h. Prudence près des arbres.`);
-  if (isNum(uv) && uv >= 6) add(uv >= 8 ? "warn" : "info", "🕶️", `Indice UV ${Math.round(uv)} (${uv >= 11 ? "extrême" : uv >= 8 ? "très élevé" : "élevé"}) : lunettes, chapeau, crème solaire.`);
+  if (gust >= GUST_DANGER) add("danger", "💨", "vent très fort", `Vent très fort : rafales jusqu'à ${Math.round(gust)} km/h. Évitez forêts, crêtes et zones découvertes.`);
+  else if (gust >= GUST_WARN) add("warn", "💨", "vent fort", `Vent fort : rafales jusqu'à ${Math.round(gust)} km/h. Prudence près des arbres.`);
+  if (isNum(uv) && uv >= 6) add(uv >= 8 ? "warn" : "info", "🕶️", "UV", `Indice UV ${Math.round(uv)} (${uv >= 11 ? "extrême" : uv >= 8 ? "très élevé" : "élevé"}) : lunettes, chapeau, crème solaire.`);
   const days = steps.map((s) => s.day);
   // « chemins connus » déjà dit par le brouillard : pas deux fois (audit du 09/12/2026)
-  if (days.every((d) => d === 0)) add("info", "🔦", `Il fait nuit : lampe frontale ou vêtements visibles${fog ? "" : ", restez sur des chemins connus"}.`);
-  else if (days[0] === 1 && days.includes(0)) add("info", "🌆", `La nuit tombe dans environ ${minutes(steps[days.indexOf(0)].t - STEP_MS - now)} min : prévoyez une lampe.`);
+  if (days.every((d) => d === 0)) add("info", "🔦", "nuit", `Il fait nuit : lampe frontale ou vêtements visibles${fog ? "" : ", restez sur des chemins connus"}.`);
+  else if (days[0] === 1 && days.includes(0)) add("info", "🌆", "nuit qui tombe", `La nuit tombe dans environ ${minutes(steps[days.indexOf(0)].t - STEP_MS - now)} min : prévoyez une lampe.`);
   return r;
+}
+
+// « Brouillard · nuit » : les sujets des remarques, sous le titre du verdict replié (10/12/2026, demandé). Aucune remarque : "".
+export function remarkTopics(remarks) {
+  const t = [...new Set((remarks ?? []).map((r) => r.topic))].join(" · ");
+  return t && t[0].toUpperCase() + t.slice(1);
 }
 
 // Ligne « température et vent » sous le verdict (07/12/2026) : au départ (premier quart d'heure) pour le ciel, la température et la direction ;
@@ -278,6 +284,9 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const kind = info.some((i) => i.kind === "freezing") ? "freezing" : info.some((i) => i.kind === "snow") ? "snow" : "rain";
   const W = WORDS[kind === "snow" ? "snow" : "rain"];
   const maxLvl = Math.max(...lvl);
+  // Intensité des quarts d'heure pluvieux, du plus faible au plus fort (10/12/2026, demandé) : « faible à modérée », comme sur Ici et Ailleurs.
+  // Avant : le seul quart d'heure le plus fort qualifiait toute l'heure (« la pluie modérée dure toute l'heure » pour 0,8 mm).
+  const minLvl = Math.min(...lvl.filter((l) => l > 0)), power = `${LEVEL_WORD[minLvl] ?? ""}${minLvl < maxLvl ? ` à ${LEVEL_WORD[maxLvl]}` : ""}`;
   // orage : modèle principal (code du pas) ou choix automatique (s.storm, voir stormAt)
   const stormBy = [...new Set(steps.flatMap((s) => s.storm?.by ?? (STORM_CODES.includes(s.code) ? [s.src?.code ?? null] : [])))];
   const thunder = stormBy.length > 0;
@@ -311,7 +320,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     // Bruine ou gouttes annoncées sans cumul notable (type de temps ≥ 51, ou un peu d'eau sous le seuil de 0,1 mm par quart d'heure) :
     // jamais « sec » (même règle que l'écran d'accueil, 26/11/2026 : bruine vécue un matin où tout était « au vert »).
     const drops = steps.some((s) => s.mm > 0 || (isNum(s.code) && s.code >= DROPS_CODE));
-    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : "Aucune précipitation prévue dans l'heure qui suit"}, mais lisez attentivement les remarques ci-dessous avant de partir.`);
+    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : "Aucune précipitation prévue dans l'heure qui suit"}.`);
     if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", "Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.");
     return drops
       ? out("light", "Au plus quelques gouttes", "Les modèles annoncent un peu de bruine ou quelques gouttes dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.")
@@ -332,13 +341,13 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
       ? out("light", "Quelques flocons : bien couvert, ça passe", `${when}${end}. Avec ${gear}, la promenade reste agréable.`)
       : out("light", "Petite pluie : l'imper suffit", `${when}${end}. Avec un imperméable ou un parapluie, la promenade reste agréable ; sans, vous serez vite humide.`);
   }
-  if (runs >= 2) return out("mixed", snow ? "Des chutes de neige qui se succèdent" : "Des averses qui se succèdent", `${snow ? "Neige" : "Pluie"} ${LEVEL_WORD[maxLvl]} par moments, avec des pauses courtes. ${snow ? "Vous serez sous la neige à un moment ou à un autre" : "Vous serez mouillé à un moment ou à un autre"} : prévoyez ${gear}, ou restez à l'abri.`);
+  if (runs >= 2) return out("mixed", snow ? "Des chutes de neige qui se succèdent" : "Des averses qui se succèdent", `${snow ? "Neige" : "Pluie"} ${power} par moments, avec des pauses courtes. ${snow ? "Vous serez sous la neige à un moment ou à un autre" : "Vous serez mouillé à un moment ou à un autre"} : prévoyez ${gear}, ou restez à l'abri.`);
   if (first > 0 && waitMin >= 30) {
     const back = Math.max(5, roundDown5(waitMin / 2));
-    return out("short", "Oui, mais restez près de chez vous", `Le sec tient environ ${waitMin} min, puis ${snow ? "de la neige" : "une pluie"} ${LEVEL_WORD[maxLvl]} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
+    return out("short", "Oui, mais restez près de chez vous", `Le sec tient environ ${waitMin} min, puis ${snow ? "de la neige" : "une pluie"} ${power} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
   }
-  if (first === 0 && endMin !== null) return out("wait", "Mieux vaut attendre un peu", `${W.verb} ${later ? "au départ" : "en ce moment"} (${W.noun} ${LEVEL_WORD[maxLvl]}), mais ça se termine dans environ ${endMin} min. Attendez la fin avant de partir.`);
-  if (first > 0 && endMin !== null) return out("shower", snow ? "Une chute de neige va passer" : "Une averse va passer", `${snow ? "Une neige" : "Une pluie"} ${LEVEL_WORD[maxLvl]} passe dans environ ${waitMin} à ${endMin} min. Partez après, ou restez à l'abri pendant ce temps.`);
+  if (first === 0 && endMin !== null) return out("wait", "Mieux vaut attendre un peu", `${W.verb} ${later ? "au départ" : "en ce moment"} (${W.noun} ${power}), mais ça se termine dans environ ${endMin} min. Attendez la fin avant de partir.`);
+  if (first > 0 && endMin !== null) return out("shower", snow ? "Une chute de neige va passer" : "Une averse va passer", `${snow ? "Une neige" : "Une pluie"} ${power} passe dans environ ${waitMin} à ${endMin} min. Partez après, ou restez à l'abri pendant ce temps.`);
   const start = first === 0 ? W.verb : `${snow ? "La neige commence" : "La pluie commence"} dans environ ${waitMin} min`;
-  return out("no", snow ? "Il va neiger toute l'heure" : "Vous allez prendre la sauce", `${start}, et ${snow ? "la neige" : "la pluie"} ${LEVEL_WORD[maxLvl]} dure toute l'heure à venir. Reportez la promenade, ou sortez équipé (${gear}, et un abri en vue).`);
+  return out("no", snow ? "Il va neiger toute l'heure" : "Vous allez prendre la sauce", `${start}, et ${snow ? "la neige" : "la pluie"} ${power} dure toute l'heure à venir. Reportez la promenade, ou sortez équipé (${gear}, et un abri en vue).`);
 }

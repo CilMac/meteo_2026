@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4b899d30";
+import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=bd6e9b05";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=be76a7a5";
+import { durationText } from "./home.js?v=29b6094c";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=561a2f07";
 
@@ -312,17 +312,32 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const ico = el("span", "walk-ico", advice.level === "go" ? "" : ICON[advice.level] ?? "❓");
     if (advice.level === "go") ico.innerHTML = '<svg class="ico-walk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-walk"/></svg>';
     const title = el("h3", "walk-title", advice.title);
-    sum.append(ico, title);
-    verdict.append(sum, el("p", "walk-text", advice.text));
+    const head = el("div", "walk-vhead"), topics = remarkTopics(advice.remarks);
+    head.append(title);
+    if (topics) head.append(el("p", "walk-topics", topics)); // replié : les sujets d'« À savoir », pour que rien ne soit caché (10/12/2026)
+    sum.append(ico, head);
+    // Première ligne une fois déplié (10/12/2026, demandé) : le cumul, le même que le « total » de la frise, avec les heures qu'il couvre
+    // vraiment (souvent un peu plus d'une heure) ; « — » s'il manque un quart d'heure.
+    const cumul = el("p", "walk-cumul"), sumMm = stepsTotal(advice.steps), st = advice.steps;
+    cumul.append(snowy ? "Cumul (neige en eau)\u00a0: " : "Cumul de pluie\u00a0: ", el("strong", "", sumMm === null ? "—" : `${nf1.format(sumMm)}\u00a0mm`));
+    if (st.length) cumul.append(" ", el("span", "", `de\u00a0${fmtTime(st[0].t - STEP_MS)} à\u00a0${fmtTime(st.at(-1).t)}`));
+    verdict.append(sum, cumul, el("p", "walk-text", advice.text));
     foldTip(verdict, "le conseil");
     if (advice.storm) verdict.append(stormHelp(advice.storm, title, verdict)); // « i » du titre : fiabilité de l'alerte orage
+    if (advice.remarks?.length) { // « À savoir » dans le même dépliable, séparé par un trait (10/12/2026, demandé ; avant : tout en bas de l'écran)
+      const know = el("div", "walk-know"), ul = el("ul", "walk-remarks");
+      for (const r of advice.remarks) { const li = el("li", `is-${r.sev}`); li.append(el("span", "walk-r-ico", r.icon), el("span", "", r.text)); ul.append(li); }
+      know.append(el("h4", "walk-h", "À savoir"), ul);
+      verdict.append(know);
+    }
     const kids = [verdict];
     if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours));
     // Observations des stations (orage, pluie) : sous la frise depuis le 09/12/2026 (d'abord la prévision, puis ce qui est observé à côté).
+    // Seulement pour un départ dans l'heure (10/12/2026, demandé) : un relevé de 19:00 ne dit presque rien d'un départ à 22:18.
     const obs = [];
-    const storm = stormParts(getStorms(), fmtTime); // orage OBSERVÉ par une station d'aéroport proche, en ce moment
+    const storm = isNow ? stormParts(getStorms(), fmtTime) : null; // orage OBSERVÉ par une station d'aéroport proche, en ce moment
     if (storm) obs.push(obsLine("walk-obs-storm", "⚡", storm));
-    const wet = precipParts(getPrecip(), fmtTime); // pluie, bruine ou neige OBSERVÉE par une station proche, en ce moment
+    const wet = isNow ? precipParts(getPrecip(), fmtTime) : null; // pluie, bruine ou neige OBSERVÉE par une station proche, en ce moment
     if (wet) obs.push(obsLine("walk-obs-precip", "💧", wet));
     if (advice.steps.length >= 3 && advice.level !== "unknown") {
       // légende + « i » à droite : explication courte de la frise, ouverte ou fermée d'un toucher
@@ -361,11 +376,6 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     // Soleil au moment du départ (08/12/2026) : la tuile des écrans Ici / Ailleurs, sous la réglette ; compte à rebours seulement pour un
     // départ dans l'heure (sinon : heures seules, sans ambiguïté entre « depuis maintenant » et « depuis le départ »).
     if (advice.level !== "unknown") { const band = getSunBand(start, isNow); if (band) after.push(band); }
-    if (advice.remarks?.length) {
-      const ul = el("ul", "walk-remarks");
-      for (const r of advice.remarks) { const li = el("li", `is-${r.sev}`); li.append(el("span", "walk-r-ico", r.icon), el("span", "", r.text)); ul.append(li); }
-      after.push(el("h4", "walk-h", "À savoir"), ul);
-    }
     if (advice.facts.length) { const ul = el("ul", "walk-facts"); advice.facts.forEach((f) => ul.append(el("li", "", f))); after.push(ul); }
     // Modèles et précautions : repliés (demande de l'utilisateur, 22/11/2026) ; l'état ouvert/fermé est gardé d'un départ à l'autre
     const more = el("details", "howto walk-more");

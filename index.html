@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=24134f85">
+<link rel="stylesheet" href="styles.css?v=ad3b645b">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -258,16 +258,16 @@
       <details class="howto help-fold">
         <summary><span class="help-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg></span>Balade ?</summary>
         <ul>
-          <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ ; toucher son bandeau déplie l'explication.</li>
+          <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ ; toucher son bandeau déplie le cumul de pluie (le même que le «&nbsp;total&nbsp;» de la frise, avec ses heures), l'explication, puis <strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). Replié, une ligne grise en donne les sujets («&nbsp;Brouillard · nuit&nbsp;»).</li>
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position) et ses coordonnées GPS.</li>
           <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (trait = minuit) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
           <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la frise ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
           <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
           <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
           <li><strong>Frise</strong> : un bâton par quart d'heure, le chiffre = les mm tombés ; «&nbsp;total&nbsp;» à droite du titre = leur somme («&nbsp;—&nbsp;» si un quart d'heure manque). Plein à 0,75 mm, rouge au-delà. Elle couvre souvent un peu plus d'une heure.</li>
-          <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
+          <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km, affichés seulement pour un départ dans l'heure. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
           <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
-          <li><strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). <strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
+          <li><strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
           <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, en plein écran, une ligne par heure, mêmes données ; ← revient à Balade. La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
         </ul>
       </details>
@@ -299,7 +299,7 @@
         <ul>
           <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
           <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
-          <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ; rouge au-delà.</li>
+          <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ou un moment du jour (nuit, matin…) ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
           <li><strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
           <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins. Ce n'est pas une vigilance officielle.</li>
@@ -426,7 +426,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T17:29Z" data-v="6811f2b7">10 décembre 2026 à 18:29</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T18:22Z" data-v="64a2a321">10 décembre 2026 à 19:22</time></span></p>
   </div>
 </dialog>
 
@@ -449,6 +449,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=516e4913"></script>
+<script type="module" src="app.js?v=aef606f4"></script>
 </body>
 </html>

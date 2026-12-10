@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=4b899d30";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=bd6e9b05";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=561a2f07";
@@ -146,7 +146,7 @@ export const isExtremeGust = (v) => isNum(v) && Math.round(v) >= EXTREME.gust;
 // Les prochaines heures, 4 par défaut (même convention partout : « 11 h » = pluie et rafales de 10 h à 11 h).
 // next : l'heure tombe le lendemain (date locale du lieu après celle de maintenant) ; « 0 h » = minuit qui ouvre le lendemain.
 // Jauge verticale des mm (convention de l'appli : verticale = mm) : % de hauteur, 10 au moins dès 0,1 mm, 0 = vide, null = donnée absente.
-const gaugeOf = (mm, full) => ({ gauge: isNum(mm) ? (mm > 0 ? Math.max(10, Math.min(100, Math.round((mm / full) * 100))) : 0) : null, gaugeOver: isNum(mm) && mm > full });
+export const gaugeOf = (mm, full) => ({ gauge: isNum(mm) ? (mm > 0 ? Math.max(10, Math.min(100, Math.round((mm / full) * 100))) : 0) : null, gaugeOver: isNum(mm) && mm > full });
 export function homeHours(data, count = HOME_HOURS) {
   const today = typeof data.current?.time === "string" ? data.current.time.slice(0, 10) : null;
   return next24h(data).slice(0, count).map((x) => {
@@ -519,7 +519,7 @@ function weekDayBtn(r) {
   return b;
 }
 const redIf = (red, text) => el("span", red ? "is-extreme" : "", red ? RED() : null, text);
-function mmGauge(r) { // 7 jours et heures
+export function mmGauge(r) { // 7 jours, heures et 4 moments du détail d'un jour
   const g = el("span", "home-wk-gauge");
   g.setAttribute("aria-hidden", "true"); // le chiffre à côté dit déjà les mm
   if (r.gauge === null) { g.classList.add("is-missing"); return g; }

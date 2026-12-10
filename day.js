@@ -5,7 +5,7 @@
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
 import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=561a2f07";
-import { isExtremeTemp, isExtremeGust } from "./home.js?v=be76a7a5";
+import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=29b6094c";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -215,7 +215,8 @@ function momentCol(m) {
     el("span", "home-h-hour day-mom-h", m.current ? "en cours" : `${m.from}-${m.to} h`),
     hidden(el("span", "home-h-icon", w.icon)), said(w.label),
     el("span", `home-h-temp${tRed ? " is-extreme" : ""}`, tRed ? RED() : null, tempRange(m)),
-    el("span", `home-h-mm${m.sum > 0 ? " is-wet" : ""}`, isNum(m.sum) ? `${num1(m.sum)} mm` : "—"),
+    // Jauge des mm du moment (10/12/2026, demandé) : même échelle que le jour dans les 7 jours, pleine à 10 mm, rouge au-delà.
+    el("span", "home-h-rain", mmGauge(gaugeOf(m.sum, WEEK_MM_FULL)), el("span", `home-h-mm${m.sum > 0 ? " is-wet" : ""}`, isNum(m.sum) ? `${num1(m.sum)} mm` : "—")),
     el("span", "home-h-prob", said("Probabilité de pluie : "), isNum(m.prob) ? `${num0(m.prob)} %` : "—"), probBar(m.prob),
     el("span", `home-h-gust${gRed ? " is-extreme" : ""}`, vane(m.dir, true), m.dir === null ? null : said(`vent ${windFrom(m.dir)}, `), gRed ? RED() : null,
       "raf. ", isNum(m.gust) ? num0(m.gust) : "—"));
