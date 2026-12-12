@@ -506,6 +506,9 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .map-dlg.is-bare > :not(.map-full) { display: none !important; }
 .map-dlg.is-bare .leaflet-control:not(.leaflet-control-attribution):not(.leaflet-control-scale):not(.map-bare) { display: none !important; } /* l'échelle reste (29/11/2026, demandé) */
 .map-dlg.is-bare .leaflet-top { top: env(safe-area-inset-top); }
+/* calque Vent allumé : la pastille du vent (flèche, direction, vitesse) reste en carte seule (12/12/2026, demandé), le reste du panneau est caché */
+.map-dlg.is-bare .leaflet-control.sky-panel.is-barbs:not(.map-bare):not(.leaflet-control-scale) { display: flex !important; } /* plus précis que la règle qui cache les contrôles */
+.map-dlg.is-bare .sky-panel.is-barbs > :not(.sky-wind) { display: none !important; }
 .map-bare.is-on a, .map-dlg.is-bare .map-bare a { background: var(--precip-sel) !important; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left)); background: var(--home-top); border-bottom: 1px solid var(--home-edge); }
 .map-titles { min-width: 0; } .map-titles p { margin: 0; } .map-head h2 { margin: 0; font: 400 24px/1.2 var(--font-title); } .map-head h2 span { color: var(--muted); font: 15px var(--font-body); }
