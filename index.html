@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=242ad94b">
+<link rel="stylesheet" href="styles.css?v=162194d5">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -143,8 +143,8 @@
 <dialog id="walk12" class="modal walk12-modal" aria-labelledby="walk12-title">
   <!-- 10/12/2026 (demandé) : plein écran, en-tête de Balade (rond ← seul cliquable : retour à Balade) -->
   <div class="modal-head walk-head">
-    <div class="walk-top"><div class="back-lead"><button type="button" id="walk12-close" class="day-back" aria-label="Retour à Balade" title="Retour à Balade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg></button><b id="walk12-name" class="back-name"></b></div><span class="walk12-sub" id="walk12-sub"></span></div>
-    <div class="walk-titles"><h2 id="walk12-title">Les 24 prochaines heures</h2></div>
+    <div class="walk-top"><div class="back-lead"><button type="button" id="walk12-close" class="day-back" aria-label="Retour à Balade" title="Retour à Balade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg></button><b id="walk12-name" class="back-name"></b></div></div>
+    <div class="walk-titles"><h2 id="walk12-title">Les 24 prochaines heures</h2><p class="walk12-sub" id="walk12-sub"></p><!-- 12/12/2026 : sous le titre, comme « Actualisé à … » sous le lieu d'Ici (à droite, il coupait le nom du lieu à 402 px) --></div>
   </div>
   <div class="modal-body walk12-body" id="walk12-body"></div>
   <!-- 09/12/2026 : attribution obligatoire, toujours visible (absente jusque-là) -->
@@ -215,7 +215,7 @@
         <summary><span class="help-ico" aria-hidden="true">📍</span>Ici</summary>
         <ul>
           <li><strong>Au lancement</strong>, à votre position réelle. La première fois, l'appareil ne la demande qu'au toucher de «&nbsp;Utiliser ma position&nbsp;». Refusée : l'appli s'ouvre sur Ailleurs ; le bouton «&nbsp;Ici&nbsp;» la redemande et dit comment l'autoriser.</li>
-          <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation, le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
+          <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation et son ancienneté («&nbsp;Actualisé à 18:02 · il y a 12 min&nbsp;», qui avance chaque minute), le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
           <li><strong>Encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) : sur téléphone, iPhone et iPad, il tient sur une ligne ; la flèche à droite le déplie.</li>
           <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement : une case par heure, les heures affichées en bleu, une heure écrite toutes les 3&nbsp;h, trait = minuit ; toucher ou glisser le doigt. Tant que le doigt est posé, sur la réglette ou en balayant, une bulle montre les heures choisies.</li>
           <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>24 h</strong>, à droite, ouvre le tableau des 24 prochaines heures, une ligne par heure, pour les comparer d'un coup d'œil (voir «&nbsp;Balade ?&nbsp;»). Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
@@ -425,7 +425,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T17:28Z" data-v="a71bdaef">12 décembre 2026 à 18:28</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T18:01Z" data-v="b69feeea">12 décembre 2026 à 19:01</time></span></p>
   </div>
 </dialog>
 
@@ -448,6 +448,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=089b6678"></script>
+<script type="module" src="app.js?v=e24446be"></script>
 </body>
 </html>

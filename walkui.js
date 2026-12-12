@@ -4,7 +4,7 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=62423c10";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=9b0443ff";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
@@ -408,7 +408,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     more.append(el("summary", "", "Modèles et précautions"));
     foldTip(more, "les modèles utilisés et les précautions");
     if (sources) more.append(el("p", "small walk-sources", sources));
-    more.append(el("p", "muted small walk-note", `Calculé à ${fmtTime(at)} avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour l'écran (modèles ci-dessus), ${getHere()?.here === false ? "pour le lieu choisi, arrondi à 1 km" : "pour votre position arrondie à 1 km"}. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
+    more.append(el("p", "muted small walk-note", `Actualisé à ${fmtTime(at)} (${ageText(at, Date.now())}) avec les valeurs des modèles d'Open-Meteo (pas un radar), choisies valeur par valeur dans le même ordre que pour l'écran (modèles ci-dessus), ${getHere()?.here === false ? "pour le lieu choisi, arrondi à 1 km" : "pour votre position arrondie à 1 km"}. Selon la région, les valeurs à 15 minutes sont interpolées à partir de valeurs horaires. Un aperçu à prendre avec prudence : une averse locale peut échapper aux modèles, et plus le départ est lointain, moins la prévision est sûre.`));
     after.push(more, attribution(obs.length > 0));
     main.replaceChildren(...kids); rest.replaceChildren(...after); // la réglette, entre les deux, n'est jamais retirée (elle garde le focus)
   }
@@ -598,7 +598,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
 
   // Tableau des 24 heures : les mêmes données que Balade (en mémoire, ou relues si elles ont plus de 5 min ou concernent un autre lieu).
   const d12 = $("walk12"), b12 = $("walk12-body"), sub12 = $("walk12-sub"); // plein écran depuis le 10/12/2026
-  let seq12 = 0, from12 = null; // from12 : pastille « 24 h » de l'écran Ici / Ailleurs qui a ouvert le tableau
+  let seq12 = 0, from12 = null, tick12 = null; // from12 : pastille « 24 h » de l'écran Ici / Ailleurs qui a ouvert le tableau
   async function open12(from = null) {
     const here = getHere(), id = ++seq12;
     from12 = from;
@@ -623,7 +623,9 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       }
     }
     const hours = walkHours(cache.rows, cache.hourly, Date.now(), (t) => fmtTime(t).endsWith(":00"), 24);
-    sub12.textContent = `calculé à ${fmtTime(cache.at)}`;
+    // Même ligne que l'écran (12/12/2026, demandé) : « Actualisé à 18:56 · il y a 5 min », relue chaque minute tant que le tableau est ouvert
+    const at12 = cache.at, paint12 = () => { sub12.textContent = `Actualisé à ${fmtTime(at12)} · ${ageText(at12, Date.now())}`; };
+    paint12(); clearInterval(tick12); tick12 = setInterval(paint12, 30000);
     if (!hours.length) { b12.replaceChildren(el("p", "walk-msg is-err", "Prévisions heure par heure indisponibles pour ce lieu.")); return; }
     const notes = el("ul", "w12-notes");
     notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en rouge dès ${GUST_WARN} km/h.`));
@@ -633,7 +635,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     b12.replaceChildren(hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
   $("walk12-close").addEventListener("click", () => d12.close());
-  d12.addEventListener("close", () => { seq12++; if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
+  d12.addEventListener("close", () => { seq12++; clearInterval(tick12); if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
 
   let returnFocus = null;
   const start = (at) => { // départ à l'instant `at` (ms) ; passé ou déjà commencé : « dans l'heure »

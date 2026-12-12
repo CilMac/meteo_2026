@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=04d3f773";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=6f5d67e7";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=62423c10";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=7ac9eb9b";
+import { initWalk } from "./walkui.js?v=756678c6";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=9b0443ff";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=a1100bd1";
 import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -362,10 +362,15 @@ function renderHomeHead(s) {
   $("home-map-btn").setAttribute("aria-label", s.here ? "Carte de votre position" : "Carte du lieu choisi");
   if (s.here) { if (s.data) $("home-place").replaceChildren(buildPin(), s.data.location.name); }
   else $("home-place").replaceChildren();
-  // Ailleurs : l'heure du lieu, nommée si son fuseau n'est pas celui de l'appareil (comme sur l'ancienne page).
-  const tz = s.data?.location.timezone;
+  paintWhen(s);
+}
+// Ailleurs : l'heure du lieu, nommée si son fuseau n'est pas celui de l'appareil (comme sur l'ancienne page).
+// Ancienneté (12/12/2026, variante D) : « Actualisé à 18:02 · il y a 12 min », relue chaque minute par tickSun ;
+// « , à votre position » retiré sur Ici (l'épingle rouge le dit déjà, et la ligne passait sur deux lignes à 402 px).
+function paintWhen(s = src()) {
+  const tz = s.data?.location.timezone, age = s.data ? ageText(s.at, Date.now()) : null;
   $("home-when").textContent = !s.data ? (s.here ? "À votre position" : "")
-    : `Actualisé à ${homeTime(s.at)}${s.here ? ", à votre position" : tz !== DEVICE_TZ ? `, heure de ${s.data.location.name}` : ""}`;
+    : `Actualisé à ${homeTime(s.at)}${!s.here && tz !== DEVICE_TZ ? `, heure de ${s.data.location.name}` : ""}${age ? ` · ${age}` : ""}`;
 }
 function renderHome() {
   const s = src(), { data } = s;
@@ -422,6 +427,7 @@ function tickSun() {
   clearTimeout(sunTick);
   const { data } = src();
   if (!homeDlg.open || !data) return;
+  paintWhen(); // « il y a … » avance avec la minute
   const old = $("home-body").querySelector(".home-today"), band = buildSunBand(data, Date.now());
   if (old) { if (band) old.replaceWith(band); else old.remove(); }
   sunTick = setTimeout(tickSun, 60000 - (Date.now() % 60000) + 50); // juste après le changement de minute

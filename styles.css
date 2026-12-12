@@ -459,7 +459,7 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .walk12-body { padding: 12px var(--side) 14px; }
 .walk-src { margin: 14px 0 4px; } .walk12-modal > .walk12-src { flex: none; /* plus fort que .home-src, qui prendrait toute la hauteur */ margin: 0; padding: 6px var(--side) calc(10px + env(safe-area-inset-bottom)); } /* attributions de Balade et « 12 h » (09/12/2026) */
-.walk12-sub { flex: none; color: var(--muted); font-size: 14px; }
+.walk12-sub { flex: 0 0 100%; margin: 0; color: var(--muted); font-size: 14px; } /* sous le titre, sur sa propre ligne */
 .w12-grid { display: grid; grid-template-columns: minmax(max-content, 1fr) 26px minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 1fr) minmax(max-content, 1.2fr); /* espace libre réparti entre les colonnes (07/12/2026, demandé), comme les 7 jours */ column-gap: 8px; font-variant-numeric: tabular-nums; }
 .w12-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; } /* une grille par ligne (12/12/2026) : fond et clic sur toute la ligne, écarts compris */
 .w12-row > * { display: flex; align-items: center; min-height: 46px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }

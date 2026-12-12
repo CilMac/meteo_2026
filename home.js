@@ -232,6 +232,14 @@ export function localIso(ms, tz) {
 }
 
 // Durée en minutes → « 43 min », « 3 h » (heure pile), « 5 h 08 min » (27/11/2026).
+// Ancienneté des données sous le lieu (12/12/2026, demandé, maquette maquettes/actualise-depuis.html, variante D) :
+// moins d'une minute (ou horloge reculée) : « à l'instant », sinon « il y a 12 min », « il y a 1 h 05 min ». Heure illisible : null.
+export function ageText(atMs, now) {
+  const min = Math.floor((now - atMs) / 60000);
+  if (!Number.isFinite(min)) return null;
+  return min < 1 ? "à l'instant" : `il y a ${durationText(min)}`;
+}
+
 export function durationText(min) {
   if (!Number.isFinite(min) || min < 0) return "—";
   const h = Math.floor(min / 60), m = min % 60;
