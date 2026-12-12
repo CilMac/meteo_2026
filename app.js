@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=04d3f773";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=595d8b3d";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=fa5bf94c";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=112e18d0";
+import { initWalk } from "./walkui.js?v=6f5d67e7";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=62423c10";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=7ac9eb9b";
 import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -311,7 +311,8 @@ const walk = initWalk({
   getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
   fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
   // « 12 h » : lever ou coucher du soleil dans l'heure qui se termine à `ms` (même règle que les colonnes de l'écran)
-  getSun: (ms) => { const d = src().data; return d ? hourSun(localIso(ms, d.location.timezone ?? DEVICE_TZ), d.daily) : null; },
+  // + l'instant (`ms`) pour le compte à rebours de la prochaine ligne (12/12/2026)
+  getSun: (ms) => { const d = src().data, tz = d?.location.timezone ?? DEVICE_TZ, s = d ? hourSun(localIso(ms, tz), d.daily) : null; return s ? { ...s, ms: localToMs(s.iso, tz) } : null; },
   // Soleil au départ (08/12/2026) : même tuile que l'écran, à l'instant du départ ; compte à rebours seulement pour un départ dans l'heure
   getSunBand: (ms, isNow) => { const d = src().data; return d ? buildSunBand(d, ms, { countdown: isNow }) : null; },
   isTomorrow: (ms) => { const tz = src().data?.location.timezone ?? DEVICE_TZ; return localIso(ms, tz).slice(0, 10) > localIso(Date.now(), tz).slice(0, 10); },

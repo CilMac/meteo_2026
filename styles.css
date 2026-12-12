@@ -468,6 +468,9 @@ dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw;
 .w12-go > * { border-bottom-color: transparent; } .w12-go.is-alt { background: color-mix(in srgb, var(--primary) 7%, transparent); }
 .w12-go:active { filter: brightness(.95); }
 :where(button.w12-pill) { border: 0; font: inherit; cursor: pointer; }
+/* En-tête des colonnes fixe en haut pendant le défilement (12/12/2026, demandé) ; top négatif = la marge du haut de .walk12-body, pour
+   qu'il colle au bandeau ; fond de la fenêtre, sinon les lignes passeraient au travers */
+.w12-head { position: sticky; top: -12px; z-index: 2; margin: -12px -8px 0; padding: 12px 8px 0; background: var(--surface); } /* -8 px de côté : aussi large que les lignes teintées */
 .w12-head > * { min-height: 0; padding: 0 0 6px; color: var(--muted); font-size: 12.5px; font-weight: 600; border-bottom-color: var(--line); }
 .w12-row > * { justify-content: center; text-align: center; } /* chaque colonne centrée : écarts réguliers (07/12/2026) */
 .w12-pill { display: inline-block; min-width: 44px; padding: 3px 6px; border-radius: 8px; background: var(--attention); color: var(--attention-ink); box-shadow: inset 0 0 0 1px var(--attention-border); text-align: center; font-weight: 700; font-size: 14.5px; line-height: 1.2; }
@@ -484,6 +487,7 @@ dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw;
 .w12-g { margin-left: 3px; color: var(--muted); font-size: 12.5px; } .w12-g.is-hi { color: var(--extreme-text); font-weight: 700; }
 .w12-sun { grid-column: 1 / -1; padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: var(--sun-pill); color: var(--ink); font-size: 13.5px; }
 .w12-sun.is-rise { background: var(--rise-pill); }
+.w12-sun.is-soon { color: var(--dusk-text); font-weight: 700; } /* coucher dans l'heure : comme la tuile du soleil (12/12/2026) */
 @media (min-width: 700px) { .w12-row > * { min-height: 50px; } .w12-head > * { min-height: 0; font-size: 14px; } .w12-pill, .w12-mm b { font-size: 17px; } .w12-pill { min-width: 54px; } .w12-sky { font-size: 25px; } .w12-t b { font-size: 20px; } .w12-t small, .w12-g { font-size: 14px; } .w12-p, .w12-w { font-size: 17px; } .w12-sun { font-size: 15px; } .modal-body .w12-notes li { font-size: 14.5px; } } /* grand écran : plus lisible, la place ne manque plus (10/12/2026) */
 .w12-notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); } .modal-body .w12-notes li { font-size: 13.5px; line-height: 1.45; }
 /* 09/12/2026 (constaté sur iPhone à 402 px : tableau rogné à droite, 350 px de contenu pour 334) : jusqu'à 440 px, « raf. » toujours sous
@@ -570,7 +574,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-when { margin: 2px 110px 0 0; /* place des deux boutons du haut (2 × 50 + 10) */ font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .home-now { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 #home-now { display: flow-root; min-height: 82px; } .home-head { min-height: 27px; } .home-place:empty::before { content: "\00a0"; } /* place gardée pendant la recherche : le bandeau ne saute pas */
-.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 4px 6px; border: 1px solid var(--home-edge); border-radius: 16px; background: color-mix(in srgb, var(--surface) 55%, transparent); /* 06/12/2026, choix B : pastille discrète, comme la pression et le vent, pour montrer que l'icône se touche */ font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
+.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 4px 6px; border: 1px solid transparent; border-radius: 16px; background: none; /* 12/12/2026 (demandé) : l'icône seule, sans cadre ni fond (la pastille du 06/12 retirée) ; toujours cliquable, mêmes dimensions */ font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
 .home-desc { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; } .home-desc strong { font-size: 18px; font-weight: 600; line-height: 1.25; } .home-desc span { color: var(--muted); font-size: 17px; }
 .home-msg { margin: 10px calc(var(--side) + 6px) 0; color: var(--muted); font-size: 15px; } .home-msg:empty { display: none; }
 .home-body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; padding: 8px var(--side) 8px; } /* espaces resserrés le 26/11/2026 : tout tient sur iPhone (402 × 874, zones réservées comprises) */

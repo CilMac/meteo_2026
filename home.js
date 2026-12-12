@@ -217,7 +217,7 @@ export function hourSun(time, daily) {
   const prev = new Date(Date.parse(`${time}:00Z`) - 3600000).toISOString().slice(0, 16);
   for (const d of daily) { // tous les jours : hors du fuseau du lieu, un lever peut être rangé sous la date voisine (vérifié : Sydney vu depuis Paris)
     if (sunTimes(d.date, daily).polar) continue;
-    for (const [kind, t] of [["rise", d.sunrise?.value], ["set", d.sunset?.value]]) if (t && t > prev && t <= time) return { kind, time: t.slice(11, 16) };
+    for (const [kind, t] of [["rise", d.sunrise?.value], ["set", d.sunset?.value]]) if (t && t > prev && t <= time) return { kind, time: t.slice(11, 16), iso: t }; // iso : heure locale complète (compte à rebours du tableau des 24 h)
   }
   return null;
 }

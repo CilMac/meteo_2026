@@ -4,7 +4,7 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=fa5bf94c";
+import { durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=62423c10";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
@@ -96,11 +96,19 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
   head.setAttribute("role", "row");
   ["Heure", "Ciel", "Temp.", "Pluie", "Prob.", "Vent max"].forEach((t, i) => { const c = el("span", i === 1 ? "sr-only-cell" : "", i === 1 ? "" : t); c.setAttribute("role", "columnheader"); if (i === 1) c.setAttribute("aria-label", t); head.append(c); });
   grid.append(head);
-  let prevTomorrow = false, n = 0;
+  let prevTomorrow = false, n = 0, nextSun = true;
   for (const h of hours) {
     const sun = getSun(h.end);
     if (sun) {
       const s = el("div", `w12-sun${sun.kind === "rise" ? " is-rise" : ""}`, `${sun.kind === "rise" ? "Lever" : "Coucher"} du soleil à ${sun.time}`);
+      // Prochain lever ou coucher (12/12/2026, demandé) : « - dans 38 min » (format de la tuile du soleil) ; coucher dans l'heure :
+      // gras orangé, même seuil et même couleur que la tuile du soleil de l'écran (DUSK_SOON_MIN)
+      const left = Number.isFinite(sun.ms) ? Math.ceil((sun.ms - Date.now()) / 60000) : NaN;
+      if (nextSun && left >= 1) {
+        nextSun = false;
+        s.append(`\u00a0-\u00a0dans ${durationText(left)}`);
+        if (sun.kind === "set" && left <= DUSK_SOON_MIN) s.classList.add("is-soon");
+      }
       s.setAttribute("role", "row");
       grid.append(s);
     }
