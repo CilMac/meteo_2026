@@ -502,9 +502,12 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
   if (alerts.length) out.append(alertsZone(alerts));
   const where = el("span", "home-where"), nowBtn = el("button", "home-now-btn", hidden(el("span", "", "↺ ")), "Maintenant");
   nowBtn.type = "button"; nowBtn.title = "Revenir aux 4 prochaines heures";
+  // « 12 h » (12/12/2026, demandé, maquette maquettes/douze-heures-ici.html, choix A) : le tableau des 12 prochaines heures, aussi depuis l'écran
+  const b12 = el("button", "home-now-btn home-12h-btn", "12 h");
+  b12.type = "button"; b12.title = "Les 12 prochaines heures, heure par heure"; b12.setAttribute("aria-haspopup", "dialog");
   const lead = stepLead(steps, fmtTime);
   const title = el("h2", ""), detail = el("p", ""), barsBox = steps ? bars(steps, fmtTime, lead) : steps === undefined ? el("div", "home-bars is-wait") : null; // pendant la lecture, la place est gardée : rien ne saute
-  const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn), title, detail, steps ? barsCaption(steps) : null, barsBox);
+  const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn, hours.length ? b12 : null), title, detail, steps ? barsCaption(steps) : null, barsBox);
   const strip = hours.length ? el("div", `home-hstrip home-strip${hours.some((x) => x.next) ? " has-next" : ""}`, ...hours.map((x, i) => hourCol(x, i === 0))) : null;
   // Textes, état « Maintenant » et parties atteignables pour les 4 heures commençant à o (appelé aussi par wireHomeStrip au calage).
   rain.stripMax = max; rain.stripHours = hours.length; rain.stripBubble = (o) => windowBubble(hours, o);

@@ -4,7 +4,7 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=23cc1749";
+import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=0798449c";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=82e06a5c";
 
@@ -580,9 +580,12 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
 
   // « 12 h » : les mêmes données que Balade (en mémoire, ou relues si elles ont plus de 5 min ou concernent un autre lieu).
   const d12 = $("walk12"), b12 = $("walk12-body"), sub12 = $("walk12-sub"); // plein écran depuis le 10/12/2026
-  let seq12 = 0;
-  async function open12() {
+  let seq12 = 0, from12 = null; // from12 : bouton de l'écran Ici / Ailleurs qui a ouvert « 12 h » (null = depuis Balade)
+  async function open12(from = null) {
     const here = getHere(), id = ++seq12;
+    from12 = from;
+    const back = $("walk12-close"), backTo = from ? `Retour à ${here?.name ?? "l'écran"}` : "Retour à Balade";
+    back.title = backTo; back.setAttribute("aria-label", backTo);
     fillBackName($("walk12-name"), here?.name ?? "", { here: here?.here }); sub12.textContent = "";
     if (!d12.open) d12.showModal();
     b12.scrollTop = 0;
@@ -610,9 +613,9 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (models) notes.append(el("li", "", models));
     b12.replaceChildren(hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
-  $("walk-12h").addEventListener("click", open12);
+  $("walk-12h").addEventListener("click", () => open12());
   $("walk12-close").addEventListener("click", () => d12.close());
-  d12.addEventListener("close", () => { seq12++; if (dlg.open) $("walk-12h").focus(); });
+  d12.addEventListener("close", () => { seq12++; if (dlg.open) $("walk-12h").focus(); else if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
 
   let returnFocus = null;
   const open = (at, from) => {
@@ -639,5 +642,5 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
   });
   // Ouvre la fenêtre pour un départ à l'instant `at` (ms) ; passé ou déjà commencé : « Dans l'heure ».
-  return { openAt: (at, from) => open(at, from) };
+  return { openAt: (at, from) => open(at, from), open12: (from) => open12(from) };
 }

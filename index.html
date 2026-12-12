@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=6952d7c4">
+<link rel="stylesheet" href="styles.css?v=c05473ce">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -221,7 +221,7 @@
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation, le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
           <li><strong>Encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) : sur téléphone, iPhone et iPad, il tient sur une ligne ; la flèche à droite le déplie.</li>
           <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement : une case par heure, les heures affichées en bleu, une heure écrite toutes les 3&nbsp;h, trait = minuit ; toucher ou glisser le doigt. Tant que le doigt est posé, sur la réglette ou en balayant, une bulle montre les heures choisies.</li>
-          <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène. Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
+          <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>12 h</strong>, à droite, ouvre le tableau des 12 prochaines heures (le même que dans Balade). Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
           <li><strong>Une heure</strong> (soulignée) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
           <li><strong>7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Un nom de jour</strong> (souligné) ouvre son détail.</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). <strong>↑</strong>, en bas à droite, ramène en haut.</li>
@@ -270,7 +270,7 @@
           <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km, affichés seulement pour un départ dans l'heure. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
           <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
           <li><strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
-          <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, en plein écran, une ligne par heure, mêmes données ; ← revient à Balade. La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
+          <li><strong>12 h</strong> (en haut à droite) : les 12 prochaines heures depuis maintenant, en plein écran, une ligne par heure, mêmes données ; ← revient à Balade (ou à l'écran, si on l'a ouvert de là). La ligne «&nbsp;21 h&nbsp;» : pluie, probabilité, vent de 20 h à 21 h ; température, ressenti et direction à 21 h. Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
         </ul>
       </details>
 
@@ -428,7 +428,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T10:26Z" data-v="c94d7b7c">12 décembre 2026 à 11:26</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T10:39Z" data-v="61fa0875">12 décembre 2026 à 11:39</time></span></p>
   </div>
 </dialog>
 
@@ -451,6 +451,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=d9e40578"></script>
+<script type="module" src="app.js?v=bd9a1749"></script>
 </body>
 </html>

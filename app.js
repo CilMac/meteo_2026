@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=123dd317";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2bcf4c44";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=69c4aaaa";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=23cc1749";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=c25b5db3";
+import { initWalk } from "./walkui.js?v=64250341";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=0798449c";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=4ee9162e";
 import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -319,6 +319,7 @@ const walk = initWalk({
 // Écran d'accueil : toucher une heure ouvre « Balade ? » pour un départ à cette heure (27/11/2026) ; la première colonne est l'heure en cours.
 $("home-body").addEventListener("click", (e) => {
   const b = e.target.closest("button.home-h-walk"), s = src();
+  if (e.target.closest("button.home-12h-btn") && s.coords && s.data) { walk.open12(e.target.closest("button")); return; } // « 12 h » (12/12/2026)
   if (!b || !s.coords || !s.data) return;
   if (b.dataset.now) { walk.openAt(null, b); return; }
   const at = localToMs(b.dataset.time, s.data.location.timezone);

@@ -613,7 +613,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 /* Défilement continu des 24 heures (07/12/2026, maquette maquettes/defilement-continu.html) : 4 heures entières + le quart de la suivante
    (PEEK de home.js : 4,25 colonnes par fenêtre, à changer ensemble), pâli en dégradé pour inviter à balayer ; --off = décalage en heures. */
 .home-where-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; margin: -4px 0 2px; }
-.home-where { color: var(--primary); font-size: 14px; font-weight: 700; line-height: 1.3; }
+.home-where { flex: 1; min-width: 0; color: var(--primary); font-size: 14px; font-weight: 700; line-height: 1.3; }
 .home-now-btn { flex: none; padding: 6px 12px; border: 1.5px solid var(--precip-border); border-radius: 999px; background: var(--precip-sel); color: var(--primary); font: 600 13px/1 inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .home-now-btn[hidden] { display: none; } .home-now-btn:active { transform: scale(.96); }
 .home-view { --off: 0; position: relative; overflow: hidden; container-type: inline-size; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
