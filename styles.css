@@ -678,6 +678,15 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-grid { display: grid; grid-template-columns: minmax(max-content, 1.2fr) 26px repeat(3, minmax(max-content, 1fr)); column-gap: 8px; font-variant-numeric: tabular-nums; } /* toutes largeurs (07/12/2026) : l'espace libre réparti entre les colonnes, jamais plus étroites que leur contenu ; avant, entre 403 et 499 px, tout restait à droite du vent */
 .home-wk-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } /* une ligne par jour : le trait la traverse d'un bord à l'autre */
 .home-wk-row.is-hd { padding: 0 0 2px; border-top: 0; color: var(--muted); font-size: 12.5px; }
+/* 12/12/2026 (demandé, maquette maquettes/sept-jours-lignes.html) : fond bleu-gris très pâle une ligne sur deux à la place des traits,
+   toute la ligne cliquable (seul indice : le nom souligné), trait épais avant J+4 au lieu du bandeau, « i » à côté du titre */
+.home-wk-row { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; }
+.home-wk-row:not(.is-hd) { border-top-color: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.home-wk-row:not(.is-hd):nth-child(even of .home-wk-row) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.home-wk-row:not(.is-hd):active { filter: brightness(.95); }
+.home-wk-row.is-later { border-top: 3px solid color-mix(in srgb, var(--ink) 45%, transparent); }
+.home-week h2 .home-wk-i { margin-left: 8px; vertical-align: 3px; }
+.home-wk-help { margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--precip-sel); color: var(--ink); font-size: 14px; line-height: 1.35; } .home-wk-help[hidden] { display: none; }
 .home-wk-name .day-open { white-space: nowrap; font-weight: 600; }
 .home-wk-icon { font-size: 20px; text-align: center; }
 .home-wk-t { font-weight: 700; white-space: nowrap; } .home-wk-t .is-extreme, .home-wk-w .is-extreme { color: var(--extreme-text); font-weight: 700; }
@@ -700,7 +709,6 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-gauge { flex: none; display: flex; align-items: flex-end; width: 6px; height: 30px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .home-wk-gauge > span { width: 100%; border-radius: 3px; background: var(--rain); } .home-wk-gauge > span.is-over { background: var(--alert-red); } .home-wk-gauge.is-missing { visibility: hidden; }
 .home-wk-w .nw { white-space: nowrap; } .home-wk-w .vane { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
-.home-wk-grid > .home-wk-sep { grid-column: 1 / -1; min-height: 0; margin: 4px 0; padding: 8px 12px; color: var(--ink); font-size: 14px; }
 @media (min-width: 500px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 34px repeat(3, minmax(max-content, 1fr)); column-gap: 16px; } } /* Mac, iPad : colonne du ciel et écarts plus larges */
 .home-week .models-line, .home-week .gust-note { margin: 8px 0 0; }
 @media (max-width: 393px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 20px repeat(3, minmax(max-content, 1fr)); column-gap: 3px; } } /* 375 px : avec 8 px d'écart, le vent dépassait de 19 px (constaté le 07/12/2026) */

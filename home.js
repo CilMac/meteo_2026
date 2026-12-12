@@ -3,7 +3,7 @@
 import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=bd6e9b05";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
-import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=82e06a5c";
+import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=838612d0";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -560,8 +560,7 @@ function buildWeek(data) {
   const rows = weekRows(data), grid = el("div", "home-wk-grid");
   grid.append(hidden(el("div", "home-wk-row is-hd", el("span", ""), el("span", ""), ...["Temp.", "Pluie", "Vent max"].map((t) => el("span", "", t)))));
   for (const r of rows) {
-    if (r.sep) grid.append(el("p", "compact-sep home-wk-sep", COMPACT_SEP_TEXT));
-    grid.append(el("div", "home-wk-row",
+    grid.append(el("div", `home-wk-row${r.sep ? " is-later" : ""}`, // is-later : trait épais au-dessus (12/12/2026, remplace le bandeau « Dès J+4 »)
       el("span", "home-wk-name", weekDayBtn(r)),
       el("span", "home-wk-icon", hidden(el("span", "", r.icon)), said(`${r.sky}, `)),
       el("span", "home-wk-t", said("minimale "), redIf(r.minRed, r.tmin), " / ", said("maximale "), redIf(r.maxRed, r.tmax)),
@@ -571,7 +570,19 @@ function buildWeek(data) {
           r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
   }
   const odd = rows.filter((r) => r.odd);
-  return el("section", "home-zone home-week", el("h2", "", "7 jours"), grid,
+  // Titre « Sur 7 jours » et « i » (12/12/2026, demandé, maquette maquettes/sept-jours-lignes.html) : le bandeau « Dès J+4 » est devenu
+  // un trait épais ; le « i » l'explique, et « Vigilances, sources et limites » le redit.
+  const later = rows.find((r) => r.sep), title = el("h2", "", "Sur 7 jours");
+  let help = null;
+  if (later) {
+    const info = el("button", "mini-info-btn home-wk-i", "i");
+    info.type = "button"; info.title = "Pourquoi un trait épais ?"; info.setAttribute("aria-expanded", "false"); info.setAttribute("aria-label", "Explication du trait épais");
+    help = el("p", "home-wk-help", `Trait épais : à partir de ${later.label} (J+${COMPACT_BLOCKS[1][0]}), fiabilité en baisse ; un modèle plus grossier prend le relais et les mm sont peu fiables. Rappelé dans «\u00a0Vigilances, sources et limites\u00a0», en bas.`);
+    help.hidden = true;
+    info.addEventListener("click", () => { help.hidden = !help.hidden; info.setAttribute("aria-expanded", String(!help.hidden)); });
+    title.append(info);
+  }
+  return el("section", "home-zone home-week", title, help, grid,
     el("p", "muted small models-line", weekModels(data)),
     odd.length ? el("p", "muted small gust-note", `⚠ ${odd.map((r) => r.label).join(", ")} : rafales max inférieures au vent max (écart de la source, non corrigé).`) : null);
 }
@@ -746,10 +757,10 @@ export function homeLegend(data, steps) {
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
-      { title: "7 jours", note: "au lieu de l'écran", rows: [
-        { sym: "dayname", text: "Nom du jour souligné\u00a0: le toucher ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
+      { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
+        { sym: "dayname", text: "Nom du jour souligné\u00a0: toucher la ligne ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
-        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. Les mm sont peu fiables dès J+4\u00a0; «\u00a0Dès J+4\u00a0: fiabilité en baisse.\u00a0» le rappelle.` },
+        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à côté du titre).` },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
       { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },

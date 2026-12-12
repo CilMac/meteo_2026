@@ -3,13 +3,13 @@ import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, place
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=819ea707";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=123dd317";
+import { initInfo } from "./info.js?v=04d3f773";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2bcf4c44";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=64250341";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=0798449c";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=4ee9162e";
+import { initWalk } from "./walkui.js?v=ec33b0f9";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=5a1f570d";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=aa192e0a";
 import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -17,7 +17,7 @@ import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=82e06a5c";
+import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=838612d0";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -705,7 +705,8 @@ $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
 // l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.
 $("home-body").addEventListener("click", (e) => {
-  const btn = e.target.closest(".day-open");
+  // toute la ligne d'un jour ouvre son détail (12/12/2026, demandé) ; seul indice visible : le nom souligné
+  const btn = e.target.closest(".day-open") ?? (e.target.closest("button, a") ? null : e.target.closest(".home-wk-row:not(.is-hd)")?.querySelector(".day-open"));
   if (!btn || !src().data) return;
   Object.assign(dayView, { i: Number(btn.dataset.day), from: btn, home: !view.there }); // Ailleurs : le lieu choisi (state)
   renderDay();

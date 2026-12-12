@@ -4,9 +4,9 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=0798449c";
+import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=5a1f570d";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=82e06a5c";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).

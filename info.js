@@ -1,5 +1,5 @@
 // Fenêtre d'information : <dialog> natif (focus, Échap, retour du focus), onglets accessibles (la date de dernière modification est écrite dans index.html par npm run version).
-import { foldTip } from "./weather-render.js?v=82e06a5c";
+import { foldTip } from "./weather-render.js?v=838612d0";
 
 const $ = (id) => {
   const el = document.getElementById(id);

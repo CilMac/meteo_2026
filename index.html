@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=c05473ce">
+<link rel="stylesheet" href="styles.css?v=e9a99559">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -223,7 +223,7 @@
           <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement : une case par heure, les heures affichées en bleu, une heure écrite toutes les 3&nbsp;h, trait = minuit ; toucher ou glisser le doigt. Tant que le doigt est posé, sur la réglette ou en balayant, une bulle montre les heures choisies.</li>
           <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>12 h</strong>, à droite, ouvre le tableau des 12 prochaines heures (le même que dans Balade). Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
           <li><strong>Une heure</strong> (soulignée) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
-          <li><strong>7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Un nom de jour</strong> (souligné) ouvre son détail.</li>
+          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Toucher une ligne</strong> (le nom du jour est souligné) ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). <strong>↑</strong>, en bas à droite, ramène en haut.</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
           <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours ; ↑ ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
@@ -303,7 +303,7 @@
           <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
           <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ou un moment du jour (nuit, matin…) ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
-          <li><strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
+          <li><strong>Trait épais</strong> dans «&nbsp;Sur 7 jours&nbsp;», <strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> dans le détail d'un jour : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
           <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins. Ce n'est pas une vigilance officielle.</li>
         </ul>
       </details>
@@ -317,7 +317,7 @@
         </details>
         <details class="howto help-fold">
           <summary>Pourquoi 7 jours seulement</summary>
-          <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
+          <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), un trait épais dans «&nbsp;Sur 7 jours&nbsp;» (et «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» dans le détail d'un jour) signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
         </details>
         <details class="howto help-fold">
           <summary>Pluie, vent, températures</summary>
@@ -428,7 +428,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T10:39Z" data-v="61fa0875">12 décembre 2026 à 11:39</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T16:06Z" data-v="9101f300">12 décembre 2026 à 17:06</time></span></p>
   </div>
 </dialog>
 
@@ -451,6 +451,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=bd9a1749"></script>
+<script type="module" src="app.js?v=f6f0b4cf"></script>
 </body>
 </html>
