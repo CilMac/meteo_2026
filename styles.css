@@ -771,7 +771,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 
 /* iPad : colonne plus large et tout un peu plus grand */
 @media (min-width: 700px) and (min-height: 700px) {
-  dialog.home { --side: max(24px, calc((100% - 640px) / 2)); }
+  dialog.home { --side: max(24px, calc((100% - 760px) / 2)); } /* 760 px au plus (12/12/2026, demandé : « rikiki » sur iPad portrait ; 640 avant), comme le tableau des 24 h */
   .home-place { font-size: 23px; } .home-place .pin { font-size: 19px; } .home-head { min-height: 33px; } .home-when { font-size: 16px; } #home-now { min-height: 108px; } .home-now { gap: 20px; margin-top: 18px; }
   .home-icon { font-size: 74px; } .home-temp { font-size: 90px; } .home-desc strong { font-size: 23px; } .home-desc span { font-size: 18px; }
   .home-zone { padding: 20px 24px; } .home-rain h2 { font-size: 22px; } .home-rain p { font-size: 17px; } .home-bars { --bars: 108px; } .home-cols { gap: 6px; } .home-cap { margin-top: 12px; font-size: 15px; line-height: 20px; } .home-axis { font-size: 14px; }
@@ -855,7 +855,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 
 /* Fenêtre « Choisir un lieu » (08/12/2026, maquette maquettes/choisir-lieu.html, choix A) : recherche en haut, puis Favoris, Mes lieux,
    Lieux proposés ; une ligne = le lieu (toucher : l'afficher) puis l'étoile, ou ↑ ↓ ✕ avec « Modifier ». */
-dialog.places-modal { width: min(520px, calc(100vw - 24px)); height: calc(100dvh - 24px); }
+dialog.places-modal { width: min(640px, calc(100vw - 24px)); /* 640 px au plus (12/12/2026, iPad ; 520 avant) */ height: calc(100dvh - 24px); }
 .places-search { margin: 0; padding: 4px 20px 6px; }
 .places-msg { margin: 0 20px; color: var(--muted); font-size: 14px; } .places-msg:empty { display: none; }
 .places-modal .modal-body { padding-top: 0; }
@@ -923,3 +923,20 @@ span.pl-pick { cursor: default; }
 #home-switch { flex-direction: column; gap: 0; }
 #home-switch > span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home-switch .sw-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+/* iPad (12/12/2026, demandé, maquette maquettes/ipad-largeur.html) : Balade sur 760 px au plus, comme Ici, et textes, demi-cadrans,
+   frise et soleil agrandis d'environ 20 % (Ici l'est déjà). Même condition que pour Ici : 700 px de large et de haut ; rien ne change sur iPhone. */
+@media (min-width: 700px) and (min-height: 700px) {
+  dialog.walk-modal { --side: max(24px, calc((100% - 760px) / 2)); }
+  dialog.walk-modal #walk-title { font-size: 34px; } dialog.walk-modal .walk-when { font-size: 21px; } dialog.walk-modal .walk-left { font-size: 19px; }
+  dialog.walk-modal .back-name { font-size: 18px; } dialog.walk-modal .walk-top .walk-now { padding: 8px 14px; font-size: 17px; }
+  dialog.walk-modal .walk-title { font-size: 23px; } dialog.walk-modal .walk-verdict > summary .walk-ico { font-size: 38px; } dialog.walk-modal .walk-vhead .walk-topics { font-size: 16.5px; }
+  dialog.walk-modal .walk-wx { padding: 14px 18px; font-size: 18.5px; } dialog.walk-modal .walk-wx-ico { font-size: 38px; }
+  dialog.walk-modal .walk-hp-t, dialog.walk-modal .walk-rain .walk-sub { font-size: 18.5px; } dialog.walk-modal .walk-hp-ico { width: 22px; height: 22px; }
+  dialog.walk-modal .walk-hp-dial { width: min(150px, 100%); } dialog.walk-modal .walk-hp-v { font-size: 25px; }
+  dialog.walk-modal .walk-total { font-size: 16.5px; } dialog.walk-modal .walk-bar-box { width: 28px; height: 84px; }
+  dialog.walk-modal .walk-val { font-size: 15.5px; } dialog.walk-modal .walk-tick { font-size: 14px; } dialog.walk-modal .walk-axis { height: 28px; }
+  dialog.walk-modal .home-rticks { height: 21px; font-size: 14px; line-height: 17px; }
+  dialog.walk-modal .walk-more > summary, dialog.walk-modal .walk-facts { font-size: 16.5px; }
+  dialog.walk-modal .home-today .sun { font-size: 24px; } dialog.walk-modal .home-today .home-sun-w { font-size: 18px; } dialog.walk-modal .home-today .home-moon { width: 30px; height: 28px; }
+}
