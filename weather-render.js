@@ -277,3 +277,25 @@ export function buildWarnings(data, warnings) {
   card.append(h("p", {}, link(warnings.link, `${warnings.linkName} ↗`)));
   return card;
 }
+
+// Bulle flottante au-dessus d'une réglette pendant le glissé (12/12/2026, demandé : « voir l'heure sélectionnée quand je glisse ») :
+// box = l'élément au-dessus duquel elle flotte (positionné) ; show(principal, dessous, x de 0 à 1 = centre visé dans box), hide().
+// Elle reste dans la largeur de box ; la petite pointe vise la place choisie. Cachée au lecteur d'écran (la réglette dit sa valeur).
+// Toutes les réglettes : 24 heures (Ici / Ailleurs, Balade), carte (prévision, radar), 7 jours du détail d'un jour.
+export function rulerBubble(box) {
+  let b = box.querySelector(":scope > .home-rbubble");
+  if (!b) { b = document.createElement("div"); b.className = "home-rbubble"; b.setAttribute("aria-hidden", "true"); box.append(b); }
+  return {
+    show(main, sub, x) {
+      const m = document.createElement("b"); m.textContent = main;
+      const s = document.createElement("small"); s.textContent = sub ?? "";
+      b.replaceChildren(m, ...(sub ? [s] : []));
+      b.classList.add("is-on");
+      const W = box.clientWidth, w = b.offsetWidth, cx = x * W, left = Math.max(6, Math.min(W - w - 6, cx - w / 2)); // 6 px des bords
+      b.style.left = `${left}px`; b.style.setProperty("--tip", `${Math.max(12, Math.min(w - 12, cx - left))}px`);
+    },
+    hide() { b.classList.remove("is-on"); },
+  };
+}
+// Centre d'un élément (case de réglette), en fraction de la largeur de box.
+export const centerIn = (box, node) => { const r = box.getBoundingClientRect(), c = node.getBoundingClientRect(); return (c.left + c.width / 2 - r.left) / Math.max(1, r.width); };

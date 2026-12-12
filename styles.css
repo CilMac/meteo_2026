@@ -497,7 +497,7 @@ dialog.home { --side: max(16px, calc((100% - 480px) / 2)); } /* marge : 16 px, o
 .home-place { min-width: 0; color: var(--primary); font-weight: 700; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; } .home-place .pin { margin-right: 5px; font-size: 15px; }
 .home-actions { display: flex; flex: none; gap: 10px; margin: -4px -6px -28px 0; } /* Actualiser puis « i », en haut à droite */
 #home-refresh, #home-info { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 50px; min-height: 50px; margin: 0; padding: 0; border: 1px solid var(--home-edge); border-radius: 14px; /* même taille que les boutons du bas */ background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--primary); }
-#home-refresh .mini-svg { width: 26px; height: 26px; } #home-info { font: italic 700 22px/1 var(--font-title); } .home-foot #home-map-btn .mini-svg { width: 26px; height: 26px; stroke-width: 1.9; }
+#home-refresh .mini-svg { width: 26px; height: 26px; } .ico-week text { fill: currentColor; stroke: none; font: 700 10px var(--font-body); } .home-week { scroll-margin-top: calc(60px + env(safe-area-inset-top)); } /* bouton « 7 jours » : sous la ligne fixe du haut */ #home-info { font: italic 700 22px/1 var(--font-title); } .home-foot :is(#home-map-btn, #home-week-btn) .mini-svg { width: 26px; height: 26px; stroke-width: 1.9; }
 /* Carte plein écran (écran d'accueil) */
 dialog.map-dlg { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0 0 env(safe-area-inset-bottom); border: 0; background: var(--paper); color: var(--ink); }
 dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::backdrop { background: var(--paper); }
@@ -514,12 +514,17 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .map-dlg .sky-status { margin: 0; padding: 6px 18px; }
 /* Curseur des 12 heures sous la carte plein écran (26/11/2026) */
 .sky-time { display: flex; align-items: center; gap: 12px; padding: 8px calc(18px + env(safe-area-inset-right)) 4px calc(18px + env(safe-area-inset-left)); border-top: 1px solid var(--home-edge); background: var(--home-top); }
-.sky-time[hidden] { display: none; }
+.sky-time[hidden] { display: none; } .sky-time { position: relative; } /* bulle de la réglette au-dessus (12/12/2026) */
 .sky-play { flex: none; width: 44px; height: 44px; border-radius: var(--radius-control); border: 1px solid var(--precip-border); background: var(--precip-sel); color: var(--primary); font: 18px/1 var(--font-body); cursor: pointer; }
 .sky-play:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sky-range { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--primary); }
-.sky-when { flex: none; min-width: 108px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (max-width: 360px) { .sky-time { gap: 8px; } .sky-when { min-width: 92px; font-size: 14px; } }
+/* Réglettes à cases de la carte (12/12/2026, maquette maquettes/reglettes-harmonisees.html) : dessin de la réglette des 7 jours (.day-days). */
+.seg-ruler { display: grid; gap: 0 3px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.seg-ruler .seg-cell { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 44px; justify-content: center; min-width: 0; color: var(--muted); font: 13px/1.2 var(--font-body); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seg-ruler .seg-cell > span { overflow: hidden; }
+.seg-ruler i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.seg-ruler .is-on { color: var(--primary); font-weight: 700; } .seg-ruler .is-on i { height: 10px; margin-top: -2px; background: var(--primary); opacity: .85; }
+.seg-ruler:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
+.sky-seg { flex: 1; min-width: 0; }
 .sky-switches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: calc(100vw - 78px); } /* trois interrupteurs : passent sur deux lignes si la place manque (colonne de boutons à gauche) */ .leaflet-bottom.leaflet-left .sky-legend { margin-bottom: calc(var(--attrib-h, 0px) + 6px); } /* toujours au-dessus du crédit des cartes, quelle que soit sa hauteur (--attrib-h, app.js) */ .sky-leg-part + .sky-leg-part { margin-top: 4px; } .sky-leg-part[hidden] { display: none; }
 .map-base a { display: flex !important; align-items: center; justify-content: center; color: var(--primary) !important; } .map-base svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .map-base.is-on a { background: var(--precip-sel) !important; } .map-base.is-on svg { fill: var(--precip-border); fill-opacity: .35; }
@@ -623,16 +628,26 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-hstrip:not(.has-next) .home-h-day { display: none; }
 /* Réglette des 24 heures, sous les heures : barre bleue = les 4 heures affichées, trait = minuit. */
 .home-ruler { padding: 0 4px; }
+/* 24 cases depuis le 12/12/2026 (maquette maquettes/reglettes-harmonisees.html, variante B) : dessin de la réglette des 7 jours. Chaque case
+   occupe 1/n de la largeur avec 1 px de marge de chaque côté : les cases bleues (.home-rwin) tombent pile sur les grises. */
 .home-rtrack { position: relative; height: 26px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.home-rtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
-.home-rwin { position: absolute; top: 5px; height: 16px; border-radius: 8px; background: var(--primary); opacity: .85; transition: left 0.28s ease-out; }
-.home-rwin.is-live { transition: none; }
-.home-rmid { position: absolute; top: 3px; width: 2px; height: 20px; margin-left: -1px; background: var(--muted); }
-.home-rlab { position: relative; height: 17px; color: var(--muted); font-size: 12px; line-height: 17px; }
-.home-rlab span { position: absolute; left: 0; white-space: nowrap; } .home-rlab .is-end { left: auto; right: 0; } .home-rlab .is-mid { color: var(--primary); font-weight: 600; }
+.home-rcells, .home-rwin { display: flex; } .home-rcells i, .home-rwin i { flex: 1; min-width: 0; margin: 0 1px; border-radius: 3px; }
+.home-rcells { position: absolute; left: 0; right: 0; top: 10px; height: 6px; } .home-rcells i { background: color-mix(in srgb, var(--line) 70%, transparent); }
+.home-rwin { position: absolute; top: 8px; height: 10px; transition: left 0.2s ease-out; } .home-rwin i { background: var(--primary); opacity: .85; }
+.home-rmid { position: absolute; top: 5px; width: 2px; height: 16px; margin-left: -1px; background: var(--muted); }
+.home-rticks { position: relative; height: 19px; color: var(--muted); font-size: 12px; line-height: 15px; font-variant-numeric: tabular-nums; }
+.home-rticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; } .home-rticks .is-first { left: 0; transform: none; } .home-rticks .is-mid { color: var(--primary); font-weight: 700; }
+/* Bulle pendant le glissé (12/12/2026, demandé) : au-dessus des heures, disparaît au lâcher. */
+.home-ruler { position: relative; }
+.home-rbubble { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; padding: 6px 14px 7px; border-radius: 12px;
+  background: var(--primary); color: var(--surface); line-height: 1.2; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px #0003; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+.home-rbubble.is-on { opacity: 1; transform: none; }
+.home-rbubble b { font-size: 17px; font-variant-numeric: tabular-nums; } .home-rbubble small { font-size: 15px; opacity: .9; } /* lignes rééquilibrées (12/12/2026, demandé) : 19 / 13,5 px avant */
+.home-rbubble::after { content: ""; position: absolute; top: 100%; left: var(--tip, 50%); margin-left: -7px; border: 7px solid transparent; border-top-color: var(--primary); }
+.home-rticks i { position: absolute; top: 15px; width: 1px; height: 4px; background: var(--muted); opacity: .5; }
 .home-rtrack:focus-visible { outline: 3px solid var(--precip-border); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .home-view.is-snapping .home-strip, .home-rwin { transition: none; } }
-.hl-ruler { position: relative; display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); } .hl-ruler i { position: absolute; left: 8px; top: -4px; width: 15px; height: 14px; border-radius: 7px; background: var(--primary); opacity: .85; }
+.hl-ruler { position: relative; display: inline-block; width: 44px; height: 6px; background: repeating-linear-gradient(to right, color-mix(in srgb, var(--line) 70%, transparent) 0 5px, transparent 5px 7px); } .hl-ruler i { position: absolute; left: 7px; top: -2px; width: 19px; height: 10px; background: repeating-linear-gradient(to right, var(--primary) 0 5px, transparent 5px 7px); opacity: .85; } /* réglette à cases en petit (légende) */
 @media (prefers-reduced-motion: reduce) { .home-slide.is-snapping { transition: none; } }
 .home-hour { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.35; font-variant-numeric: tabular-nums; } .home-hour + .home-hour { border-left: 1px solid var(--line); }
 .home-h-hour { color: var(--muted); font-size: 14px; }
@@ -706,7 +721,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-src { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; text-align: center; } .home-src a { color: inherit; text-underline-offset: 2px; }
 .home-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom)); background: var(--paper); }
 .home-foot .btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 50px; min-height: 50px; padding: 0; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--btn-edge); color: var(--primary); }
-.home-foot .btn.go { margin-right: 10px; } .home-foot .btn.primary, .home-foot .btn.go, .home-foot #home-map-btn { border-color: var(--precip-border); background: var(--precip-sel); color: var(--primary); } /* ces deux-là mènent ailleurs : bleu pâle (le bleu foncé plein était trop agressif) */
+.home-foot .btn.go { margin-right: 10px; } .home-foot .btn.primary, .home-foot .btn.go, .home-foot #home-map-btn, .home-foot #home-week-btn { border-color: var(--precip-border); background: var(--precip-sel); color: var(--primary); } /* ces deux-là mènent ailleurs : bleu pâle (le bleu foncé plein était trop agressif) */
 .home-foot .btn.primary { flex: 1; width: auto; min-width: 0; padding: 4px 8px; line-height: 1.2; }
 .home-foot .ico-walk { width: 28px; height: 28px; } #home-refresh:disabled svg { animation: home-turn 1s linear infinite; }
 @keyframes home-turn { to { transform: rotate(1turn); } }
@@ -729,7 +744,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 
 .home-ask { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px 28px; text-align: center; } .home-ask h2 { margin: 0; font: 400 28px/1.25 var(--font-title); } .home-ask p { margin: 0; color: var(--muted); }
 .home-ask .btn { align-self: center; margin-top: 10px; padding-inline: 26px; min-height: 50px; border-radius: 14px; border-color: var(--precip-border); background: var(--precip-sel); color: var(--primary); font-weight: 600; }
-.home.is-ask :is(.home-top, .home-body, #home-mini, #home-refresh, #home-info, #home-map-btn) { display: none; } .home.is-ask .home-foot .btn.primary { background: var(--surface); border-color: var(--btn-edge); font-weight: 400; }
+.home.is-ask :is(.home-top, .home-body, #home-mini, #home-week-btn, #home-refresh, #home-info, #home-map-btn) { display: none; } .home.is-ask .home-foot .btn.primary { background: var(--surface); border-color: var(--btn-edge); font-weight: 400; }
 
 /* Téléphone : ni contour de focus (Safari en mettait un énorme à l'ouverture), ni survol qui reste collé après un toucher */
 .home-in:focus { outline: none; }
@@ -776,7 +791,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day-back:active { transform: scale(.94); }
 .day-back svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .back-name { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; color: color-mix(in srgb, var(--ink) 75%, transparent); font: 600 16px/1.25 var(--font-body); }
-.day-days { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 3px; } /* fixés en bas, dans le pied (10/12/2026, demandé) */
+.day-days { touch-action: none; flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 3px; } /* fixés en bas, dans le pied (10/12/2026, demandé) */
 .day-days button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 44px; justify-content: center; padding: 0; border: 0; background: none; color: var(--muted); font: 14px/1.2 var(--font-body); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .day-days i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .day-days .is-on { color: var(--primary); font-weight: 700; } .day-days .is-on i { height: 10px; margin-top: -2px; background: var(--primary); opacity: .85; }

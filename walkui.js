@@ -4,9 +4,9 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText } from "./home.js?v=29b6094c";
+import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=23cc1749";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=561a2f07";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=82e06a5c";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -219,7 +219,8 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
     return e;
   };
-  const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), main = $("walk-main"), rest = $("walk-rest"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin"), rlab = $("walk-rlab");
+  const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), main = $("walk-main"), rest = $("walk-rest"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin");
+  let rlab = $("walk-rlab"); // heures au-dessus de la réglette, remplacées à chaque dessin
   // Départ : « maintenant + offset heures », ou une heure fixe (anchor, ms) choisie en touchant une heure de « Lieu actuel ».
   let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, verdictOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
   const startMs = () => anchor ?? Date.now() + offset * HOUR_MS;
@@ -231,23 +232,28 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   let t0 = Date.now(); // début de la réglette : l'ouverture de la fenêtre
   const pos = (start) => Math.max(0, Math.min(MAX_OFFSET_H, (start - t0) / HOUR_MS)); // place du départ, en heures (fractionnaire pour une heure touchée)
   const slot = () => (anchor === null ? offset : Math.floor(pos(anchor)));
-  const placeWin = (f, live) => { win.classList.toggle("is-live", live); win.style.left = `${(f / SLOTS) * 100}%`; };
+  // 25 cases (12/12/2026, maquette maquettes/reglettes-harmonisees.html) : la case bleue = celle du départ (calée, même pendant le glissé).
+  const placeWin = (f) => { win.style.left = `${(Math.max(0, Math.min(MAX_OFFSET_H, Math.round(f))) / SLOTS) * 100}%`; };
   function drawRuler() {
     win.style.width = `${100 / SLOTS}%`;
+    if (!win.firstChild) win.append(el("i"));
+    rt.querySelector(".home-rcells")?.remove(); rt.prepend(rulerCells(SLOTS));
     rt.querySelectorAll(".home-rmid").forEach((m) => m.remove());
-    const lab = [el("span", "", "maint.")];
     // minuit dans le fuseau du lieu : premier instant « demain » (isTomorrow est monotone), à la minute près
     const end = t0 + SLOTS * HOUR_MS;
     if (isTomorrow(end)) {
       let lo = t0, hi = end;
       while (hi - lo > 60000) { const m = (lo + hi) / 2; if (isTomorrow(m)) hi = m; else lo = m; }
       const x = ((hi - t0) / (SLOTS * HOUR_MS)) * 100, line = el("div", "home-rmid");
-      line.style.left = `${x}%`; rt.prepend(line);
-      if (x > 14 && x < 70) { const t = el("span", "is-mid", "demain"); t.style.left = `calc(${x}% + 4px)`; lab.push(t); } // trop près d'un bout : le trait suffit
+      line.style.left = `${x}%`; rt.append(line);
     }
-    const last = t0 + MAX_OFFSET_H * HOUR_MS;
-    lab.push(el("span", "is-end", `${isTomorrow(last) ? "demain " : ""}${fmtTime(last)}`));
-    rlab.replaceChildren(...lab);
+    // une heure toutes les 3 h, à sa place exacte (la réglette part de l'ouverture, pas d'une heure pleine) ; quarts d'heure pour les fuseaux à la demi-heure
+    const marks = [];
+    for (let ms = Math.ceil(t0 / 900000) * 900000; ms < end; ms += 900000) {
+      const [hh, mm] = fmtTime(ms).split(":"), h = Number(hh);
+      if (mm === "00" && h % 3 === 0) marks.push({ x: (ms - t0) / (SLOTS * HOUR_MS), text: `${h} h`, mid: h === 0 });
+    }
+    rlab.replaceWith(rlab = Object.assign(rulerTicks(marks), { id: "walk-rlab" }));
   }
 
   function syncStepper(start) {
@@ -262,7 +268,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const place = getHere(), name = place?.name ?? "";
     fillBackName($("walk-back-name"), name, { here: place?.here, gps: place ? formatCoords(place.lat, place.lon) : null }); // le lieu de l'écran et ses coordonnées (à côté du rond ←, en texte : où l'on est)
     $("walk-close").title = name ? `Retour à ${name}` : "Retour"; $("walk-close").setAttribute("aria-label", $("walk-close").title);
-    placeWin(anchor === null ? offset : pos(anchor), false);
+    placeWin(slot());
     rt.setAttribute("aria-valuenow", String(slot()));
     rt.setAttribute("aria-valuetext", when.textContent);
     nowBtn.hidden = isNow;
@@ -554,9 +560,17 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   const fromX = (cx) => { const r = rt.getBoundingClientRect(); return Math.max(0, Math.min(MAX_OFFSET_H, ((cx - r.left) / r.width) * SLOTS - 0.5)); };
   let rd = false;
   for (const t of ["pointerdown", "touchstart"]) rt.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // la réglette est dans le contenu : la tirer ne le fait pas glisser
-  rt.addEventListener("pointerdown", (e) => { if (e.button) return; rd = true; try { rt.setPointerCapture(e.pointerId); } catch { /* idem */ } placeWin(fromX(e.clientX), true); });
-  rt.addEventListener("pointermove", (e) => { if (rd) placeWin(fromX(e.clientX), true); });
-  const rUp = (e) => { if (!rd) return; rd = false; if (!goSlot(Math.round(fromX(e.clientX)))) syncStepper(startMs()); };
+  // Bulle pendant le glissé (12/12/2026, demandé) : l'heure de départ de la case sous le doigt, disparaît au lâcher.
+  const bubble = rulerBubble(rt.parentNode);
+  const drag = (cx) => {
+    const f = fromX(cx), k = Math.round(f), dep = Date.now() + k * HOUR_MS;
+    placeWin(f);
+    if (k === 0) bubble.show("Maintenant", "départ dans l'heure", 0.5 / SLOTS);
+    else bubble.show(`départ à ${fmtTime(dep)}`, `${isTomorrow(dep) ? "demain · " : ""}dans ${k}\u00a0h`, (k + 0.5) / SLOTS);
+  };
+  rt.addEventListener("pointerdown", (e) => { if (e.button) return; rd = true; try { rt.setPointerCapture(e.pointerId); } catch { /* idem */ } drag(e.clientX); });
+  rt.addEventListener("pointermove", (e) => { if (rd) drag(e.clientX); });
+  const rUp = (e) => { if (!rd) return; rd = false; bubble.hide(); if (!goSlot(Math.round(fromX(e.clientX)))) syncStepper(startMs()); };
   rt.addEventListener("pointerup", rUp); rt.addEventListener("pointercancel", rUp);
   rt.addEventListener("keydown", (e) => {
     const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: 4, PageUp: -4 }[e.key];

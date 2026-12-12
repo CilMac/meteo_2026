@@ -2,6 +2,8 @@
 // Tout le texte affiché est écrit par textContent ; seules des valeurs numériques calculées ici sont injectées dans les styles.
 import { fetchSky, fetchHere, gridDims, skyImageUrl, windFromText, arrowAngle, cloudGradientCss, rainGradientCss, MAX_LAT, RAIN_STOPS, RAIN_MIN, isTap, isDoubleTap, fetchRadarFrames, RADAR, RADAR_COVERAGE_URL, RADAR_RAIN, radarTicks, radarGradientCss, snowGradientCss, filterRadarPixels, barbSvg, WIND_GRID } from "./weathermap.js?v=19cc2bd4";
 
+import { rulerBubble, centerIn } from "./weather-render.js?v=82e06a5c";
+
 const REFETCH_MS = 700;
 const TIMELINE_HOURS = 12; // curseur de la carte plein écran : maintenant, puis les 12 heures suivantes (comme la vue des 12 heures)
 const RADAR_INDEX_MAX_AGE_MS = 5 * 60 * 1000; // liste des images radar relue au-delà (une nouvelle image toutes les 10 min)
@@ -10,6 +12,48 @@ const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const SVGNS = "http://www.w3.org/2000/svg";
+
+// Réglette à cases (12/12/2026, maquette maquettes/reglettes-harmonisees.html, sur le modèle de la réglette des 7 jours) : une case par pas,
+// libellé au-dessus, pas affiché en bleu plus épais. Toucher ou glisser le doigt choisit le pas sous le doigt ; clavier : flèches, Début, Fin.
+// pick(k) : appelé quand l'utilisateur change de pas ; tell(k) → { main, sub } : texte de la bulle affichée tant que le doigt est posé.
+// Renvoie { node, set(labels, cols), mark(k, texte) }.
+function segRuler(label, title, pick, tell) {
+  const node = el("div", "seg-ruler sky-seg");
+  node.tabIndex = 0; node.setAttribute("role", "slider"); node.setAttribute("aria-label", label); node.title = title;
+  node.setAttribute("aria-valuemin", "0");
+  let cur = 0;
+  const n = () => node.children.length;
+  const at = (x) => { const bs = [...node.children]; const k = bs.findIndex((b) => x < b.getBoundingClientRect().right); return k < 0 ? n() - 1 : k; };
+  let bubble = null; // au-dessus de la barre (la réglette est dedans), créée au premier toucher
+  const show = (k) => { bubble ??= rulerBubble(node.parentNode); const t = tell(k); if (node.children[k]) bubble.show(t.main, t.sub, centerIn(node.parentNode, node.children[k])); };
+  const choose = (k) => { k = Math.max(0, Math.min(n() - 1, k)); if (k !== cur) pick(k); };
+  let drag = null;
+  node.addEventListener("pointerdown", (e) => { if (e.button) return; drag = e.pointerId; try { node.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } const k = at(e.clientX); choose(k); show(k); });
+  node.addEventListener("pointermove", (e) => { if (drag === e.pointerId) { const k = at(e.clientX); choose(k); show(k); } });
+  const end = () => { drag = null; bubble?.hide(); };
+  node.addEventListener("pointerup", end); node.addEventListener("pointercancel", end);
+  node.addEventListener("keydown", (e) => {
+    const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    const to = d ? cur + d : e.key === "Home" ? 0 : e.key === "End" ? n() - 1 : null;
+    if (to !== null) { e.preventDefault(); choose(to); }
+  });
+  return {
+    node,
+    set(labels, cols) {
+      node.style.gridTemplateColumns = cols ?? `repeat(${labels.length}, 1fr)`;
+      node.replaceChildren(...labels.map((t) => { const c = el("span", "seg-cell"); c.append(el("span", "", t), el("i")); return c; }));
+      node.setAttribute("aria-valuemax", String(Math.max(0, labels.length - 1)));
+    },
+    mark(k, text) {
+      cur = k;
+      [...node.children].forEach((c, j) => c.classList.toggle("is-on", j === k));
+      node.setAttribute("aria-valuenow", String(k)); node.setAttribute("aria-valuetext", text);
+    },
+  };
+}
+
+// « 48 min », « 2 h 05 », « 3 h » : écart entre maintenant et un instant (bulle des réglettes de la carte).
+const gapText = (ms) => { const m = Math.round(Math.abs(ms - Date.now()) / 60000), h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}\u00a0h\u00a0${String(r).padStart(2, "0")}` : `${h}\u00a0h`) : `${m}\u00a0min`; };
 
 function windArrow() {
   const svg = document.createElementNS(SVGNS, "svg");
@@ -134,11 +178,10 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   // ---- curseur dans le temps (sous la carte, au-dessus de la ligne d'état)
   const bar = el("div", "sky-time"); bar.hidden = true;
   const play = el("button", "sky-play"); play.type = "button";
-  const range = el("input", "sky-range"); range.type = "range"; range.min = "0"; range.max = String(TIMELINE_HOURS); range.step = "1"; range.value = "0";
-  range.setAttribute("aria-label", "Heure affichée sur la carte");
-  range.title = "Faire glisser pour voir la pluie, les nuages et le vent prévus heure par heure";
-  const when = el("output", "sky-when");
-  bar.append(play, range, when);
+  // Une case par heure : « maint. » (case double, pour que le mot tienne) puis l'heure de chaque pas ; l'heure n'est plus écrite à droite.
+  const ruler = segRuler("Heure affichée sur la carte", "Toucher ou faire glisser pour voir la pluie, les nuages et le vent prévus heure par heure", (k) => { stop(); goTo(k); },
+    (k) => { const s = k ? steps()[k - 1] : null; return s ? { main: fmtTime(s.at), sub: `dans ${gapText(s.at)}` } : { main: "Maintenant", sub: "à l'instant" }; });
+  bar.append(play, ruler.node);
   if (timeline) map.getContainer().insertAdjacentElement("afterend", bar);
   const setPlayButton = () => {
     play.textContent = playing ? "⏸\uFE0E" : "▶\uFE0E"; // \uFE0E : symbole texte, pas d'emoji (iOS)
@@ -151,13 +194,11 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   let wantAt = null; // instant à montrer dès l'arrivée des données (Balade : l'heure du départ), voir goAt
   function goTo(k) {
     step = Math.max(0, Math.min(k, steps().length));
-    range.value = String(step);
     const s = step ? steps()[step - 1] : null;
     const txt = s ? fmtTime(s.at) : "Maintenant"; // l'heure exacte seulement : « +3 h » serait faux de quelques minutes à presque une heure
-    when.textContent = txt; range.setAttribute("aria-valuetext", txt);
+    ruler.mark(step, txt);
     if (sky) { paint(); showWind(s ? s.here : sky.data.here, s ? `à ${fmtTime(s.at)}` : "à l'instant"); }
   }
-  range.addEventListener("input", () => { stop(); goTo(Number(range.value)); });
   play.addEventListener("click", () => {
     if (playing) { stop(); return; }
     if (step >= steps().length) goTo(0);
@@ -198,7 +239,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
       sky = { data: got, bounds: [[bounds.south, bounds.west], [bounds.north, bounds.east]], w, h, urls: new Map(), dense };
       last = { bounds: L.latLngBounds([bounds.south, bounds.west], [bounds.north, bounds.east]), zoom: z };
       bar.hidden = !timeline || got.steps.length === 0;
-      range.max = String(got.steps.length);
+      ruler.set(["maint.", ...got.steps.map((x) => fmtTime(x.at).replace(/^0?(\d+):00$/, "$1"))], `2fr repeat(${got.steps.length}, 1fr)`);
       if (wantAt !== null) { const k = got.steps.findIndex((x) => x.at > wantAt); step = k >= 0 ? k + 1 : 0; wantAt = null; } // heure qui contient l'instant voulu
       goTo(step); // garde l'heure choisie après un déplacement de la carte (dessine, vent, texte)
     } catch (e) {
@@ -287,11 +328,10 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   });
   const rBar = el("div", "sky-time"); rBar.hidden = true;
   const rPlay = el("button", "sky-play"); rPlay.type = "button";
-  const rRange = el("input", "sky-range"); rRange.type = "range"; rRange.min = "0"; rRange.max = "0"; rRange.step = "1"; rRange.value = "0";
-  rRange.setAttribute("aria-label", "Heure de l'image radar");
-  rRange.title = "Faire glisser pour voir la pluie observée des 2 dernières heures, toutes les 20 minutes";
-  const rWhen = el("output", "sky-when");
-  rBar.append(rPlay, rRange, rWhen);
+  // Une case par image (toutes les 20 min), comme les 7 jours ; la dernière image publiée est la case de droite.
+  const rRuler = segRuler("Heure de l'image radar", "Toucher ou faire glisser pour voir la pluie observée des 2 dernières heures, toutes les 20 minutes", (k) => { rStop(); rGoTo(k); },
+    (k) => { const f = frames[k]; return f ? { main: fmtTime(f.at), sub: `${k === frames.length - 1 ? "dernière image · " : ""}il y a ${gapText(f.at)}` } : { main: "", sub: "" }; });
+  rBar.append(rPlay, rRuler.node);
   if (radar) map.getContainer().insertAdjacentElement("afterend", rBar);
   let frames = [], framesAt = 0, rStep = 0, rPlaying = 0, rSeq = 0, rLayer = null, rOld = [], cover = null, rFailed = false;
   const setRPlay = () => {
@@ -311,9 +351,8 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   function rGoTo(k) {
     if (!frames.length) return;
     rStep = Math.max(0, Math.min(k, frames.length - 1));
-    rRange.value = String(rStep);
-    const f = frames[rStep], txt = rStep === frames.length - 1 ? `${fmtTime(f.at)} · dernière` : fmtTime(f.at);
-    rWhen.textContent = txt; rRange.setAttribute("aria-valuetext", txt);
+    const f = frames[rStep], txt = rStep === frames.length - 1 ? `${fmtTime(f.at)}, dernière image` : fmtTime(f.at);
+    rRuler.mark(rStep, txt);
     if (rLayer) rOld.push(rLayer);
     const next = new RadarTiles(f.url, radarOpts);
     next.on("tileerror", () => { if (next === rLayer && !rFailed) { rFailed = true; rTell(); } });
@@ -323,7 +362,6 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     rLayer = next.addTo(map); rFailed = false;
     rTell();
   }
-  rRange.addEventListener("input", () => { rStop(); rGoTo(Number(rRange.value)); });
   rPlay.addEventListener("click", () => {
     if (rPlaying) { rStop(); return; }
     if (rStep >= frames.length - 1) rGoTo(0);
@@ -337,7 +375,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
       if (!frames.length || Date.now() - framesAt > RADAR_INDEX_MAX_AGE_MS) { frames = await fetchRadarFrames(); framesAt = Date.now(); }
       if (id !== rSeq || !radarOn) return;
       cover = L.tileLayer(RADAR_COVERAGE_URL, { ...radarOpts, opacity: 0.25 }).addTo(map); // noir hors radar, transparent dessous : gris léger
-      rRange.max = String(frames.length - 1);
+      rRuler.set(frames.map((f) => fmtTime(f.at)));
       rBar.hidden = false;
       rGoTo(frames.length - 1); // ouverture sur la dernière image publiée
     } catch (e) {

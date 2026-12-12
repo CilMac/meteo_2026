@@ -3,13 +3,13 @@ import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, place
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=819ea707";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=74503d26";
+import { initInfo } from "./info.js?v=123dd317";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d4463e2d";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2bcf4c44";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=9d56931d";
-import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=29b6094c";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=cdf8f3d2";
+import { initWalk } from "./walkui.js?v=69c4aaaa";
+import { buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=23cc1749";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=c25b5db3";
 import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -17,7 +17,7 @@ import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=561a2f07";
+import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=82e06a5c";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -501,6 +501,11 @@ $("home-switch").addEventListener("click", () => {
 // La touche Échap ne ferme pas l'écran : il n'y a rien dessous.
 homeDlg.addEventListener("cancel", (e) => e.preventDefault());
 // Marcheur (06/12/2026) : « Balade ? » directement, départ maintenant (‹ › pour une autre heure, jusqu'à 24 h). La vue des 12 heures n'existe plus.
+// Bouton « 7 jours » (12/12/2026, demandé, maquette maquettes/sept-jours-acces.html, choix A) : l'écran défile en douceur jusqu'aux 7 jours.
+$("home-week-btn").addEventListener("click", () => {
+  const w = $("home-body").querySelector(".home-week");
+  w?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+});
 $("home-mini").addEventListener("click", () => { const s = src(); if (s.coords && s.data) walk.openAt(null, $("home-mini")); });
 $("home-refresh").addEventListener("click", () => { if (!view.there) fillHome(); else if (state.place) load(state.place); });
 // Carte plein écran : Leaflet chargé au premier toucher, carte créée une fois (après l'ouverture : il lui faut sa taille), recentrée à chaque ouverture.
@@ -622,6 +627,8 @@ const daySrc = () => (dayView.home ? { d: geo.data, place: geo.place } : { d: st
 // « Hors du commun », lignes du bas) passe au jour affiché (showDay) ; la hauteur de chaque carte suit le jour affiché (fitDay).
 const DAY_TILES = [".home-rain", ".day-rain-h", ".home-hours"];
 let dayGo = null, dayParts = [];
+// Jour affiché en bleu dans la réglette du bas (aussi pendant un glissé, avant que la page ait fini de glisser).
+function markDay(i) { $("day-days").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("is-on", j === i); if (j === i) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); }); }
 function renderDay() {
   const { d, place } = daySrc(), src = place ? officialSource(place) : null;
   dayView.data = d;
@@ -658,7 +665,7 @@ function showDay(i) {
   lead.querySelector("button").addEventListener("click", () => dayDlg.close());
   dayBar.replaceChildren(lead, barText("mb-wx", `${m.date} · ${m.icon}\u00a0${m.temps}`, m.label));
   $("day-top").replaceChildren(buildDayTop(d, i));
-  $("day-days").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("is-on", j === i); if (j === i) b.setAttribute("aria-current", "date"); else b.removeAttribute("aria-current"); });
+  markDay(i);
   body.querySelectorAll(":scope > :is(.day-alerts, .day-sep, .day-models)").forEach((n) => n.remove());
   const alerts = part.querySelector(".day-alerts");
   if (alerts) body.prepend(alerts.cloneNode(true));
@@ -674,6 +681,25 @@ function fitDay() {
 }
 new ResizeObserver(() => { if (dayDlg.open) fitDay(); }).observe($("day-body"));
 $("day-days").addEventListener("click", (e) => { const b = e.target.closest("button[data-day]"); if (b) dayGo?.(Number(b.dataset.day)); });
+// Glisser le doigt (ou la souris) le long de la réglette (12/12/2026, demandé) : le jour sous le doigt s'affiche au fil du geste.
+// Le jour est lu à la position horizontale (7 colonnes égales) ; un simple toucher reste un clic.
+{
+  const days = $("day-days"), bubble = rulerBubble(days.parentNode); // bulle au-dessus du pied, pendant le glissé
+  const tell = (i) => { const x = daySrc().d?.daily?.[i]; if (x && days.children[i]) bubble.show(longDay(x.date).replace(/^./, (c) => c.toUpperCase()), dayRelative(i).replace(/^./, (c) => c.toUpperCase()), centerIn(days.parentNode, days.children[i])); };
+  let drag = null;
+  const dayAt = (x) => { const r = days.getBoundingClientRect(), n = days.children.length; return Math.max(0, Math.min(n - 1, Math.floor(((x - r.left) / r.width) * n))); };
+  days.addEventListener("pointerdown", (e) => { if (e.button === 0) drag = { x: e.clientX, id: e.pointerId, moved: false, last: dayView.i }; });
+  days.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x) < 6) return;
+    if (!drag.moved) { drag.moved = true; try { days.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } }
+    const i = dayAt(e.clientX);
+    tell(i);
+    if (i !== drag.last) { drag.last = i; markDay(i); dayGo?.(i); }
+  });
+  const end = (e) => { if (drag && e.pointerId === drag.id) { drag = null; bubble.hide(); } };
+  days.addEventListener("pointerup", end); days.addEventListener("pointercancel", end);
+}
 $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
 // l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.

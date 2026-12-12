@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=ad3b645b">
+<link rel="stylesheet" href="styles.css?v=cd53c4d8">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -71,6 +71,8 @@
     <div id="home-body" class="home-body"></div>
     <div class="home-foot">
       <button type="button" id="home-switch" class="btn primary" title="Choisir un autre lieu">Ailleurs</button><!-- Ici / Ailleurs (06/12/2026, lot 4a) : le texte change avec l'écran -->
+      <!-- 12/12/2026 (demandé, maquette maquettes/sept-jours-acces.html, choix A) : fait défiler l'écran jusqu'aux 7 jours -->
+      <button type="button" id="home-week-btn" class="btn" aria-label="Aller aux 7 jours" title="Aller aux 7 jours"><svg class="mini-svg ico-week" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><text x="12" y="18.3" text-anchor="middle">7</text></svg></button>
       <button type="button" id="home-mini" class="btn go" aria-haspopup="dialog" aria-label="Balade ? Partir maintenant ou à une autre heure, à votre position" title="Balade ? Partir maintenant ou à une autre heure, à votre position"><svg class="ico-walk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-walk"/></svg></button>
       <button type="button" id="home-map-btn" class="btn" aria-haspopup="dialog" aria-label="Carte de votre position" title="Carte de votre position, avec nuages, pluie et vent" disabled><svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg></button>
       <p class="home-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://www.openstreetmap.org/copyright" rel="noopener">©&nbsp;OpenStreetMap</a></p>
@@ -135,8 +137,8 @@
   <div class="modal-body walk-body" id="walk-body">
     <div id="walk-main" class="walk-part" aria-live="polite"></div>
     <div class="home-ruler walk-ruler">
+      <div class="home-rticks" id="walk-rlab" aria-hidden="true"></div>
       <div class="home-rtrack" id="walk-rtrack" tabindex="0" role="slider" aria-label="Heure de départ, sur 24 heures" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div class="home-rwin" id="walk-rwin"></div></div>
-      <div class="home-rlab" id="walk-rlab" aria-hidden="true"></div>
     </div>
     <div id="walk-rest" class="walk-part" aria-live="polite"></div>
   </div>
@@ -218,13 +220,13 @@
           <li><strong>Au lancement</strong>, à votre position réelle. La première fois, l'appareil ne la demande qu'au toucher de «&nbsp;Utiliser ma position&nbsp;». Refusée : l'appli s'ouvre sur Ailleurs ; le bouton «&nbsp;Ici&nbsp;» la redemande et dit comment l'autoriser.</li>
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation, le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
           <li><strong>Encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) : sur téléphone, iPhone et iPad, il tient sur une ligne ; la flèche à droite le déplie.</li>
-          <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement (barre bleue = heures affichées, trait = minuit).</li>
+          <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement : une case par heure, les heures affichées en bleu, une heure écrite toutes les 3&nbsp;h, trait = minuit ; toucher ou glisser le doigt. Tant que le doigt est posé, sur la réglette ou en balayant, une bulle montre les heures choisies.</li>
           <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène. Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
           <li><strong>Une heure</strong> (soulignée) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
           <li><strong>7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Un nom de jour</strong> (souligné) ouvre son détail.</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). <strong>↑</strong>, en bas à droite, ramène en haut.</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
-          <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
+          <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours ; ↑ ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
           <li>Chaque symbole est expliqué dans l'onglet <strong>Légende</strong>.</li>
         </ul>
       </details>
@@ -246,7 +248,7 @@
       <details class="howto help-fold">
         <summary><span class="help-ico" aria-hidden="true">📅</span>Détail d'un jour</summary>
         <ul>
-          <li><strong>Ouvert</strong> en touchant le nom d'un jour, pour le lieu de l'écran. Bandeau bleu-gris. La <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;»), toujours visible en bas : le jour affiché en bleu, toucher un autre y mène.</li>
+          <li><strong>Ouvert</strong> en touchant le nom d'un jour, pour le lieu de l'écran. Bandeau bleu-gris. La <strong>réglette des jours</strong> («&nbsp;Auj. Mar Mer…&nbsp;»), toujours visible en bas : le jour affiché en bleu, toucher un autre y mène, ou glisser le doigt le long de la réglette (une bulle montre le jour sous le doigt).</li>
           <li><strong>En haut</strong> : ciel, minimale et maximale, ressenti, lever et coucher, durée du jour, vent max et rafales max. Aujourd'hui et demain, «&nbsp;soleil 30 min / 8 h 36&nbsp;» : ensoleillement prévu sur la durée du jour, peu sûr (d'où rien au-delà).</li>
           <li><strong>Pluie</strong>, une ligne par sujet : <strong>%</strong> la probabilité la plus forte et son heure ; <strong>goutte</strong> le moment où il tombe le plus (ou «&nbsp;0 mm&nbsp;») ; <strong>flocon</strong> la neige, déjà comptée en eau dans les mm.</li>
           <li><strong>Heure par heure</strong> : un bâton par heure, plein à 3 mm, rouge au-delà. Bâtons égaux à la suite (au-delà de demain) : ECMWF ne donne la pluie que par blocs de 3 à 6 heures, l'heure exacte n'est pas connue.</li>
@@ -260,7 +262,7 @@
         <ul>
           <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ ; toucher son bandeau déplie le cumul de pluie (le même que le «&nbsp;total&nbsp;» de la frise, avec ses heures), l'explication, puis <strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). Replié, une ligne grise en donne les sujets («&nbsp;Brouillard · nuit&nbsp;»).</li>
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position) et ses coordonnées GPS.</li>
-          <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (trait = minuit) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
+          <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (une case par heure, celle du départ en bleu, trait = minuit ; en glissant, une bulle montre l'heure de départ) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong> revient au départ dans l'heure.</li>
           <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la frise ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
           <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
           <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
@@ -279,8 +281,8 @@
           <li><strong>Sous le titre</strong> : les coordonnées GPS du lieu marqué (elles ne changent pas quand vous déplacez la carte).</li>
           <li><strong>Quatre coins</strong> (premier bouton) : la carte seule ; le même bouton ramène le reste.</li>
           <li><strong>Montagne</strong> : fond relief. <strong>Globe</strong> : fond satellite (photos prises par beau temps, parfois anciennes : ce ne sont pas les nuages d'aujourd'hui). <strong>Manche à air</strong> : stations d'aéroport (toucher une station : son dernier relevé).</li>
-          <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (▶ les fait défiler). Barbules en km/h : demi-trait 5, trait 10, triangle 50.</li>
-          <li><strong>Radar</strong> : pluie et neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures. Il s'affiche seul ; zones grisées : hors de portée des radars.</li>
+          <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (une case par heure, toucher ou glisser, une bulle montre l'heure sous le doigt ; ▶ les fait défiler). Barbules en km/h : demi-trait 5, trait 10, triangle 50.</li>
+          <li><strong>Radar</strong> : pluie et neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures, une case par image (toutes les 20&nbsp;min, la dernière à droite ; en glissant, une bulle dit «&nbsp;il y a 40&nbsp;min&nbsp;»). Il s'affiche seul ; zones grisées : hors de portée des radars.</li>
           <li>Double toucher : zoom avant.</li>
         </ul>
       </details>
@@ -426,7 +428,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-10T18:22Z" data-v="64a2a321">10 décembre 2026 à 19:22</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-12T10:12Z" data-v="2ad68542">12 décembre 2026 à 11:12</time></span></p>
   </div>
 </dialog>
 
@@ -449,6 +451,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=aef606f4"></script>
+<script type="module" src="app.js?v=d9e40578"></script>
 </body>
 </html>
