@@ -445,10 +445,9 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-titles { flex: 1 1 auto; min-width: 0; }
 .walk-titles h2 { flex: none; margin: 0; }
 /* « ↺ maint. » (08/12/2026) : à droite de la ligne du titre, sous « 12 h » ; place réservée à droite pour que le texte se replie avant lui */
-.walk-titles { position: relative; } .walk-titles:has(.walk-now:not([hidden])) { padding-right: 92px; }
+.walk-top .walk-now { flex: none; padding: 7px 12px; font-size: 15px; line-height: 1.2; } /* « ↺ maint. » en haut à droite (12/12/2026, à la place de « 12 h ») */
+.walk-top .walk-now[hidden] { display: none; }
 /* Sous 600 px, l'heure de départ ne tient pas à côté du titre et du bouton : elle passe dessous, sur toute la largeur (pas de place réservée) */
-@media (max-width: 600px) { .walk-titles:has(.walk-now:not([hidden])) { padding-right: 0; } .walk-titles:has(.walk-now:not([hidden])) .walk-when { flex-basis: 100%; } }
-.walk-titles .walk-now { position: absolute; right: 0; top: 4px; padding: 4px 9px; font-size: 14px; line-height: 1.2; }
 .walk-titles { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 2px; }
 .walk-when { color: var(--primary); font-size: 17px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; } .walk-left { color: var(--muted); font-weight: 400; } /* « - dans 1 h 02 min » (08/12/2026) */
 /* Titres en haut à gauche (07/12/2026, maquette maquettes/titres-haut.html, choix 2) : un seul titre par écran, en Georgia 28 px ;
@@ -462,8 +461,13 @@ dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw;
 .walk-src { margin: 14px 0 4px; } .walk12-modal > .walk12-src { flex: none; /* plus fort que .home-src, qui prendrait toute la hauteur */ margin: 0; padding: 6px var(--side) calc(10px + env(safe-area-inset-bottom)); } /* attributions de Balade et « 12 h » (09/12/2026) */
 .walk12-sub { flex: none; color: var(--muted); font-size: 14px; }
 .w12-grid { display: grid; grid-template-columns: minmax(max-content, 1fr) 26px minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 1fr) minmax(max-content, 1.2fr); /* espace libre réparti entre les colonnes (07/12/2026, demandé), comme les 7 jours */ column-gap: 8px; font-variant-numeric: tabular-nums; }
-.w12-row { display: contents; }
+.w12-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; } /* une grille par ligne (12/12/2026) : fond et clic sur toute la ligne, écarts compris */
 .w12-row > * { display: flex; align-items: center; min-height: 46px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+/* 12/12/2026 (demandé) : fond bleu-gris très pâle une ligne sur deux (comme « Sur 7 jours »), sans traits ; toute la ligne ouvre Balade à son heure */
+.w12-go { margin-inline: -8px; padding-inline: 8px; border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.w12-go > * { border-bottom-color: transparent; } .w12-go.is-alt { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.w12-go:active { filter: brightness(.95); }
+:where(button.w12-pill) { border: 0; font: inherit; cursor: pointer; }
 .w12-head > * { min-height: 0; padding: 0 0 6px; color: var(--muted); font-size: 12.5px; font-weight: 600; border-bottom-color: var(--line); }
 .w12-row > * { justify-content: center; text-align: center; } /* chaque colonne centrée : écarts réguliers (07/12/2026) */
 .w12-pill { display: inline-block; min-width: 44px; padding: 3px 6px; border-radius: 8px; background: var(--attention); color: var(--attention-ink); box-shadow: inset 0 0 0 1px var(--attention-border); text-align: center; font-weight: 700; font-size: 14.5px; line-height: 1.2; }

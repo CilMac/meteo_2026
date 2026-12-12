@@ -4,7 +4,7 @@ import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walk
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=5a1f570d";
+import { durationText, rulerCells, rulerTicks, rulerBubble } from "./home.js?v=fa5bf94c";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
@@ -84,19 +84,19 @@ function weatherLine(steps) {
   return tile;
 }
 
-// Fenêtre « Les 12 prochaines heures » (bouton « 12 h » de Balade, 07/12/2026, maquette maquettes/balade-12h.html) : affichage seul.
+// Fenêtre « Les 24 prochaines heures » (07/12/2026, 12 heures ; 24 depuis le 12/12/2026, comme l'écran et les réglettes) : ouverte par la pastille « 24 h » de l'écran.
 // Une ligne par heure (walkHours) : heure (pastille jaune de jour, bleutée de nuit, « demain » sur la première heure du lendemain), ciel,
 // température et ressenti, pluie (barre pleine à 3 mm, rouge au-delà ; neige en cm), probabilité, girouette + vent max + rafales max.
 // Lever ou coucher du soleil : une ligne à part, avant l'heure qui le contient (getSun). En bas : seuils et modèles.
 function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
   const grid = el("div", "w12-grid");
   grid.setAttribute("role", "table");
-  grid.setAttribute("aria-label", "Les 12 prochaines heures");
+  grid.setAttribute("aria-label", "Les 24 prochaines heures");
   const head = el("div", "w12-row w12-head");
   head.setAttribute("role", "row");
   ["Heure", "Ciel", "Temp.", "Pluie", "Prob.", "Vent max"].forEach((t, i) => { const c = el("span", i === 1 ? "sr-only-cell" : "", i === 1 ? "" : t); c.setAttribute("role", "columnheader"); if (i === 1) c.setAttribute("aria-label", t); head.append(c); });
   grid.append(head);
-  let prevTomorrow = false;
+  let prevTomorrow = false, n = 0;
   for (const h of hours) {
     const sun = getSun(h.end);
     if (sun) {
@@ -104,14 +104,20 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
       s.setAttribute("role", "row");
       grid.append(s);
     }
-    const row = el("div", "w12-row");
+    // 12/12/2026 (demandé) : fond pâle une ligne sur deux ; toute la ligne ouvre Balade à cette heure (même règle que les heures
+    // de l'écran : la première ligne = départ dans l'heure, les suivantes = départ à l'heure écrite)
+    const first = n === 0, row = el("div", `w12-row w12-go${n++ % 2 === 0 ? " is-alt" : ""}`);
     row.setAttribute("role", "row");
+    if (first) row.dataset.now = "1"; else row.dataset.at = String(h.end);
     const cell = (cls) => { const c = el("div", cls); c.setAttribute("role", "cell"); row.append(c); return c; };
     const tomorrow = isTomorrow(h.end), hourTxt = `${Number(fmtTime(h.end).slice(0, 2))} h`;
-    const pill = el("span", `w12-pill${h.day === 0 ? " is-night" : ""}`);
+    const pill = el("button", `w12-pill${h.day === 0 ? " is-night" : ""}`);
+    pill.type = "button";
     if (tomorrow && !prevTomorrow) pill.append(el("small", "", "demain"));
     pill.append(hourTxt);
     prevTomorrow = tomorrow;
+    pill.setAttribute("aria-label", `${tomorrow ? "demain " : ""}${hourTxt} : balade ? ${first ? "départ dans l'heure" : `départ à ${fmtTime(h.end)}`}`);
+    pill.title = first ? "Balade ? Départ dans l'heure" : `Balade ? Départ à ${fmtTime(h.end)}`;
     const c0 = cell("w12-hour"); c0.append(pill);
     c0.title = `De ${fmtTime(h.end - HOUR_MS)} à ${fmtTime(h.end)}`;
     const sky = h.code === null ? null : weatherInfo(h.code, h.day === 0);
@@ -229,6 +235,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   // Réglette des 24 heures de départ (07/12/2026, comme celle de l'écran) : 25 cases d'une heure à partir de l'ouverture
   // (case 0 = « dans l'heure », case 24 = départ dans 24 h) ; la barre bleue = l'heure de départ, le trait = minuit.
   const SLOTS = MAX_OFFSET_H + 1;
+  let over12 = false; // Balade ouverte depuis une ligne du tableau des 24 heures (12/12/2026)
   let t0 = Date.now(); // début de la réglette : l'ouverture de la fenêtre
   const pos = (start) => Math.max(0, Math.min(MAX_OFFSET_H, (start - t0) / HOUR_MS)); // place du départ, en heures (fractionnaire pour une heure touchée)
   const slot = () => (anchor === null ? offset : Math.floor(pos(anchor)));
@@ -266,8 +273,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const left = anchor === null ? offset * 60 : Math.ceil((anchor - Date.now()) / 60000);
     if (!isNow && left >= 1) when.append(el("span", "walk-left", `\u00a0-\u00a0dans ${durationText(left)}`));
     const place = getHere(), name = place?.name ?? "";
-    fillBackName($("walk-back-name"), name, { here: place?.here, gps: place ? formatCoords(place.lat, place.lon) : null }); // le lieu de l'écran et ses coordonnées (à côté du rond ←, en texte : où l'on est)
-    $("walk-close").title = name ? `Retour à ${name}` : "Retour"; $("walk-close").setAttribute("aria-label", $("walk-close").title);
+    // Ouverte depuis une ligne du tableau (12/12/2026, demandé) : il reste dessous, le retour y mène (« 24 h » + le lieu en petit) ;
+    // sinon, le lieu de l'écran et ses coordonnées.
+    if (over12) fillBackName($("walk-back-name"), "24 h", { gps: name || null });
+    else fillBackName($("walk-back-name"), name, { here: place?.here, gps: place ? formatCoords(place.lat, place.lon) : null });
+    $("walk-close").title = over12 ? "Retour aux 24 prochaines heures" : name ? `Retour à ${name}` : "Retour"; $("walk-close").setAttribute("aria-label", $("walk-close").title);
     placeWin(slot());
     rt.setAttribute("aria-valuenow", String(slot()));
     rt.setAttribute("aria-valuetext", when.textContent);
@@ -578,15 +588,16 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (to !== null) { e.preventDefault(); goSlot(to); }
   });
 
-  // « 12 h » : les mêmes données que Balade (en mémoire, ou relues si elles ont plus de 5 min ou concernent un autre lieu).
+  // Tableau des 24 heures : les mêmes données que Balade (en mémoire, ou relues si elles ont plus de 5 min ou concernent un autre lieu).
   const d12 = $("walk12"), b12 = $("walk12-body"), sub12 = $("walk12-sub"); // plein écran depuis le 10/12/2026
-  let seq12 = 0, from12 = null; // from12 : bouton de l'écran Ici / Ailleurs qui a ouvert « 12 h » (null = depuis Balade)
+  let seq12 = 0, from12 = null; // from12 : pastille « 24 h » de l'écran Ici / Ailleurs qui a ouvert le tableau
   async function open12(from = null) {
     const here = getHere(), id = ++seq12;
     from12 = from;
-    const back = $("walk12-close"), backTo = from ? `Retour à ${here?.name ?? "l'écran"}` : "Retour à Balade";
+    const back = $("walk12-close"), backTo = `Retour à ${here?.name ?? "l'écran"}`;
     back.title = backTo; back.setAttribute("aria-label", backTo);
-    fillBackName($("walk12-name"), here?.name ?? "", { here: here?.here }); sub12.textContent = "";
+    fillBackName($("walk12-name"), here?.name ?? "", { here: here?.here }); // le lieu de l'écran (avec l'épingle si c'est Ici)
+    sub12.textContent = "";
     if (!d12.open) d12.showModal();
     b12.scrollTop = 0;
     if (!here) { b12.replaceChildren(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
@@ -603,7 +614,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
         return;
       }
     }
-    const hours = walkHours(cache.rows, cache.hourly, Date.now(), (t) => fmtTime(t).endsWith(":00"), 12);
+    const hours = walkHours(cache.rows, cache.hourly, Date.now(), (t) => fmtTime(t).endsWith(":00"), 24);
     sub12.textContent = `calculé à ${fmtTime(cache.at)}`;
     if (!hours.length) { b12.replaceChildren(el("p", "walk-msg is-err", "Prévisions heure par heure indisponibles pour ce lieu.")); return; }
     const notes = el("ul", "w12-notes");
@@ -613,19 +624,28 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (models) notes.append(el("li", "", models));
     b12.replaceChildren(hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
-  $("walk-12h").addEventListener("click", () => open12());
   $("walk12-close").addEventListener("click", () => d12.close());
-  d12.addEventListener("close", () => { seq12++; if (dlg.open) $("walk-12h").focus(); else if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
+  d12.addEventListener("close", () => { seq12++; if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
 
   let returnFocus = null;
-  const open = (at, from) => {
+  const start = (at) => { // départ à l'instant `at` (ms) ; passé ou déjà commencé : « dans l'heure »
     t0 = Date.now();
     anchor = Number.isFinite(at) && at > t0 ? Math.min(at, latestMs()) : null; offset = 0;
-    returnFocus = from ?? null;
     ++anim; paint("none", 0, "");
     drawRuler();
+  };
+  const open = (at, from, under12 = false) => {
+    over12 = under12;
+    start(at);
+    returnFocus = from ?? null;
     dlg.showModal(); body.scrollTop = 0; load(); tickLeft();
   };
+  // Une ligne du tableau touchée (12/12/2026) : Balade à cette heure, par-dessus le tableau ; la fermer rend le focus à la ligne.
+  b12.addEventListener("click", (e) => {
+    const row = e.target.closest(".w12-go"); if (!row) return;
+    const at = row.dataset.now ? null : Number(row.dataset.at);
+    open(at, row.querySelector(".w12-pill"), true); // Balade par-dessus le tableau, retour vers la ligne touchée
+  });
   $("walk-close").addEventListener("click", () => dlg.close());
   // Carte depuis une tuile (09/12/2026) : à l'heure du départ (null = « dans l'heure » : maintenant). Le « i » de la frise garde son rôle ;
   // un toucher juste après un glissé est déjà avalé (écouteur en phase de capture plus haut).
@@ -634,7 +654,12 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   body.addEventListener("keydown", (e) => { const z = e.target.closest?.("[data-map]"); if (z && e.target === z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mapFrom(z); } });
   // « ↺ Maintenant » (08/12/2026) : retour d'un coup au départ dans l'heure ; le focus passe à la réglette (le bouton disparaît).
   nowBtn.addEventListener("click", () => { goSlot(0); rt.focus({ preventScroll: true }); });
-  dlg.addEventListener("close", () => { seq++; clearTimeout(tick); (returnFocus?.isConnected ? returnFocus : fallbackFocus())?.focus(); }); // le curseur revient sur l'heure touchée
+  dlg.addEventListener("close", () => {
+    seq++; clearTimeout(tick);
+    const to = returnFocus?.isConnected ? returnFocus : fallbackFocus();
+    if (over12) setTimeout(() => to?.focus(), 0); // le tableau dessous redevient actif juste après : sinon le navigateur met le curseur sur son retour
+    else to?.focus(); // le curseur revient sur l'heure touchée
+  });
   // Comme les autres fenêtres : seul un clic dont la cible est le dialogue lui-même, hors de son cadre, le ferme.
   dlg.addEventListener("click", (e) => {
     if (e.target !== dlg) return;

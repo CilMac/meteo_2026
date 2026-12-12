@@ -503,8 +503,8 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
   const where = el("span", "home-where"), nowBtn = el("button", "home-now-btn", hidden(el("span", "", "↺ ")), "Maintenant");
   nowBtn.type = "button"; nowBtn.title = "Revenir aux 4 prochaines heures";
   // « 12 h » (12/12/2026, demandé, maquette maquettes/douze-heures-ici.html, choix A) : le tableau des 12 prochaines heures, aussi depuis l'écran
-  const b12 = el("button", "home-now-btn home-12h-btn", "12 h");
-  b12.type = "button"; b12.title = "Les 12 prochaines heures, heure par heure"; b12.setAttribute("aria-haspopup", "dialog");
+  const b12 = el("button", "home-now-btn home-12h-btn", "24 h"); // 24 h depuis le 12/12/2026 (12 avant)
+  b12.type = "button"; b12.title = "Les 24 prochaines heures, heure par heure"; b12.setAttribute("aria-haspopup", "dialog");
   const lead = stepLead(steps, fmtTime);
   const title = el("h2", ""), detail = el("p", ""), barsBox = steps ? bars(steps, fmtTime, lead) : steps === undefined ? el("div", "home-bars is-wait") : null; // pendant la lecture, la place est gardée : rien ne saute
   const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn, hours.length ? b12 : null), title, detail, steps ? barsCaption(steps) : null, barsBox);
