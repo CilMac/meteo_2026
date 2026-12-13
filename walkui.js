@@ -142,8 +142,8 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     if (first) row.dataset.now = "1"; else row.dataset.at = String(h.start); // départ au début du créneau (13/12/2026, choix B)
     const cell = (cls) => { const c = el("div", cls); c.setAttribute("role", "cell"); row.append(c); return c; };
     const tomorrow = isTomorrow(h.start), hourTxt = `${Number(fmtTime(h.start).slice(0, 2))} h`; // heure de début : « 10 h » = de 10 h à 11 h
-    // Pastille teintée par le verdict de Balade pour un départ à cette heure (13/12/2026, maquette maquettes/quand-sortir.html, choix C) ;
-    // sans verdict (données incomplètes) : pastille grise neutre (le jaune voudrait dire « quelques gouttes »).
+    // Pastille teintée par le verdict de Balade pour un départ à cette heure (13/12/2026, maquette maquettes/quand-sortir.html, choix C ;
+    // un point dans la pastille jaune / bleutée, choix A, essayé puis retiré : moins lisible) ; sans verdict : pastille grise neutre.
     const pill = el("button", `w12-pill ${h.tone ? `tone-${h.tone}` : "tone-none"}`);
     pill.type = "button";
     if (tomorrow && !prevTomorrow) pill.append(el("small", "", "demain"));

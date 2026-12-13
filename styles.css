@@ -945,11 +945,13 @@ span.pl-pick { cursor: default; }
 #home .home-hstrip > .home-hour { cursor: pointer; transition: transform .08s; -webkit-tap-highlight-color: transparent; }
 #home .home-hstrip > .home-hour:active { transform: scale(.97); }
 
-/* Tableau des 24 h : pastille d'heure teintée par le verdict de Balade (13/12/2026, maquette maquettes/quand-sortir.html, choix C) */
-.w12-pill[class*="tone-"], .w12-dot { --tone: #3f9a5c; } /* vert « feu vert » de la maquette (le vert sauge --success-border était trop pâle) */
+/* Tableau des 24 h : pastille d'heure teintée par le verdict de Balade (13/12/2026, maquette maquettes/quand-sortir.html, choix C ;
+   le point du choix A, essayé le même jour, était moins lisible) */
+.w12-pill[class*="tone-"], .w12-dot { --tone: #3f9a5c; } /* vert « feu vert » (le vert sauge --success-border était trop pâle) */
 .tone-yellow { --tone: var(--alert-yellow) !important; } .tone-orange { --tone: var(--alert-orange) !important; } .tone-red { --tone: var(--alert-red) !important; }
 .w12-pill[class*="tone-"] { background: color-mix(in srgb, var(--tone) 30%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--tone); }
 .w12-pill[class*="tone-"] small { color: var(--ink); }
+.w12-pill.tone-none { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 /* « Meilleur moment » : accordéon replié, dessin du verdict de Balade sans icône */
 .w12-best { margin: 0 0 12px; }
 .w12-best > summary { padding-block: 8px; } .w12-best .walk-title { flex: 1; min-width: 0; font-size: 18px; }
@@ -957,4 +959,13 @@ span.pl-pick { cursor: default; }
 .w12-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
 .w12-key span { display: inline-flex; align-items: center; gap: 6px; }
 .w12-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); }
-.w12-pill.tone-none { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Balade : tuiles détachées du fond comme sur Ici (13/12/2026, maquette maquettes/balade-tuiles.html, choix A) : page crème, tuiles blanches
+   avec la petite ombre d'Ici ; traits inchangés. Avant : page blanche, tuiles blanches, elles se fondaient dans le fond. */
+dialog.walk-modal { background: var(--paper); }
+.walk-wx, .walk-hp, .walk-rain, .walk-body .home-today { background: var(--surface); box-shadow: 0 2px 8px #39433112; }
+/* Tuile du soleil (Ici, Ailleurs, Balade ; 13/12/2026, demandé : « une ligne partout ») : mêmes marges à toutes les tailles d'écran
+   (avant : 20 px en haut et en bas sur grand écran, d'où une tuile haute comme deux lignes) et un peu moins de marge sur les côtés,
+   pour que lever + coucher + compte à rebours tiennent sur une ligne à 402 px (il manquait 3 px : « depuis 08:23 » + « à 16:42 - dans 2 h 21 min »). */
+.home-zone.home-today { padding: 10px 12px; } .home-zone.home-today.has-bar { padding-bottom: 8px; }
+.home-today .home-tm-row { gap: 6px; } .home-today .sun::before { margin-right: 3px; } /* le plus long, en été : « à 21:50 - dans 15 h 59 min » tient encore */
