@@ -4,7 +4,7 @@ import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSou
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=e7eb2b4e";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=b5206c78";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 

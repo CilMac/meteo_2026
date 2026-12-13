@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=3fe61481">
+<link rel="stylesheet" href="styles.css?v=6d08c23d">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -72,7 +72,7 @@
     <div class="home-foot">
       <button type="button" id="home-switch" class="btn primary" title="Choisir un autre lieu">Ailleurs</button><!-- Ici / Ailleurs (06/12/2026, lot 4a) : le texte change avec l'écran -->
       <!-- 12/12/2026 (demandé, maquette maquettes/sept-jours-acces.html, choix A) : fait défiler l'écran jusqu'aux 7 jours -->
-      <button type="button" id="home-week-btn" class="btn" aria-label="Aller aux 7 jours" title="Aller aux 7 jours"><svg class="mini-svg ico-week" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><text x="12" y="18.3" text-anchor="middle">7</text></svg></button>
+      <button type="button" id="home-week-btn" class="btn" aria-label="Aller aux 7 jours" title="Aller aux 7 jours"><svg class="mini-svg ico-week" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><text x="12" y="18.3" text-anchor="middle">7</text></svg><svg class="mini-svg wk-up" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
       <button type="button" id="home-mini" class="btn go" aria-haspopup="dialog" aria-label="Balade ? Partir maintenant ou à une autre heure, à votre position" title="Balade ? Partir maintenant ou à une autre heure, à votre position"><svg class="ico-walk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-walk"/></svg></button>
       <button type="button" id="home-map-btn" class="btn" aria-haspopup="dialog" aria-label="Carte de votre position" title="Carte de votre position, avec nuages, pluie et vent" disabled><svg class="mini-svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg></button>
       <p class="home-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://www.openstreetmap.org/copyright" rel="noopener">©&nbsp;OpenStreetMap</a></p>
@@ -225,9 +225,9 @@
           <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>24 h</strong>, à droite, ouvre le tableau des 24 prochaines heures, une ligne par heure, pour les comparer d'un coup d'œil (voir «&nbsp;Balade ?&nbsp;»). Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
           <li><strong>Une heure</strong> (soulignée ; toute sa colonne se touche) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
           <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Toucher une ligne</strong> (le nom du jour est souligné) ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
-          <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). <strong>↑</strong>, en bas à droite, ramène en haut.</li>
+          <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). Pour revenir en haut depuis les 7 jours, la flèche ↑ en bas, à la place du calendrier «&nbsp;7&nbsp;».</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
-          <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours ; ↑ ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
+          <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours, qui remplissent l'écran ; le même bouton devient alors une flèche ↑ et ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
           <li>Chaque symbole est expliqué dans l'onglet <strong>Légende</strong>.</li>
         </ul>
       </details>
@@ -429,7 +429,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-13T15:34Z" data-v="481b52f9">13 décembre 2026 à 16:34</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-13T16:32Z" data-v="895be55c">13 décembre 2026 à 17:32</time></span></p>
   </div>
 </dialog>
 
@@ -452,6 +452,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=5fe2df81"></script>
+<script type="module" src="app.js?v=3db77280"></script>
 </body>
 </html>

@@ -782,10 +782,10 @@ export function homeLegend(data, steps) {
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },
         { sym: "switch", text: "Passer d'Ici à Ailleurs, et retour", sub: "Dessous, en petit\u00a0: le lieu que l'autre écran montrera." },
         { sym: "star", text: "Ailleurs\u00a0: le nom du lieu, en haut, ouvre «\u00a0Choisir un lieu\u00a0»", sub: "Recherche d'une ville, favoris ★ en tête, Mes lieux, lieux proposés." },
-        { sym: "week", text: "Aller aux 7 jours", sub: "L'écran défile jusqu'à la carte des 7 jours\u00a0; ↑ ramène en haut." },
+        { sym: "week", text: "Aller aux 7 jours", sub: "L'écran défile jusqu'à la carte des 7 jours. Une fois dessus, le même bouton devient une flèche ↑ et ramène en haut." },
         { sym: "walk", text: "«\u00a0Balade\u00a0?\u00a0»\u00a0: faut-il partir maintenant, ou à une autre heure\u00a0?" },
         { sym: "map", text: "Carte plein écran", sub: "Nuages, pluie et vent prévus, radar, fonds relief et satellite, stations d'aéroport." },
-        { sym: "top", text: "Revenir en haut de l'écran", sub: "Apparaît dès que l'écran défile. Une ligne fixe garde alors le lieu, le ciel, la température, ↻ et «\u00a0i\u00a0»." }] },
+        { sym: "top", text: "Revenir en haut de l'écran", sub: "Le bouton «\u00a07\u00a0», une fois sur les 7 jours. En défilant, une ligne fixe garde le lieu, le ciel, la température, ↻ et «\u00a0i\u00a0»." }] },
       { title: "Valeurs signalées", note: "hors vigilance officielle", rows: [
         { sym: "red", text: `Hors du commun\u00a0: ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h` },
         { sym: "alert", text: `Orage, rafales ≥\u00a0${GUST_WARN}\u00a0km/h ou jour hors du commun` }] },
@@ -826,7 +826,7 @@ const SYMBOLS = {
   star: () => { const s = draw("★"); s.insertAdjacentHTML("beforeend", '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>'); return s; },
   week: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg ico-week hl-baro" viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><text x="12" y="18.3" text-anchor="middle">7</text></svg>'; return s; }, // bouton « 7 jours »
   walk: () => { const s = draw(); s.innerHTML = '<svg class="ico-walk hl-baro" viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg>'; return s; },
-  top: () => { const s = text("↑"); s.classList.add("is-big"); return s; },
+  top: () => { const s = text("↑"); s.classList.add("is-big"); return s; }, // bouton « 7 jours » une fois sur les 7 jours (13/12/2026)
 };
 export function buildLegend(sections) {
   const out = document.createDocumentFragment();

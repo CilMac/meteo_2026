@@ -740,7 +740,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-src { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; text-align: center; } .home-src a { color: inherit; text-underline-offset: 2px; }
 .home-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom)); background: var(--paper); }
 .home-foot .btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 50px; min-height: 50px; padding: 0; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--btn-edge); color: var(--primary); }
-.home-foot .btn.go { margin-right: 10px; } .home-foot .btn.primary, .home-foot .btn.go, .home-foot #home-map-btn, .home-foot #home-week-btn { border-color: var(--precip-border); background: var(--precip-sel); color: var(--primary); } /* ces deux-là mènent ailleurs : bleu pâle (le bleu foncé plein était trop agressif) */
+.home-foot .btn.go { margin-right: 10px; } .home-foot .btn.primary, .home-foot .btn.go, .home-foot #home-map-btn { border-color: var(--precip-border); background: var(--precip-sel); color: var(--primary); } /* ces deux-là mènent ailleurs : bleu pâle (le bleu foncé plein était trop agressif) */
 .home-foot .btn.primary { flex: 1; width: auto; min-width: 0; padding: 4px 8px; line-height: 1.2; }
 .home-foot .ico-walk { width: 28px; height: 28px; } #home-refresh:disabled svg { animation: home-turn 1s linear infinite; }
 @keyframes home-turn { to { transform: rotate(1turn); } }
@@ -975,3 +975,52 @@ dialog.walk-modal { background: var(--paper); }
 .m-tab.m-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; text-align: center; }
 .m-ext { width: 12px; height: 12px; flex: none; opacity: .7; }
 .m-tabs .m-tab { flex: 1 1 0; min-width: 0; } /* trois boutons de même largeur, partout */
+
+/* Bouton « 7 jours » / « ↑ » (13/12/2026, maquette maquettes/barre-7jours.html, choix A3) : sur les 7 jours, la flèche et « 24 h »
+   remplacent le calendrier ; même place, même taille, bleu pâle. Le rond ↑ n'existe plus sur Ici / Ailleurs. */
+/* 13/12/2026 (demandé, même jour) : flèche seule, et fond discret dans les deux états (il fait défiler l'écran affiché, il ne mène
+   pas ailleurs : règle de la barre de navigation du 28/11/2026 ; il était bleu pâle depuis le 12/12/2026). */
+#home-week-btn .wk-up { display: none; width: 28px; height: 28px; stroke-width: 2.2; }
+#home-week-btn.is-up .wk-up { display: block; } #home-week-btn.is-up .ico-week { display: none; }
+/* 7 jours plein écran (13/12/2026, demandé : « que les 7 jours démarrent du haut de l'écran », « augmente la hauteur des lignes ») :
+   la carte remplit l'écran entre la ligne fixe du haut (60 px + zone réservée, comme scroll-margin-top) et les boutons du bas
+   (--foot-h) ; les 7 lignes se partagent la hauteur. Vaut à toutes les tailles. */
+#home .home-week { display: flex; flex-direction: column; min-height: calc(100dvh - 60px - env(safe-area-inset-top) - var(--foot-h, 80px) - 8px); }
+#home .home-wk-grid { flex: 1; grid-template-rows: auto repeat(7, 1fr); }
+/* Ligne du soleil visible au démarrage (13/12/2026, demandé, iPhone et iPad portrait) : marges resserrées, rien d'enlevé.
+   Mesuré avec zones réservées simulées : il manquait 57 px à 402 × 874, 49 px à 820 × 1180. */
+#home .home-rticks { height: 15px; line-height: 13px; } #home .home-rticks i { top: 11px; height: 4px; } #home .home-rtrack { height: 22px; }
+#home .home-foot { padding-top: 6px; row-gap: 4px; }
+#home .home-body { gap: 6px; }
+@media (max-width: 699px) and (min-height: 760px) {
+  #home .home-top { padding-bottom: 6px; } #home .home-now { margin-top: 4px; } #home .home-chips { margin-top: 6px; }
+  #home .home-body { padding-top: 6px; }
+  #home .home-rain { padding-block: 10px; } #home .home-12h-btn { padding-block: 3px; }
+  #home .home-hours { padding-block: 9px; } #home .home-bars { --bars: 52px; }
+  #home .home-zone.home-today { padding: 7px 12px 6px; }
+  #home .home-foot .btn { min-height: 46px; }
+}
+@media (min-width: 700px) and (min-height: 1000px) {
+  #home .home-top { padding-bottom: 20px; }
+  #home .home-rain { padding-block: 20px; } #home .home-hours { padding-block: 24px; }
+  /* lignes des 7 jours très hautes (≈ 118 px) : texte agrandi d'environ 30 % */
+  #home .home-wk-row.is-hd { font-size: 15px; }
+  #home .home-wk-name, #home .home-wk-t { font-size: 21px; } #home .home-wk-r, #home .home-wk-w { font-size: 18px; }
+  #home .home-wk-icon { font-size: 28px; } #home .home-wk-gauge { width: 8px; height: 40px; } #home .home-wk-w .vane { width: 21px; height: 21px; }
+}
+
+/* Soleil visible à l'ouverture sur Mac (13/12/2026, demandé : « sur Mac à l'ouverture, je ne vois pas la tuile du soleil ») :
+   marges resserrées selon la hauteur de la fenêtre (il manquait 60 px à 1280 × 800, 82 à × 950, 81 à × 1050), puis les bâtons de
+   pluie absorbent le reste (fitHomeBars dans app.js). iPad portrait (1180 px de haut) : déjà bon, non concerné. */
+@media (min-width: 700px) and (max-height: 900px) {
+  #home .home-top { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 8px; } #home .home-now { margin-top: 2px; }
+  #home .home-chips { margin-top: 8px; } #home .home-chips > * { min-height: 44px; padding-block: 2px; }
+  #home .home-12h-btn { padding-block: 3px; } #home .home-rain { padding-block: 6px; } #home .home-hours { padding-block: 4px; }
+  #home .home-zone.home-today { padding-block: 6px 5px; } #home .home-foot .btn { min-height: 46px; }
+}
+@media (min-width: 700px) and (min-height: 901px) and (max-height: 1099px) {
+  #home .home-top { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 10px; } #home .home-now { margin-top: 6px; }
+  #home .home-chips { margin-top: 8px; } #home .home-12h-btn { padding-block: 3px; }
+  #home .home-zone.home-rain { padding-block: 14px; } #home .home-hours { padding-block: 12px; }
+  #home .home-zone.home-today { padding-block: 8px 6px; } #home .home-foot .btn { min-height: 46px; }
+}

@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=ba49e485";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=7d8f38fb";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=e7eb2b4e";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=6213c6fb";
+import { initWalk } from "./walkui.js?v=e2280675";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b5206c78";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=aeb99bfc";
 import { localToMs, fetchNextHour } from "./walk.js?v=d6d2e3a6";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
@@ -395,7 +395,25 @@ function renderHome() {
   renderHomeInfo();
   if (baroHadFocus) homeBaroBtn.focus();
   tickSun();
+  syncWeekBtn(); // bouton « 7 jours » / « ↑ » selon l'endroit
+  fitHomeBars();
 }
+// Tuile du soleil visible à l'ouverture (13/12/2026, demandé, Mac et toutes tailles) : si elle passe sous les boutons du bas, les
+// bâtons de pluie raccourcissent d'autant (BARS_MIN au plus bas ; en dessous, l'écran défile comme avant). Calcul refait à chaque
+// dessin et quand la fenêtre change de taille. Règle générale : elle ne fait rien quand tout tient déjà (iPhone, iPad).
+const BARS_MIN = 26;
+function fitHomeBars() {
+  const bars = $("home-body").querySelector(".home-rain .home-bars"), sun = $("home-body").querySelector(".home-today");
+  if (!bars || !sun || !homeDlg.open) return;
+  bars.style.removeProperty("--bars");
+  const foot = homeDlg.querySelector(".home-foot");
+  const over = sun.getBoundingClientRect().bottom + homeDlg.scrollTop + 6 - (homeDlg.clientHeight - foot.offsetHeight);
+  if (over <= 0) return;
+  const cur = parseFloat(getComputedStyle(bars).getPropertyValue("--bars")) || 0;
+  bars.style.setProperty("--bars", `${Math.max(BARS_MIN, Math.floor(cur - over))}px`);
+}
+let fitTimer = 0;
+addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitHomeBars, 120); });
 // Bas de l'écran (06/12/2026, lot 4a) : vigilances et sources, repliées, puis les attributions obligatoires (ECCC si ses alertes sont
 // affichées). Ici, ce sont celles de la position. Redessinées seules quand la vigilance arrive.
 // Une seule tuile depuis le 07/12/2026 (demandé : deux tuiles regroupées, flèche plus discrète) : sous le titre, une ligne d'état
@@ -512,9 +530,24 @@ $("home-switch").addEventListener("click", () => {
 homeDlg.addEventListener("cancel", (e) => e.preventDefault());
 // Marcheur (06/12/2026) : « Balade ? » directement, départ maintenant (‹ › pour une autre heure, jusqu'à 24 h). La vue des 12 heures n'existe plus.
 // Bouton « 7 jours » (12/12/2026, demandé, maquette maquettes/sept-jours-acces.html, choix A) : l'écran défile en douceur jusqu'aux 7 jours.
-$("home-week-btn").addEventListener("click", () => {
-  const w = $("home-body").querySelector(".home-week");
-  w?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+// 13/12/2026 (demandé : « pas cohérent », on descendait par un bouton et on remontait par le rond ↑ flottant ; maquette
+// maquettes/barre-7jours.html, choix A3) : un seul bouton fait l'aller et le retour. Tant que les 7 jours n'occupent pas l'écran,
+// calendrier « 7 » (descend) ; dès que le haut de la carte a passé le milieu de l'écran, flèche ↑ seule (remonte en haut). Le rond ↑
+// n'existe plus sur Ici / Ailleurs (il reste dans le détail d'un jour). Défiler au doigt change le bouton de la même façon.
+const weekBtn = $("home-week-btn");
+const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+function syncWeekBtn() {
+  const weekBtn = $("home-week-btn"), w = $("home-body").querySelector(".home-week"); // appelée aussi par renderHome, plus haut
+  const up = !!w && w.getBoundingClientRect().top < homeDlg.clientHeight / 2;
+  if (weekBtn.classList.contains("is-up") === up) return;
+  weekBtn.classList.toggle("is-up", up);
+  const t = up ? "Revenir en haut de l'écran" : "Aller aux 7 jours";
+  weekBtn.setAttribute("aria-label", t); weekBtn.title = t;
+}
+homeDlg.addEventListener("scroll", syncWeekBtn, { passive: true });
+weekBtn.addEventListener("click", () => {
+  if (weekBtn.classList.contains("is-up")) homeDlg.scrollTo({ top: 0, behavior: smooth() });
+  else $("home-body").querySelector(".home-week")?.scrollIntoView({ behavior: smooth(), block: "start" });
 });
 $("home-mini").addEventListener("click", () => { const s = src(); if (s.coords && s.data) walk.openAt(null, $("home-mini")); });
 $("home-refresh").addEventListener("click", () => { if (!view.there) fillHome(); else if (state.place) load(state.place); });
@@ -581,8 +614,11 @@ const dayDlg = $("day");
 
 // Retour en haut (06/12/2026, demandé) : l'écran (Ici / Ailleurs) et le détail d'un jour défilent sous leur bandeau du haut, resté
 // fixe ; dès que le contenu a commencé à passer dessous, un bouton ↑ apparaît en bas à droite, juste au-dessus des boutons du bas.
-function wireToTop(dlg) {
+// withButton = false (Ici / Ailleurs, 13/12/2026) : seulement la mesure de --foot-h ; le bouton « 7 jours » / « ↑ » remonte.
+function wireToTop(dlg, withButton = true) {
   const foot = dlg.querySelector(".home-foot"), inner = dlg.querySelector(".home-in");
+  new ResizeObserver(() => dlg.style.setProperty("--foot-h", `${foot.offsetHeight}px`)).observe(foot);
+  if (!withButton) return;
   const b = document.createElement("button");
   b.type = "button"; b.className = "btn nav-sq to-top"; b.hidden = true;
   b.setAttribute("aria-label", "Revenir en haut"); b.title = "Revenir en haut";
@@ -590,13 +626,12 @@ function wireToTop(dlg) {
   inner.append(b);
   const show = () => { b.hidden = dlg.scrollTop < 4; };
   dlg.addEventListener("scroll", show, { passive: true });
-  new ResizeObserver(() => dlg.style.setProperty("--foot-h", `${foot.offsetHeight}px`)).observe(foot);
   b.addEventListener("click", () => {
     inner.focus({ preventScroll: true }); // le bouton va disparaître : le focus reste dans l'écran
     dlg.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 }
-wireToTop(homeDlg);
+wireToTop(homeDlg, false);
 wireToTop(dayDlg);
 // Ligne repliée (07/12/2026, maquette maquettes/bandeau-compact.html, choix C) : le bandeau du haut ne reste plus fixé ; quand il est
 // sorti de l'écran (Ici, Ailleurs) ou dès que la pilule de retour est sortie (détail d'un jour, qui défile peu), une ligne fixe de 52 px glisse
