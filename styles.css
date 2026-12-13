@@ -956,8 +956,8 @@ span.pl-pick { cursor: default; }
 .tone-yellow { --tone: var(--tone-yellow) !important; } .tone-orange { --tone: var(--tone-orange) !important; }
 /* 13/12/2026 (demandé : teintes plus distinctes) : jaune franc et orangé à mi-chemin du rouge, propres aux verdicts du tableau ;
    --alert-yellow / --alert-orange (encadrés d'alerte) inchangés */
-:root { --tone-green: #52ad6c; --tone-yellow: #eed40f; --tone-orange: #e06d1f; --tone-red: #8e1630; } /* rouge bordeaux (maquette maquettes/teintes-verdict.html, choix B) : se distingue de l'orangé par la clarté */
-@media (prefers-color-scheme: dark) { :root { --tone-green: #5cbd78; --tone-yellow: #f5df2e; --tone-orange: #f07b2a; --tone-red: #d0405e; } } .tone-red { --tone: var(--tone-red) !important; }
+:root { --tone-green: #52ad6c; --tone-yellow: #eed40f; --tone-orange: #f28c28; --tone-red: #8e1630; } /* rouge bordeaux (maquette maquettes/teintes-verdict.html, choix B) : se distingue de l'orangé par la clarté */
+@media (prefers-color-scheme: dark) { :root { --tone-green: #5cbd78; --tone-yellow: #f5df2e; --tone-orange: #f7a046; --tone-red: #d0405e; } } .tone-red { --tone: var(--tone-red) !important; }
 /* 13/12/2026 (maquette maquettes/verdict-gauche.html, variante 4 puis 2) : barre de couleur devant la pastille, qui garde son fond jour / nuit.
    Mesuré à 402 px : la colonne Heure passe de 59 à 64 px, pris sur la marge des autres colonnes, rien ne déborde. */
 .w12-dot.tone-none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
@@ -1038,4 +1038,7 @@ dialog.walk-modal { background: var(--paper); }
    entre les plages et la légende des couleurs. */
 .w12-best .w12-other { font-style: italic; }
 .w12-best .w12-key { border-top: 1px solid var(--line); padding-top: 10px; }
-.w12-key { column-gap: 8px; } .w12-key .mini-info-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin-left: 4px; vertical-align: middle; font-size: 14px; } /* à 402 px, le « i » tient au bout de la 2e ligne */ .w12-key > span:last-child { white-space: nowrap; } .w12-key-help[hidden] { display: none; }
+.w12-key { column-gap: 8px; } .w12-key .mini-info-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin-left: 4px; vertical-align: middle; font-size: 14px; } /* à 402 px, le « i » tient au bout de la 2e ligne */ .w12-key > span:last-child { white-space: nowrap; } .w12-key-help[hidden] { display: none; } .w12-key-help { margin-top: 8px; line-height: 1.35; } .w12-key-help p { margin: 0 0 6px; } .w12-key-help .w12-dot { margin-right: 6px; vertical-align: -1px; } .w12-key-help b { color: var(--ink); }
+.w12-key-help .w12-help-h { margin: 10px 0 2px; }
+.w12-key-help ul { list-style: none; margin: 0 0 2px; padding-left: 17px; } .w12-key-help ul ul { padding-left: 16px; }
+.w12-key-help li { position: relative; margin: 2px 0; } .w12-key-help li::before { content: "–"; position: absolute; left: -12px; }

@@ -116,7 +116,22 @@ function bestBox(hours, { fmtTime, isTomorrow }) {
   for (const [tone, word] of [["green", "sec"], ["yellow", "quelques gouttes, pluie possible"], ["orange", "attendre, averses"], ["red", "pluie, orage, verglas"]])
     { const s = el("span"); s.append(el("i", `w12-dot tone-${tone}`), word); key.append(s); }
   // 13/12/2026 (demandé : « ce baratin bouffe une bonne partie de l'écran ») : l'explication derrière un « i » au bout de la légende.
-  const help = el("p", "muted small w12-key-help", "Couleur de chaque heure : le verdict de Balade pour un départ à cette heure. Plus l'heure est lointaine, moins c'est sûr : en France, les vrais quarts d'heure ne couvrent qu'environ 6\u00a0h, ensuite c'est l'heure partagée en quatre.");
+  // Même jour (demandé) : un paragraphe par couleur, qui dit exactement comment walkAdvice (walk.js) l'attribue. Mots et seuils à tenir
+  // à jour avec walkAdvice, rainLevel (WET_MM, LIGHT_MMH), RISK_PCT, HEAT_DANGER, COLD_DANGER, GUST_DANGER et LEVEL_TONE.
+  const help = el("div", "muted small w12-key-help");
+  // Même jour (demandé : « les critères objectifs d'attribution avec des données chiffrées… avec des tirets, structurés, indentés ») :
+  // listes imbriquées, seuils de walkAdvice (walk.js) : WET_MM 0,1 mm / 15 min, LIGHT_MMH 1 mm/h, 30 min (short), RISK_PCT 30,
+  // HEAT_DANGER 35, COLD_DANGER −10, GUST_DANGER 75, verglaçante dès 0,05 mm, neige WET_SNOW_CM 0,1 cm, LIGHT_SNOW_CMH 1 cm/h.
+  // À tenir à jour si ces règles changent.
+  const list = (items) => { const ul = el("ul"); for (const it of items) { const li = el("li"); if (Array.isArray(it)) { li.append(it[0], list(it[1])); } else li.append(it); ul.append(li); } return ul; };
+  help.append(el("p", "", "Verdict de Balade pour un départ à cette heure, sur les quarts d'heure qui suivent. Un quart d'heure est pluvieux à partir de 0,1\u00a0mm (0,4\u00a0mm/h)."));
+  for (const [tone, name, items] of [
+    ["green", "Vert", ["aucun quart d'heure pluvieux (moins de 0,1\u00a0mm chacun)", "ni bruine ni gouttes annoncées", "probabilité de pluie de l'heure sous 30\u00a0%", ["rien de dangereux :", ["ressenti entre −10° et 35° (exclus)", "rafales sous 75\u00a0km/h"]]]],
+    ["yellow", "Jaune", [["aucun quart d'heure pluvieux, mais :", ["bruine ou gouttes annoncées", "ou probabilité de 30\u00a0% ou plus", "ou (première heure) pluie signalée par une station d'aéroport proche"]], "ou pluie faible seulement : moins de 1\u00a0mm/h (0,25\u00a0mm par quart d'heure) partout", "ou pluie de 1\u00a0mm/h ou plus qui n'arrive qu'après 30\u00a0min ou plus, d'un seul tenant"]],
+    ["orange", "Orange", [["pluie de 1\u00a0mm/h ou plus sur au moins un quart d'heure, mais passagère :", ["déjà là, et les 2 derniers quarts d'heure secs", "ou qui arrive dans moins de 30\u00a0min, et les 2 derniers quarts d'heure secs", "ou plusieurs averses séparées par des pauses"]], ["ou pas de pluie, mais un danger :", ["ressenti de 35° ou plus, ou de −10° ou moins", "ou rafales de 75\u00a0km/h ou plus"]]]],
+    ["red", "Rouge", ["pluie de 1\u00a0mm/h ou plus qui ne s'arrête pas : un des 2 derniers quarts d'heure pluvieux (déjà là, ou qui arrive dans moins de 30\u00a0min)", "ou orage annoncé par au moins un modèle", "ou pluie ou bruine verglaçante (dès 0,05\u00a0mm par quart d'heure)"]],
+  ]) { const h = el("p", "w12-help-h"); h.append(el("i", `w12-dot tone-${tone}`), el("b", "", name)); help.append(h, list(items)); }
+  help.append(el("p", "", "Neige : mêmes règles, en cm (0,1\u00a0cm par quart d'heure, faible sous 1\u00a0cm/h)."));
   help.hidden = true;
   const info = el("button", "mini-info-btn", "i");
   info.type = "button"; info.title = "Que veulent dire ces couleurs ?"; info.setAttribute("aria-label", "Explication des couleurs"); info.setAttribute("aria-expanded", "false");
