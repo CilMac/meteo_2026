@@ -947,11 +947,20 @@ span.pl-pick { cursor: default; }
 
 /* Tableau des 24 h : pastille d'heure teintée par le verdict de Balade (13/12/2026, maquette maquettes/quand-sortir.html, choix C ;
    le point du choix A, essayé le même jour, était moins lisible) */
-.w12-pill[class*="tone-"], .w12-dot { --tone: #3f9a5c; } /* vert « feu vert » (le vert sauge --success-border était trop pâle) */
-.tone-yellow { --tone: var(--alert-yellow) !important; } .tone-orange { --tone: var(--alert-orange) !important; } .tone-red { --tone: var(--alert-red) !important; }
+.w12-dot, .w12-pill[class*="tone-"] { --tone: var(--tone-green); }
+/* Pastille teintée (choix C, repris le 13/12/2026 après l'essai de la barre devant l'heure) */
 .w12-pill[class*="tone-"] { background: color-mix(in srgb, var(--tone) 30%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--tone); }
+.w12-pill.tone-yellow { background: color-mix(in srgb, var(--tone) 22%, var(--surface)); } /* jaune plus léger (demandé) */
 .w12-pill[class*="tone-"] small { color: var(--ink); }
-.w12-pill.tone-none { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.w12-pill.tone-none { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); } /* vert « feu vert » (le vert sauge --success-border était trop pâle) */
+.tone-yellow { --tone: var(--tone-yellow) !important; } .tone-orange { --tone: var(--tone-orange) !important; }
+/* 13/12/2026 (demandé : teintes plus distinctes) : jaune franc et orangé à mi-chemin du rouge, propres aux verdicts du tableau ;
+   --alert-yellow / --alert-orange (encadrés d'alerte) inchangés */
+:root { --tone-green: #52ad6c; --tone-yellow: #eed40f; --tone-orange: #e06d1f; --tone-red: #8e1630; } /* rouge bordeaux (maquette maquettes/teintes-verdict.html, choix B) : se distingue de l'orangé par la clarté */
+@media (prefers-color-scheme: dark) { :root { --tone-green: #5cbd78; --tone-yellow: #f5df2e; --tone-orange: #f07b2a; --tone-red: #d0405e; } } .tone-red { --tone: var(--tone-red) !important; }
+/* 13/12/2026 (maquette maquettes/verdict-gauche.html, variante 4 puis 2) : barre de couleur devant la pastille, qui garde son fond jour / nuit.
+   Mesuré à 402 px : la colonne Heure passe de 59 à 64 px, pris sur la marge des autres colonnes, rien ne déborde. */
+.w12-dot.tone-none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 /* « Meilleur moment » : accordéon replié, dessin du verdict de Balade sans icône */
 .w12-best { margin: 0 0 12px; }
 .w12-best > summary { padding-block: 8px; } .w12-best .walk-title { flex: 1; min-width: 0; font-size: 18px; }
@@ -1024,3 +1033,9 @@ dialog.walk-modal { background: var(--paper); }
   #home .home-zone.home-rain { padding-block: 14px; } #home .home-hours { padding-block: 12px; }
   #home .home-zone.home-today { padding-block: 8px 6px; } #home .home-foot .btn { min-height: 46px; }
 }
+
+/* « Meilleur moment » (13/12/2026, demandé) : la seconde plage (« D'ici là », « Ensuite ») en italique pour se détacher, et un trait fin
+   entre les plages et la légende des couleurs. */
+.w12-best .w12-other { font-style: italic; }
+.w12-best .w12-key { border-top: 1px solid var(--line); padding-top: 10px; }
+.w12-key { column-gap: 8px; } .w12-key .mini-info-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin-left: 4px; vertical-align: middle; font-size: 14px; } /* à 402 px, le « i » tient au bout de la 2e ligne */ .w12-key > span:last-child { white-space: nowrap; } .w12-key-help[hidden] { display: none; }

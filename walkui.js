@@ -94,7 +94,15 @@ const TONE_WORD = { green: "sec", yellow: "quelques gouttes ou pluie possible" }
 function bestBox(hours, { fmtTime, isTomorrow }) {
   const best = bestSlots(hours.map((h) => ({ start: h.start, tone: h.tone, day: h.day })));
   const hr = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
-  const range = (g) => `${isTomorrow(g.from) ? "demain " : ""}${hr(g.from)}\u00a0–\u00a0${hr(g.to)}`;
+  // 13/12/2026 (constaté par l'utilisateur : « Ensuite : 17 h – 9 h » alors que cette plage commençait maintenant) : la première heure
+  // s'écrit « maintenant », la fin prend « demain » si elle tombe le lendemain, et la seconde plage est dite « D'ici là » quand elle
+  // vient avant la meilleure (le classement met le jour avant la nuit, pas l'ordre des heures).
+  const now0 = hours[0]?.start;
+  const range = (g) => {
+    const a = g.from === now0 ? "maintenant" : `${isTomorrow(g.from) ? "demain " : ""}${hr(g.from)}`;
+    const b = `${isTomorrow(g.to) && !isTomorrow(g.from) ? "demain " : ""}${hr(g.to)}`;
+    return `${a}\u00a0–\u2060\u00a0${b}`; // \u2060 : la plage ne se coupe pas après le tiret (« 9 h – » / « 17 h » à 402 px)
+  };
   const why = (g) => `${TONE_WORD[g.tone]}${g.night ? ", mais de nuit" : ", de jour"}`;
   const box = el("details", `walk-verdict w12-best is-${best.length ? (best[0].tone === "green" ? "go" : "light") : "unknown"}`);
   const sum = el("summary");
@@ -103,11 +111,18 @@ function bestBox(hours, { fmtTime, isTomorrow }) {
   const body = el("div", "w12-best-in");
   if (best.length) body.append(el("p", "", `${capFirst(why(best[0]))}.`));
   else body.append(el("p", "", "Aucune heure sèche ni presque sèche : toutes annoncent de la pluie, des averses ou un risque à attendre."));
-  if (best[1]) body.append(el("p", "", `Ensuite\u00a0: ${range(best[1])}, ${why(best[1])}.`));
+  if (best[1]) body.append(el("p", "w12-other", `${best[1].from < best[0].from ? "D'ici là" : "Ensuite"}\u00a0: ${range(best[1])}, ${why(best[1])}.`));
   const key = el("p", "w12-key");
   for (const [tone, word] of [["green", "sec"], ["yellow", "quelques gouttes, pluie possible"], ["orange", "attendre, averses"], ["red", "pluie, orage, verglas"]])
     { const s = el("span"); s.append(el("i", `w12-dot tone-${tone}`), word); key.append(s); }
-  body.append(key, el("p", "muted small", "Couleur de chaque heure : le verdict de Balade pour un départ à cette heure. Plus l'heure est lointaine, moins c'est sûr : en France, les vrais quarts d'heure ne couvrent qu'environ 6\u00a0h, ensuite c'est l'heure partagée en quatre."));
+  // 13/12/2026 (demandé : « ce baratin bouffe une bonne partie de l'écran ») : l'explication derrière un « i » au bout de la légende.
+  const help = el("p", "muted small w12-key-help", "Couleur de chaque heure : le verdict de Balade pour un départ à cette heure. Plus l'heure est lointaine, moins c'est sûr : en France, les vrais quarts d'heure ne couvrent qu'environ 6\u00a0h, ensuite c'est l'heure partagée en quatre.");
+  help.hidden = true;
+  const info = el("button", "mini-info-btn", "i");
+  info.type = "button"; info.title = "Que veulent dire ces couleurs ?"; info.setAttribute("aria-label", "Explication des couleurs"); info.setAttribute("aria-expanded", "false");
+  info.addEventListener("click", () => { help.hidden = !help.hidden; info.setAttribute("aria-expanded", String(!help.hidden)); });
+  key.lastElementChild.append(info); // collé au dernier mot : il ne passe pas seul sur une ligne
+  body.append(key, help);
   box.append(body);
   return box;
 }
@@ -142,9 +157,10 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     if (first) row.dataset.now = "1"; else row.dataset.at = String(h.start); // départ au début du créneau (13/12/2026, choix B)
     const cell = (cls) => { const c = el("div", cls); c.setAttribute("role", "cell"); row.append(c); return c; };
     const tomorrow = isTomorrow(h.start), hourTxt = `${Number(fmtTime(h.start).slice(0, 2))} h`; // heure de début : « 10 h » = de 10 h à 11 h
-    // Pastille teintée par le verdict de Balade pour un départ à cette heure (13/12/2026, maquette maquettes/quand-sortir.html, choix C ;
-    // un point dans la pastille jaune / bleutée, choix A, essayé puis retiré : moins lisible) ; sans verdict : pastille grise neutre.
-    const pill = el("button", `w12-pill ${h.tone ? `tone-${h.tone}` : "tone-none"}`);
+    // Pastille d'heure teintée par le verdict de Balade pour un départ à cette heure (13/12/2026, maquette maquettes/quand-sortir.html,
+    // choix C ; essayés puis abandonnés le même jour : point dans la pastille, point ou barre devant elle (maquettes/verdict-gauche.html) :
+    // « la pastille colorée reste le plus lisible, tant pis pour jour / nuit »). Sans verdict : pastille neutre.
+    const pill = el("button", `w12-pill tone-${h.tone ?? "none"}`);
     pill.type = "button";
     if (tomorrow && !prevTomorrow) pill.append(el("small", "", "demain"));
     pill.append(hourTxt);
