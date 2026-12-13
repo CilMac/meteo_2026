@@ -944,3 +944,17 @@ span.pl-pick { cursor: default; }
 /* Colonne d'une heure d'Ici / Ailleurs entièrement touchable (13/12/2026) : l'heure soulignée reste le seul indice ; léger enfoncement au toucher */
 #home .home-hstrip > .home-hour { cursor: pointer; transition: transform .08s; -webkit-tap-highlight-color: transparent; }
 #home .home-hstrip > .home-hour:active { transform: scale(.97); }
+
+/* Tableau des 24 h : pastille d'heure teintée par le verdict de Balade (13/12/2026, maquette maquettes/quand-sortir.html, choix C) */
+.w12-pill[class*="tone-"], .w12-dot { --tone: #3f9a5c; } /* vert « feu vert » de la maquette (le vert sauge --success-border était trop pâle) */
+.tone-yellow { --tone: var(--alert-yellow) !important; } .tone-orange { --tone: var(--alert-orange) !important; } .tone-red { --tone: var(--alert-red) !important; }
+.w12-pill[class*="tone-"] { background: color-mix(in srgb, var(--tone) 30%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--tone); }
+.w12-pill[class*="tone-"] small { color: var(--ink); }
+/* « Meilleur moment » : accordéon replié, dessin du verdict de Balade sans icône */
+.w12-best { margin: 0 0 12px; }
+.w12-best > summary { padding-block: 8px; } .w12-best .walk-title { flex: 1; min-width: 0; font-size: 18px; }
+.w12-best-in { margin: -2px 14px 10px; font-size: 15px; line-height: 1.4; } .w12-best-in p { margin: 0 0 6px; }
+.w12-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
+.w12-key span { display: inline-flex; align-items: center; gap: 6px; }
+.w12-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); }
+.w12-pill.tone-none { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }

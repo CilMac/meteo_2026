@@ -267,6 +267,25 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
   return out;
 }
 
+// Couleur du verdict de chaque ligne du tableau des 24 h (13/12/2026, maquette maquettes/quand-sortir.html, choix C) :
+// vert = feu vert (« Sec dans l'heure »), jaune = quelques gouttes ou pluie possible, orange = attendre ou averses, rouge = pluie, orage, verglas.
+// « unknown » : pas de couleur (rien de deviné).
+export const LEVEL_TONE = { go: "green", light: "yellow", short: "yellow", caution: "orange", wait: "orange", shower: "orange", mixed: "orange", no: "red", storm: "red", ice: "red" };
+// Meilleurs moments pour sortir : heures vertes, sinon jaunes (jamais orange ni rouge) ; heures qui se suivent, de même couleur et
+// toutes de jour ou toutes de nuit, regroupées ; classées par couleur, puis jour avant nuit, puis la plus proche. Aucune note inventée.
+// rows : [{ start (ms), tone, day (1 jour, 0 nuit, null inconnu = jour) }] → au plus `max` plages { from, to (ms, fin = début + 1 h), tone, night }.
+export function bestSlots(rows, max = 2) {
+  const groups = [];
+  for (const r of rows) {
+    if (r.tone !== "green" && r.tone !== "yellow") continue;
+    const night = r.day === 0, g = groups.at(-1);
+    if (g && g.tone === r.tone && g.night === night && g.to === r.start) g.to = r.start + HOUR_MS;
+    else groups.push({ from: r.start, to: r.start + HOUR_MS, tone: r.tone, night });
+  }
+  const rank = (g) => (g.tone === "green" ? 0 : 2) + (g.night ? 1 : 0);
+  return groups.sort((a, b) => rank(a) - rank(b) || a.from - b.from).slice(0, max);
+}
+
 const WORDS = {
   rain: { noun: "pluie", verb: "Il pleut", unit: "mm/h", fact: "Pluie la plus forte" },
   snow: { noun: "neige", verb: "Il neige", unit: "cm/h", fact: "Neige la plus forte" },

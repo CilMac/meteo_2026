@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=aadafe1b";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=d6d2e3a6";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=cf4e36a4";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=e7eb2b4e";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
@@ -88,6 +88,29 @@ function weatherLine(steps) {
 // Une ligne par heure (walkHours) : heure (pastille jaune de jour, bleutée de nuit, « demain » sur la première heure du lendemain), ciel,
 // température et ressenti, pluie (barre pleine à 3 mm, rouge au-delà ; neige en cm), probabilité, girouette + vent max + rafales max.
 // Lever ou coucher du soleil : une ligne à part, avant l'heure qui le contient (getSun). En bas : seuils et modèles.
+// « Meilleur moment » (13/12/2026, maquette maquettes/quand-sortir.html ; demandé : accordéon replié, première ligne = le verdict seul) :
+// bestSlots sur la couleur de chaque ligne ; dedans, la raison, la plage suivante, la légende des couleurs et la limite de fiabilité.
+const TONE_WORD = { green: "sec", yellow: "quelques gouttes ou pluie possible" }, capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function bestBox(hours, { fmtTime, isTomorrow }) {
+  const best = bestSlots(hours.map((h) => ({ start: h.start, tone: h.tone, day: h.day })));
+  const hr = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
+  const range = (g) => `${isTomorrow(g.from) ? "demain " : ""}${hr(g.from)}\u00a0–\u00a0${hr(g.to)}`;
+  const why = (g) => `${TONE_WORD[g.tone]}${g.night ? ", mais de nuit" : ", de jour"}`;
+  const box = el("details", `walk-verdict w12-best is-${best.length ? (best[0].tone === "green" ? "go" : "light") : "unknown"}`);
+  const sum = el("summary");
+  box.append(sum);
+  sum.append(el("h3", "walk-title", best.length ? `Meilleur moment\u00a0: ${range(best[0])}` : "Pas de bon moment dans les 24\u00a0h"));
+  const body = el("div", "w12-best-in");
+  if (best.length) body.append(el("p", "", `${capFirst(why(best[0]))}.`));
+  else body.append(el("p", "", "Aucune heure sèche ni presque sèche : toutes annoncent de la pluie, des averses ou un risque à attendre."));
+  if (best[1]) body.append(el("p", "", `Ensuite\u00a0: ${range(best[1])}, ${why(best[1])}.`));
+  const key = el("p", "w12-key");
+  for (const [tone, word] of [["green", "sec"], ["yellow", "quelques gouttes, pluie possible"], ["orange", "attendre, averses"], ["red", "pluie, orage, verglas"]])
+    { const s = el("span"); s.append(el("i", `w12-dot tone-${tone}`), word); key.append(s); }
+  body.append(key, el("p", "muted small", "Couleur de chaque heure : le verdict de Balade pour un départ à cette heure. Plus l'heure est lointaine, moins c'est sûr : en France, les vrais quarts d'heure ne couvrent qu'environ 6\u00a0h, ensuite c'est l'heure partagée en quatre."));
+  box.append(body);
+  return box;
+}
 function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
   const grid = el("div", "w12-grid");
   grid.setAttribute("role", "table");
@@ -119,13 +142,15 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     if (first) row.dataset.now = "1"; else row.dataset.at = String(h.start); // départ au début du créneau (13/12/2026, choix B)
     const cell = (cls) => { const c = el("div", cls); c.setAttribute("role", "cell"); row.append(c); return c; };
     const tomorrow = isTomorrow(h.start), hourTxt = `${Number(fmtTime(h.start).slice(0, 2))} h`; // heure de début : « 10 h » = de 10 h à 11 h
-    const pill = el("button", `w12-pill${h.day === 0 ? " is-night" : ""}`);
+    // Pastille teintée par le verdict de Balade pour un départ à cette heure (13/12/2026, maquette maquettes/quand-sortir.html, choix C) ;
+    // sans verdict (données incomplètes) : pastille grise neutre (le jaune voudrait dire « quelques gouttes »).
+    const pill = el("button", `w12-pill ${h.tone ? `tone-${h.tone}` : "tone-none"}`);
     pill.type = "button";
     if (tomorrow && !prevTomorrow) pill.append(el("small", "", "demain"));
     pill.append(hourTxt);
     prevTomorrow = tomorrow;
-    pill.setAttribute("aria-label", `${tomorrow ? "demain " : ""}${hourTxt} : balade ? ${first ? "départ dans l'heure" : `départ à ${fmtTime(h.start)}`}`);
-    pill.title = first ? "Balade ? Départ dans l'heure" : `Balade ? Départ à ${fmtTime(h.start)}`;
+    pill.setAttribute("aria-label", `${tomorrow ? "demain " : ""}${hourTxt}${h.verdict ? `, ${h.verdict}` : ""} : balade ? ${first ? "départ dans l'heure" : `départ à ${fmtTime(h.start)}`}`);
+    pill.title = `${first ? "Balade ? Départ dans l'heure" : `Balade ? Départ à ${fmtTime(h.start)}`}${h.verdict ? ` : ${h.verdict}` : ""}`;
     const c0 = cell("w12-hour"); c0.append(pill);
     c0.title = `De ${fmtTime(h.end - HOUR_MS)} à ${fmtTime(h.end)}`;
     const sky = h.code === null ? null : weatherInfo(h.code, h.day === 0);
@@ -627,12 +652,20 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const at12 = cache.at, paint12 = () => { sub12.textContent = `Actualisé à ${fmtTime(at12)} · ${ageText(at12, Date.now())}`; };
     paint12(); clearInterval(tick12); tick12 = setInterval(paint12, 30000);
     if (!hours.length) { b12.replaceChildren(el("p", "walk-msg is-err", "Prévisions heure par heure indisponibles pour ce lieu.")); return; }
+    // Verdict de Balade pour chaque départ (13/12/2026) : même calcul que Balade, sur les données déjà lues (aucun appel en plus) ;
+    // première ligne = départ maintenant (avec la pluie observée près d'ici), les suivantes = départ au début de l'heure.
+    const t0 = Date.now(), wetNow = (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
+    hours.forEach((h, i) => {
+      const start = i === 0 ? t0 : h.start, at = hourlyAt(cache.hourly, start);
+      const a = walkAdvice(cache.rows, { ...at, probModel: at.src?.prob ?? null, observedWet: i === 0 && wetNow }, start);
+      h.tone = LEVEL_TONE[a.level] ?? null; h.verdict = h.tone ? a.title : null;
+    });
     const notes = el("ul", "w12-notes");
     notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en rouge dès ${GUST_WARN} km/h.`));
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici
     const models = walkSources(steps, { prob: hours.find((h) => h.probSrc)?.probSrc ?? null });
     if (models) notes.append(el("li", "", models));
-    b12.replaceChildren(hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
+    b12.replaceChildren(bestBox(hours, { fmtTime, isTomorrow }), hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
   $("walk12-close").addEventListener("click", () => d12.close());
   d12.addEventListener("close", () => { seq12++; clearInterval(tick12); if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
