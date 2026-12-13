@@ -969,3 +969,9 @@ dialog.walk-modal { background: var(--paper); }
    pour que lever + coucher + compte à rebours tiennent sur une ligne à 402 px (il manquait 3 px : « depuis 08:23 » + « à 16:42 - dans 2 h 21 min »). */
 .home-zone.home-today { padding: 10px 12px; } .home-zone.home-today.has-bar { padding-bottom: 8px; }
 .home-today .home-tm-row { gap: 6px; } .home-today .sun::before { margin-right: 3px; } /* le plus long, en été : « à 21:50 - dans 15 h 59 min » tient encore */
+
+/* Aide : onglets Légende, Guide, puis lien « Plaquette » de même allure (13/12/2026, demandé ; libellés raccourcis pour l'iPhone) */
+.m-tablist { display: contents; }
+a.m-tab.m-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; text-align: center; }
+.m-ext { width: 12px; height: 12px; flex: none; opacity: .7; }
+.m-tabs .m-tab { flex: 1 1 0; min-width: 0; } /* trois boutons de même largeur, partout */

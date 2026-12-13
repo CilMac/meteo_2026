@@ -13,12 +13,12 @@ const $ = (id) => {
 export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
   const dlg = $("info"), homeT = $("m-tab-home");
   homeT.hidden = !homeTab;
-  const tabs = [...dlg.querySelectorAll(".m-tab")].filter((t) => !t.hidden);
+  const tabs = [...dlg.querySelectorAll('.m-tab[role="tab"]')].filter((t) => !t.hidden);
   let returnTo = $("home-info"); // le focus revient au bouton « i » qui a ouvert la fenêtre (celui de l'écran : la page n'existe plus, lot 4b)
 
   function selectTab(tab, focus = false) {
     if (tab === homeT) fillHome();
-    for (const t of [...dlg.querySelectorAll(".m-tab")]) {
+    for (const t of [...dlg.querySelectorAll('.m-tab[role="tab"]')]) {
       const on = t === tab;
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
