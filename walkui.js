@@ -319,6 +319,8 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   // Compte à rebours d'un départ fixé (heure touchée) : en-tête relu juste après chaque changement de minute, tant que Balade est ouvert.
   let tick = null;
   const tickLeft = () => { clearTimeout(tick); if (!dlg.open) return; tick = setTimeout(() => { if (dlg.open && anchor !== null && anchor > Date.now()) syncStepper(startMs()); tickLeft(); }, 60000 - (Date.now() % 60000) + 50); };
+  // Retour dans l'appli (13/12/2026) : le minuteur était suspendu pendant l'absence ; « dans 3 h 28 min » d'un départ fixé (heure touchée) est remis à l'heure tout de suite, comme le fait le minuteur.
+  document.addEventListener("visibilitychange", () => { if (document.hidden || !dlg.open) return; if (anchor !== null) syncStepper(startMs()); tickLeft(); });
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.
   function stormHelp(storm, title, verdict) {
