@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=04d3f773";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=756678c6";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=9b0443ff";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=a1100bd1";
-import { localToMs, fetchNextHour } from "./walk.js?v=bd6e9b05";
+import { initWalk } from "./walkui.js?v=d67ae3a4";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=cf4e36a4";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=5ff3e1ed";
+import { localToMs, fetchNextHour } from "./walk.js?v=aadafe1b";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
@@ -319,7 +319,9 @@ const walk = initWalk({
 });
 // Écran d'accueil : toucher une heure ouvre « Balade ? » pour un départ à cette heure (27/11/2026) ; la première colonne est l'heure en cours.
 $("home-body").addEventListener("click", (e) => {
-  const b = e.target.closest("button.home-h-walk"), s = src();
+  // Toute la colonne d'une heure est touchable (13/12/2026, analyse d'Astra : « j'ai cliqué sur la température et rien ne s'est produit ») :
+  // l'heure soulignée reste le seul bouton (un arrêt de Tab par heure, VoiceOver lit les valeurs à part), un toucher ailleurs dans la colonne vaut pour elle.
+  const b = e.target.closest("button.home-h-walk") ?? e.target.closest("#home .home-hour")?.querySelector("button.home-h-walk"), s = src();
   if (e.target.closest("button.home-12h-btn") && s.coords && s.data) { walk.open12(e.target.closest("button")); return; } // « 12 h » (12/12/2026)
   if (!b || !s.coords || !s.data) return;
   if (b.dataset.now) { walk.openAt(null, b); return; }

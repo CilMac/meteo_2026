@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=bd6e9b05";
+import { remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=aadafe1b";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=b6df63a8";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=9b0443ff";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=cf4e36a4";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=838612d0";
 
@@ -116,16 +116,16 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     // de l'écran : la première ligne = départ dans l'heure, les suivantes = départ à l'heure écrite)
     const first = n === 0, row = el("div", `w12-row w12-go${n++ % 2 === 0 ? " is-alt" : ""}`);
     row.setAttribute("role", "row");
-    if (first) row.dataset.now = "1"; else row.dataset.at = String(h.end);
+    if (first) row.dataset.now = "1"; else row.dataset.at = String(h.start); // départ au début du créneau (13/12/2026, choix B)
     const cell = (cls) => { const c = el("div", cls); c.setAttribute("role", "cell"); row.append(c); return c; };
-    const tomorrow = isTomorrow(h.end), hourTxt = `${Number(fmtTime(h.end).slice(0, 2))} h`;
+    const tomorrow = isTomorrow(h.start), hourTxt = `${Number(fmtTime(h.start).slice(0, 2))} h`; // heure de début : « 10 h » = de 10 h à 11 h
     const pill = el("button", `w12-pill${h.day === 0 ? " is-night" : ""}`);
     pill.type = "button";
     if (tomorrow && !prevTomorrow) pill.append(el("small", "", "demain"));
     pill.append(hourTxt);
     prevTomorrow = tomorrow;
-    pill.setAttribute("aria-label", `${tomorrow ? "demain " : ""}${hourTxt} : balade ? ${first ? "départ dans l'heure" : `départ à ${fmtTime(h.end)}`}`);
-    pill.title = first ? "Balade ? Départ dans l'heure" : `Balade ? Départ à ${fmtTime(h.end)}`;
+    pill.setAttribute("aria-label", `${tomorrow ? "demain " : ""}${hourTxt} : balade ? ${first ? "départ dans l'heure" : `départ à ${fmtTime(h.start)}`}`);
+    pill.title = first ? "Balade ? Départ dans l'heure" : `Balade ? Départ à ${fmtTime(h.start)}`;
     const c0 = cell("w12-hour"); c0.append(pill);
     c0.title = `De ${fmtTime(h.end - HOUR_MS)} à ${fmtTime(h.end)}`;
     const sky = h.code === null ? null : weatherInfo(h.code, h.day === 0);
@@ -441,7 +441,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const start = startMs();
     syncStepper(start);
     const at = hourlyAt(cache.hourly, start);
-    const ctx = { ...at, depart: anchor !== null || offset > 0 ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
+    const ctx = { ...at, probModel: at.src?.prob ?? null, depart: anchor !== null || offset > 0 ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
     // pluie observée EN CE MOMENT par une station proche (pas « dans l'heure passée ») : ne vaut que pour un départ maintenant
     ctx.observedWet = ctx.depart === null && (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
     const advice = walkAdvice(cache.rows, ctx, start);

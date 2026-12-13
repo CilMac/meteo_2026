@@ -940,3 +940,7 @@ span.pl-pick { cursor: default; }
   dialog.walk-modal .walk-more > summary, dialog.walk-modal .walk-facts { font-size: 16.5px; }
   dialog.walk-modal .home-today .sun { font-size: 24px; } dialog.walk-modal .home-today .home-sun-w { font-size: 18px; } dialog.walk-modal .home-today .home-moon { width: 30px; height: 28px; }
 }
+
+/* Colonne d'une heure d'Ici / Ailleurs entièrement touchable (13/12/2026) : l'heure soulignée reste le seul indice ; léger enfoncement au toucher */
+#home .home-hstrip > .home-hour { cursor: pointer; transition: transform .08s; -webkit-tap-highlight-color: transparent; }
+#home .home-hstrip > .home-hour:active { transform: scale(.97); }

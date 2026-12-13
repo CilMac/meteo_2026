@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=bd6e9b05";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=aadafe1b";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=cbbf652c";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=838612d0";
@@ -22,7 +22,7 @@ export function stepLead(steps, fmtTime) {
 export const windowSteps = (steps, off, lead) => (off === 0 ? steps.slice(0, HOME_STEPS - lead) : steps.slice(off * 4 - lead, off * 4 - lead + HOME_STEPS));
 
 // Ligne de repère au-dessus du titre de la pluie : où sont les 4 heures affichées par rapport à maintenant (07/12/2026, demandé :
-// « il faut qu'on sache où on en est par rapport à l'heure actuelle »). hours : homeHours (la colonne « 15 h » finit à 15:00) ;
+// « il faut qu'on sache où on en est par rapport à l'heure actuelle »). hours : homeHours (time = fin du créneau ; la colonne « 14 h » finit à 15:00) ;
 // off : décalage en heures. « Maintenant, jusqu'à 15:00 » ; « Dans 3 h : de 14:00 à 18:00 » ; « Dans 15 h : demain de 02:00 à 06:00 » ;
 // à cheval sur minuit : « de 22:00 à 02:00 demain » ; une fin à minuit s'écrit « minuit ».
 export function windowLabel(hours, off) {
@@ -30,9 +30,9 @@ export function windowLabel(hours, off) {
   if (!end) return "";
   const hm = (x) => x.time.slice(11, 16), endMidnight = hm(end) === "00:00";
   const endText = endMidnight ? "minuit" : hm(end);
-  if (off === 0) return `Maintenant, jusqu'à ${endText}${end.next && !endMidnight ? " demain" : ""}`;
+  if (off === 0) return `Maintenant, jusqu'à ${endText}${end.endNext && !endMidnight ? " demain" : ""}`;
   // « 0 h » (minuit) appartient déjà au lendemain : une fenêtre qui commence à minuit est « demain de 00:00 à 04:00 ».
-  const start = hours[off - 1], startTomorrow = start.next, endTomorrow = end.next && !endMidnight;
+  const start = hours[off - 1], startTomorrow = start.endNext, endTomorrow = end.endNext && !endMidnight;
   const range = startTomorrow ? `demain de ${hm(start)} à ${endText}` : `de ${hm(start)} à ${endText}${endTomorrow ? " demain" : ""}`;
   return `Dans ${off}\u00a0h\u00a0: ${range}`;
 }
@@ -44,9 +44,9 @@ export function windowBubble(hours, off) {
   const end = hours[Math.min(hours.length, off + HOME_HOURS) - 1];
   if (!end) return { main: "", sub: "" };
   const hm = (x) => x.time.slice(11, 16), endMidnight = hm(end) === "00:00", endText = endMidnight ? "minuit" : hm(end);
-  if (off === 0) return { main: "Maintenant", sub: `jusqu'à ${endText}${end.next && !endMidnight ? " demain" : ""}` };
+  if (off === 0) return { main: "Maintenant", sub: `jusqu'à ${endText}${end.endNext && !endMidnight ? " demain" : ""}` };
   const start = hours[off - 1];
-  return { main: `${hm(start)} → ${endText}`, sub: `${start.next ? "demain · " : ""}dans ${off}\u00a0h` };
+  return { main: `${hm(start)} → ${endText}`, sub: `${start.endNext ? "demain · " : ""}dans ${off}\u00a0h` };
 }
 // Au lancement : « go » (écran, position cherchée aussitôt), « ask » (écran d'invitation : la demande de position ne surgit qu'au toucher
 // d'un bouton, pour qui n'a jamais donné sa position), « none » (page habituelle : position refusée ou déclinée sur cet appareil).
@@ -154,22 +154,30 @@ export function homeRisk(data, off = 0) { // off : décalage en heures des 4 heu
 export const isExtremeTemp = (v) => isNum(v) && (Math.round(v) >= EXTREME.hot || Math.round(v) <= EXTREME.cold);
 export const isExtremeGust = (v) => isNum(v) && Math.round(v) >= EXTREME.gust;
 
-// Les prochaines heures, 4 par défaut (même convention partout : « 11 h » = pluie et rafales de 10 h à 11 h).
-// next : l'heure tombe le lendemain (date locale du lieu après celle de maintenant) ; « 0 h » = minuit qui ouvre le lendemain.
+// Les prochaines heures, 4 par défaut. Étiquette = heure de DÉBUT (13/12/2026, analyse d'Astra, maquette maquettes/heure-creneau.html,
+// choix B) : « 10 h » = pluie, probabilité et rafales de 10 h à 11 h (l'entrée horaire d'Open-Meteo datée 11:00), température et
+// direction du vent à 10 h (l'entrée datée 10:00) ; la toucher lance Balade à 10:00, qui montre donc les mêmes valeurs.
+// Avant : « 11 h » (fin) pour le même créneau, et le départ à 11:00 regardait l'heure suivante.
+// time = fin du créneau (clé des données horaires), start = début (heure affichée, départ de Balade).
+// next : le créneau commence le lendemain (date locale du lieu après celle de maintenant) ; « 0 h » = de minuit à 1 h.
 // Jauge verticale des mm (convention de l'appli : verticale = mm) : % de hauteur, 10 au moins dès 0,1 mm, 0 = vide, null = donnée absente.
 export const gaugeOf = (mm, full) => ({ gauge: isNum(mm) ? (mm > 0 ? Math.max(10, Math.min(100, Math.round((mm / full) * 100))) : 0) : null, gaugeOver: isNum(mm) && mm > full });
 export function homeHours(data, count = HOME_HOURS) {
   const today = typeof data.current?.time === "string" ? data.current.time.slice(0, 10) : null;
+  const byTime = new Map(data.hourly.map((h, i) => [h.time, i]));
   return next24h(data).slice(0, count).map((x) => {
     const w = weatherInfo(x.weatherCode.value, isNight(x.time, data.daily));
+    const s = data.hourly[byTime.get(x.time) - 1]; // entrée du début du créneau (absente : température et direction « — »)
+    const start = s?.time ?? null, hEnd = Number(x.time.slice(11, 13));
     return {
-      time: x.time, hour: hourLabel(x.time), icon: w.icon, sky: w.label, temp: deg(x.temp.value),
+      time: x.time, start, hour: start ? hourLabel(start) : `${(hEnd + 23) % 24} h`, icon: w.icon, sky: w.label, temp: deg(s?.temp.value),
       mm: isNum(x.precip.value) ? `${num1(x.precip.value)} mm` : "— mm", wet: isNum(x.precip.value) && x.precip.value > 0,
       ...gaugeOf(x.precip.value, MINI_MM_FULL), // pleine à 3 mm dans l'heure, rouge au-delà (10/12/2026, demandé ; échelle du détail d'un jour et des 12 h)
       pct: isNum(x.precipProb?.value) ? x.precipProb.value : null, prob: isNum(x.precipProb?.value) ? `${num0(x.precipProb.value)}\u00a0%` : "—\u00a0%",
-      gust: isNum(x.gust.value) ? num0(x.gust.value) : "—", dir: isNum(x.windDir?.value) ? x.windDir.value : null,
-      tempRed: isExtremeTemp(x.temp.value), gustRed: isExtremeGust(x.gust.value), sun: hourSun(x.time, data.daily),
-      next: today !== null && x.time.slice(0, 10) > today,
+      gust: isNum(x.gust.value) ? num0(x.gust.value) : "—", dir: isNum(s?.windDir?.value) ? s.windDir.value : null,
+      tempRed: isExtremeTemp(s?.temp.value), gustRed: isExtremeGust(x.gust.value), sun: hourSun(x.time, data.daily),
+      next: today !== null && start !== null && start.slice(0, 10) > today,
+      endNext: today !== null && x.time.slice(0, 10) > today, // la fin du créneau tombe le lendemain (repère bleu et bulle de la réglette)
     };
   });
 }
@@ -209,7 +217,7 @@ export function weekModels(data) {
 // Vent : windFrom et la girouette (vane) sont dans weather-render.js depuis le 28/11/2026, communs à toutes les vues.
 export { windFrom };
 
-// Lever ou coucher du soleil compris dans l'heure qui s'achève à `time` (même convention que la pluie : la colonne « 17 h » couvre
+// Lever ou coucher du soleil compris dans l'heure qui s'achève à `time` (même convention que la pluie : la colonne « 16 h » (13/12/2026 ; « 17 h » avant) couvre
 // 16 h → 17 h, donc un coucher à 16:48 y tombe). Heures locales du lieu, comparées comme textes « AAAA-MM-JJTHH:MM ».
 // Nuit polaire et soleil de minuit (lever = coucher à 00:00, ou coucher le lendemain à 00:00) : pas d'événement.
 export function hourSun(time, daily) {
@@ -417,7 +425,7 @@ function sunPill(sun, hour) {
 function hourBtn(x, first) {
   const label = first ? "Départ maintenant" : `Départ ${x.next ? "demain " : ""}à ${x.hour}`;
   const b = el("button", "home-h-walk", x.sun ? sunPill(x.sun, x.hour) : el("span", "home-h-hour", x.hour));
-  b.type = "button"; b.dataset.time = x.time; if (first) b.dataset.now = "1";
+  b.type = "button"; b.dataset.time = x.start ?? ""; if (first) b.dataset.now = "1"; // départ au début du créneau (13/12/2026)
   b.title = `Balade ? ${label}${x.sun ? ` (${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time})` : ""}`;
   b.setAttribute("aria-label", `${x.hour}${x.next ? " demain" : ""} : balade ? ${label.toLowerCase()}${x.sun ? `, ${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : ""}`);
   return b;
@@ -496,8 +504,8 @@ function ruler(hours) {
     line.style.left = `${x}%`; track.append(line);
   }
   track.append(win);
-  // heure écrite à la fin de sa colonne (la colonne « 12 h » va de 11 h à 12 h)
-  const marks = hours.slice(0, -1).flatMap((x, i) => { const h = Number(x.time.slice(11, 13)); return x.time.slice(14, 16) === "00" && h % 3 === 0 ? [{ x: (i + 1) / n, text: `${h} h`, mid: h === 0 }] : []; });
+  // heure écrite au début de sa colonne (13/12/2026 : la colonne « 12 h » va de 12 h à 13 h)
+  const marks = hours.flatMap((x, i) => { const t = x.start; if (!t) return []; const h = Number(t.slice(11, 13)); return t.slice(14, 16) === "00" && h % 3 === 0 ? [{ x: i / n, text: `${h} h`, mid: h === 0 }] : []; });
   return el("div", "home-ruler", rulerTicks(marks), track);
 }
 
@@ -756,11 +764,11 @@ export function homeLegend(data, steps) {
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures affichées`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
       { title: "Prévision horaire", note: "24 prochaines heures, 4 à la fois", rows: [
         { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Quarts d'heure déjà passés de l'heure en cours\u00a0: grisés. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
-        { sym: "hour", text: "Température et ciel à 16\u00a0h\u00a0; précipitations et rafales de 15\u00a0h à\u00a016\u00a0h", sub: "Heure soulignée\u00a0: la toucher ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là (première colonne\u00a0: dans l'heure)." },
+        { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Heure soulignée\u00a0: toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },
         { sym: "gust", text: "Rafale maximale, en km/h" },
-        { sym: "sun", text: "Heure du lever (fond jaune paille) ou du coucher du soleil (fond bleu ciel), à la place de l'heure de la colonne", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a017\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
+        { sym: "sun", text: "Heure du lever (fond jaune paille) ou du coucher du soleil (fond bleu ciel), à la place de l'heure de la colonne", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },

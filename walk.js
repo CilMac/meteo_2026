@@ -4,6 +4,7 @@
 // Sans dépendance au DOM (tests Node).
 
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
+import { RISK_PCT, probWord } from "./weather-render.js?v=838612d0";
 import { modelShort } from "./weather-provider.js?v=cbbf652c";
 
 const API = "https://api.open-meteo.com/v1/forecast";
@@ -242,8 +243,9 @@ export function walkWeather(steps) {
 // Une ligne par heure locale : la première est l'heure en cours (« 20 h » = de 19 h à 20 h). isHourEnd(t) dit si l'instant t tombe
 // sur une heure pleine du fuseau du lieu (fuseaux à la demi-heure compris). Par ligne : pluie et neige = somme des 4 quarts d'heure
 // (un quart manquant : null, jamais une somme partielle) ; ciel = type de temps le plus marqué de l'heure ; vent et rafales = les plus
-// forts de l'heure (jamais de moyenne) ; température, ressenti, direction, jour/nuit = à l'heure dite ; probabilité = celle de l'heure.
-// → [{ end (ms), mm, snow, code, day, temp, feels, wind, gust, dir, prob, steps }], au plus n lignes (moins si les données manquent).
+// forts de l'heure (jamais de moyenne) ; température, ressenti, direction, jour/nuit = au début du créneau (13/12/2026 ; avant : à la fin) ;
+// probabilité = celle de l'heure.
+// → [{ end (ms), start (ms, end − 1 h), mm, snow, code, day, temp, feels, wind, gust, dir, prob, steps }], au plus n lignes (moins si les données manquent).
 export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
   const sorted = [...(rows ?? [])].sort((a, b) => a.t - b.t);
   const first = sorted.find((r) => r.t > now && isHourEnd(r.t));
@@ -254,10 +256,13 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
     const steps = sorted.filter((r) => r.t > end - HOUR_MS && r.t <= end);
     const last = steps.find((r) => r.t === end);
     if (!last) break; // plus de données
+    // Valeurs instantanées au DÉBUT du créneau (13/12/2026, choix B de maquettes/heure-creneau.html) : la ligne s'appelle « 10 h »
+    // et son départ de Balade est 10:00 ; quart d'heure daté 10:00 absent : « — ».
+    const begin = sorted.find((r) => r.t === end - HOUR_MS) ?? null;
     const sum = (key) => (steps.length === 4 && steps.every((s) => isNum(s[key])) ? Math.round(steps.reduce((a, s) => a + s[key], 0) * 100) / 100 : null);
     const hi = (key) => { const v = max(steps.map((s) => s[key])); return Number.isFinite(v) ? v : null; };
-    const at = (key) => (isNum(last[key]) ? last[key] : null);
-    out.push({ end, mm: sum("mm"), snow: sum("snow"), code: hi("code"), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
+    const at = (key) => (begin && isNum(begin[key]) ? begin[key] : null);
+    out.push({ end, start: end - HOUR_MS, mm: sum("mm"), snow: sum("snow"), code: hi("code"), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
   }
   return out;
 }
@@ -271,7 +276,7 @@ const WORDS = {
 // `now` est le début de la fenêtre (maintenant, ou le départ décalé de quelques heures) ; ctx.depart = « 20:54 » quand le départ est décalé,
 // ctx.departTomorrow = ce départ tombe le lendemain (« Départ demain à 14:00 : »).
 export function walkAdvice(rows, ctx = {}, now = Date.now()) {
-  const { prob = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
+  const { prob = null, probModel = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
   const later = depart !== null;
   const steps = windowSteps(rows, now);
   if (steps.length < MIN_STEPS || steps.some((s) => s.mm === null)) {
@@ -320,11 +325,21 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     // Bruine ou gouttes annoncées sans cumul notable (type de temps ≥ 51, ou un peu d'eau sous le seuil de 0,1 mm par quart d'heure) :
     // jamais « sec » (même règle que l'écran d'accueil, 26/11/2026 : bruine vécue un matin où tout était « au vert »).
     const drops = steps.some((s) => s.mm > 0 || (isNum(s.code) && s.code >= DROPS_CODE));
-    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : "Aucune précipitation prévue dans l'heure qui suit"}.`);
-    if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", "Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.");
-    return drops
-      ? out("light", "Au plus quelques gouttes", "Les modèles annoncent un peu de bruine ou quelques gouttes dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.")
-      : out("go", "Sec dans l'heure", "Aucune précipitation prévue dans l'heure qui suit. Vous pouvez partir vous promener.");
+    // Probabilité de l'heure de départ (13/12/2026, analyse d'Astra, maquette maquettes/balade-verdict-proba.html, choix A) :
+    // 0 mm mais au moins RISK_PCT : jamais « Sec dans l'heure » en vert, même règle et mêmes mots qu'Ici (« Sec, mais pluie possible / probable »).
+    // Modèles nommés seulement s'ils diffèrent (mm d'un modèle, probabilité d'un autre) ; probabilité absente : rien de déduit.
+    const risky = isNum(prob) && prob >= RISK_PCT, pct = risky ? `${Math.round(prob)}\u00a0%` : "";
+    const probTail = risky ? ` Probabilité de pluie\u00a0: ${pct}.` : "";
+    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : "Aucune précipitation prévue dans l'heure qui suit"}.${probTail}`);
+    if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", `Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.${probTail}`);
+    if (drops) return out("light", "Au plus quelques gouttes", `Les modèles annoncent un peu de bruine ou quelques gouttes dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
+    if (risky) {
+      const named = mainModel && probModel && mainModel !== probModel && ![mainModel, probModel].includes(FALLBACK_MODEL);
+      return out("light", `Sec, mais pluie ${probWord(prob)} (${pct})`, named
+        ? `${modelShort(mainModel)} ne prévoit aucune précipitation dans l'heure qui suit, mais ${modelShort(probModel)} donne ${pct} de probabilité. Une averse ou de la bruine reste possible\u00a0: prenez de quoi vous couvrir.`
+        : `Aucune précipitation prévue dans l'heure qui suit, mais la probabilité de pluie est de ${pct}. Une averse ou de la bruine reste possible\u00a0: prenez de quoi vous couvrir.`);
+    }
+    return out("go", "Sec dans l'heure", "Aucune précipitation prévue dans l'heure qui suit. Vous pouvez partir vous promener.");
   }
 
   const first = wet.indexOf(true), last = wet.lastIndexOf(true);
