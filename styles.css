@@ -972,6 +972,6 @@ dialog.walk-modal { background: var(--paper); }
 
 /* Aide : onglets Légende, Guide, puis lien « Plaquette » de même allure (13/12/2026, demandé ; libellés raccourcis pour l'iPhone) */
 .m-tablist { display: contents; }
-a.m-tab.m-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; text-align: center; }
+.m-tab.m-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; text-align: center; }
 .m-ext { width: 12px; height: 12px; flex: none; opacity: .7; }
 .m-tabs .m-tab { flex: 1 1 0; min-width: 0; } /* trois boutons de même largeur, partout */

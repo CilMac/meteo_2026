@@ -57,7 +57,32 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
       body.scrollTo({ top: body.scrollTop + top - 6, behavior: "smooth" });
     }));
   }
-  const open = (tab, from) => { returnTo = from; resetFolds(); selectTab(tab); dlg.showModal(); };
+  // Plaquette (13/12/2026) : le PDF n'est jamais ouvert (depuis l'icône de l'écran d'accueil, iPhone, sa fenêtre ne se fermait pas).
+  // Il est partagé par la feuille de partage du système (Enregistrer dans Fichiers, Messages, AirDrop…), sinon téléchargé.
+  // Lu dès l'ouverture de l'aide : Safari n'accepte le partage que juste après le toucher, pas après une attente réseau.
+  const pdfBtn = $("m-pdf");
+  let pdfFile = null, pdfLoading = null;
+  const loadPdf = () => pdfLoading ??= fetch(pdfBtn.dataset.src)
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+    .then((b) => (pdfFile = new File([b], "Meteo-plaquette.pdf", { type: "application/pdf" })))
+    .catch((e) => { pdfLoading = null; throw e; });
+  pdfBtn.addEventListener("click", async () => {
+    try {
+      const file = pdfFile ?? await loadPdf();
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Météo — présentation" });
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      if (e?.name === "AbortError") return; // partage annulé
+      alert("La plaquette n'a pas pu être préparée. Vérifiez la connexion, puis réessayez.");
+    }
+  });
+  const open = (tab, from) => { returnTo = from; resetFolds(); selectTab(tab); dlg.showModal(); loadPdf().catch(() => {}); };
 
   $("info-close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("close", () => returnTo.focus());

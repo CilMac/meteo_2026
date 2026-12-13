@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=75f969a0">
+<link rel="stylesheet" href="styles.css?v=3fe61481">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -181,13 +181,13 @@
     <h2 id="info-title">À propos de cette application</h2>
     <button type="button" id="info-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
   </div>
-  <!-- Trois boutons sur une ligne (13/12/2026) : deux onglets, puis un lien vers la plaquette de présentation, ouverte à part (hors de role="tablist") -->
+  <!-- Trois boutons sur une ligne (13/12/2026) : deux onglets, puis « Plaquette » (hors de role="tablist") : partage du PDF (feuille de partage d'iOS) ou téléchargement, jamais ouvert dans l'appli (sur iPhone, depuis l'icône, la fenêtre du PDF ne se fermait pas) -->
   <div class="m-tabs">
    <div class="m-tablist" role="tablist" aria-label="Rubriques d'information">
     <button type="button" class="m-tab" role="tab" id="m-tab-home" aria-controls="m-panel-home" aria-selected="false" tabindex="-1" title="Légende de l'écran Ici et Ailleurs : symboles et définitions" hidden>Légende</button>
     <button type="button" class="m-tab" role="tab" id="m-tab-how" aria-controls="m-panel-how" aria-selected="true" title="Mode d'emploi : chaque écran en quelques lignes, puis les détails (Sous le capot)">Guide</button>
    </div>
-    <a class="m-tab m-link" href="plaquette.pdf" target="_blank" rel="noopener" title="Plaquette de présentation de l'application, en PDF (s'ouvre à part)">Plaquette<svg class="m-ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5 3 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <button type="button" class="m-tab m-link" id="m-pdf" data-src="plaquette.pdf" title="Plaquette de présentation de l'application, en PDF : à partager ou à enregistrer">Plaquette<svg class="m-ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3.5 4 6 1.5 8.5 4M2.5 6.5v3.5h7V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 
   <div class="modal-body">
@@ -429,7 +429,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-13T14:59Z" data-v="8c7ba1e3">13 décembre 2026 à 15:59</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-13T15:09Z" data-v="67c6d97c">13 décembre 2026 à 16:09</time></span></p>
   </div>
 </dialog>
 
@@ -452,6 +452,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=dabbae17"></script>
+<script type="module" src="app.js?v=7fb52d75"></script>
 </body>
 </html>
