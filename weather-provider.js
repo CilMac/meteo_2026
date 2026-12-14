@@ -164,6 +164,7 @@ export function normalize(raw, place, { now = new Date() } = {}) {
       precip: f("precipitation"), precipProb: f("precipitation_probability"),
       wind: f("wind_speed_10m"), gust: f("wind_gusts_10m"), windDir: f("wind_direction_10m"),
       weatherCode: f("weather_code"),
+      snow: f("snowfall"), // cm de neige de l'heure : jauge violette des heures d'Ici / Ailleurs (14/12/2026)
     };
   });
 

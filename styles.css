@@ -823,7 +823,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day-chips { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .day-sun { text-align: center; } .day-sun .sun { margin: 0 4px; white-space: nowrap; }
 .day-sun small.day-sunshine { white-space: normal; } /* « soleil 30 min / 8 h 36 » : une ligne à 402 px, deux à 320 */
-.home-rain .day-snow { margin-top: 2px; }
+.home-rain .day-snow { margin-top: 2px; } .home-rain p.day-line.day-snow { color: var(--ice); font-weight: 600; } /* neige en bleu glacier, comme le tableau des 24 h (14/12/2026) */
 /* Détail d'un jour : probabilité et mm sur deux lignes, petite icône en tête (29/11/2026, demandé) ; l'icône suit la taille du texte */
 .home-rain p.day-line { display: flex; align-items: flex-start; gap: 7px; }
 .home-rain p.day-line:first-of-type { margin-top: 6px; }
@@ -1059,3 +1059,5 @@ dialog.walk-modal { background: var(--paper); }
 .w12-snowbox b { color: var(--ink); } .w12-snowbox-ico { font-size: 18px; line-height: 1.15; }
 .w12-snowbox small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 @media (min-width: 700px) { .w12-snowbox { font-size: 17px; } .w12-snowbox small { font-size: 14.5px; } }
+/* Barre violette = neige sur tous les écrans (14/12/2026, maquette maquettes/neige-ecrans.html) ; rouge (échelle dépassée) l'emporte */
+.home-bar.is-snow, .home-wk-gauge > span.is-snow, .walk-bar.is-snow, .home-cap i.is-snow { background: var(--snow-bar); }

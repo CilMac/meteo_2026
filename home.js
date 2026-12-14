@@ -1,9 +1,9 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs } from "./walk.js?v=f2a83717";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS } from "./walk.js?v=cc01b295";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
-import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=25f610fe";
-import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=949c43e5";
+import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=32c3cb60";
+import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=dc80ada6";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -100,7 +100,7 @@ export function rainPhrase(steps, fmtTime, nowCode = null, risk = null, later = 
   const at = (i) => fmtTime(steps[i].t - STEP_MS), end4 = fmtTime(steps[n - 1].t), mm = `${num1(total)}\u00a0mm`, s = Math.round(total * 10) / 10 >= 2 ? "s" : ""; // at : début du pas i
   if (!runs.length) {
     return nowCode >= WET_CODE || steps.some((x) => x.mm > 0 || x.code >= WET_CODE)
-      ? { tone: "dry", title: "Au plus quelques gouttes", detail: `${mm} prévu${s} en 4 heures.` }
+      ? { tone: "dry", title: DROPS_WORDS[stepsKind(steps, [nowCode])], detail: `${mm} prévu${s} en 4 heures.` }
       : risk ? { tone: "dry", title: `Sec, mais pluie ${probWord(risk.pct)}`, detail: `0\u00a0mm prévu de ${at(0)} à ${end4}. ${risk.text}` }
       : { tone: "dry", title: "Sec pendant 4 heures", detail: `Aucune pluie prévue de ${at(0)} à ${end4}.` };
   }
@@ -172,6 +172,7 @@ export function homeHours(data, count = HOME_HOURS) {
     return {
       time: x.time, start, hour: start ? hourLabel(start) : `${(hEnd + 23) % 24} h`, icon: w.icon, sky: w.label, temp: deg(s?.temp.value),
       mm: isNum(x.precip.value) ? `${num1(x.precip.value)} mm` : "— mm", wet: isNum(x.precip.value) && x.precip.value > 0,
+      snowy: isSnowCm(x.snow?.value), // jauge violette (14/12/2026)
       ...gaugeOf(x.precip.value, MINI_MM_FULL), // pleine à 3 mm dans l'heure, rouge au-delà (10/12/2026, demandé ; échelle du détail d'un jour et des 12 h)
       pct: isNum(x.precipProb?.value) ? x.precipProb.value : null, prob: isNum(x.precipProb?.value) ? `${num0(x.precipProb.value)}\u00a0%` : "—\u00a0%",
       gust: isNum(x.gust.value) ? num0(x.gust.value) : "—", dir: isNum(s?.windDir?.value) ? s.windDir.value : null,
@@ -195,6 +196,7 @@ export function weekRows(data) {
       i: d.dayIndex, label: d.dayIndex === 0 ? "Auj." : dayLabel(d.date), date: d.date, icon: w.icon, sky: w.label,
       tmin: deg(d.tempMin.value), tmax: deg(d.tempMax.value), minRed: isExtremeTemp(d.tempMin.value), maxRed: isExtremeTemp(d.tempMax.value),
       mm: isNum(mm) ? `${num1(mm)}\u00a0mm` : "—\u00a0mm", wet: isNum(mm) && mm > 0,
+      snowy: isSnowCm(d.snowSum?.value), // jauge violette dès 0,1 cm de neige dans le jour (14/12/2026)
       ...gaugeOf(mm, WEEK_MM_FULL), prob: isNum(p) ? `${num0(p)}\u00a0%` : "—\u00a0%",
       wind: isNum(d.windMax.value) ? `${num0(d.windMax.value)}\u00a0km/h` : "—\u00a0km/h", gust: isNum(d.gustMax.value) ? num0(d.gustMax.value) : "—",
       gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
@@ -328,7 +330,7 @@ function bars(steps, fmtTime, lead) {
     const mmh = isNum(s.mm) ? mmPerHour(s.mm) : null;
     const b = el("div", `home-track${mmh === null ? " is-missing" : ""}`, mmh === null ? "—" : null);
     if (mmh > 0) {
-      const fill = el("div", `home-bar${mmh > MINI_MM_FULL ? " is-over" : ""}`);
+      const fill = el("div", `home-bar${mmh > MINI_MM_FULL ? " is-over" : isSnowStep(s) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
       fill.style.height = `${Math.max(8, Math.min(100, (mmh / MINI_MM_FULL) * 100))}%`;
       b.append(fill);
     }
@@ -567,7 +569,7 @@ export function mmGauge(r) { // 7 jours, heures et 4 moments du détail d'un jou
   const g = el("span", "home-wk-gauge");
   g.setAttribute("aria-hidden", "true"); // le chiffre à côté dit déjà les mm
   if (r.gauge === null) { g.classList.add("is-missing"); return g; }
-  const fill = el("span", r.gaugeOver ? "is-over" : "");
+  const fill = el("span", r.gaugeOver ? "is-over" : r.snowy ? "is-snow" : ""); // violet = neige (14/12/2026)
   fill.style.height = `${r.gauge}%`;
   g.append(fill);
   return g;
@@ -760,7 +762,7 @@ export function homeLegend(data, steps) {
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },
       { title: "Pluie par quart d'heure", note: "24 heures, 4 à la fois, en mm", rows: [
-        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. «\u00a0—\u00a0»\u00a0: donnée absente. Vrais quarts d'heure seulement en France, sur environ 6\u00a0h (Météo-France)\u00a0; au-delà et ailleurs, la pluie de l'heure partagée en 4." },
+        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. Violette\u00a0: il neige (au moins 0,1\u00a0cm par heure, pluie mêlée comprise)\u00a0; même code sur toutes les barres de pluie de l'appli, comme sur le radar. «\u00a0—\u00a0»\u00a0: donnée absente. Vrais quarts d'heure seulement en France, sur environ 6\u00a0h (Météo-France)\u00a0; au-delà et ailleurs, la pluie de l'heure partagée en 4." },
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures affichées`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
       { title: "Prévision horaire", note: "24 prochaines heures, 4 à la fois", rows: [
         { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Quarts d'heure déjà passés de l'heure en cours\u00a0: grisés. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
@@ -793,7 +795,7 @@ export function homeLegend(data, steps) {
     notes: [
       ...(data ? [["Modèles", homeSources(data, steps ?? [])]] : []),
       ["Quarts d'heure", "heures issues d'un modèle, non d'un radar, d'où «\u00a0vers\u00a0»."],
-      ["«\u00a0Au plus quelques gouttes\u00a0»", "bruine ou gouttes prévues, cumul négligeable."],
+      ["«\u00a0Au plus quelques gouttes\u00a0»", "bruine ou gouttes prévues, cumul négligeable («\u00a0quelques flocons\u00a0» s'il neige)."],
       ["Probabilité", "maille d'environ 27\u00a0km\u00a0; une bruine fine peut lui échapper. Indépendante du cumul, souvent issue d'un autre modèle."],
     ],
   };
@@ -801,10 +803,10 @@ export function homeLegend(data, steps) {
 
 // Symboles de la légende, tels qu'ils apparaissent à l'écran. Un dessin est masqué aux lecteurs d'écran (la définition suffit).
 const draw = (...parts) => hidden(el("span", "hl-sym", ...parts)), text = (t) => el("span", "hl-sym is-text", t);
-const track = (pct, over) => { const b = el("i", `home-bar${over ? " is-over" : ""}`), t = el("span", "home-track", pct ? b : null); b.style.height = `${pct}%`; return t; };
+const track = (pct, over, snow = false) => { const b = el("i", `home-bar${over ? " is-over" : snow ? " is-snow" : ""}`), t = el("span", "home-track", pct ? b : null); b.style.height = `${pct}%`; return t; };
 const SYMBOLS = {
   temp: () => { const s = text("4°"); s.classList.add("is-big"); return s; },
-  bars: () => draw(track(0), track(45), track(100, true)),
+  bars: () => draw(track(0), track(45), track(60, false, true), track(100, true)),
   risk: () => { const s = draw("?"); s.classList.add("is-big"); return s; },
   hour: () => { const s = text("16\u00a0h"); s.classList.add("is-walk"); return s; }, mm: () => text("1,1\u00a0mm"), gust: () => text("raf.\u00a035"),
   prob: () => { const s = text("88\u00a0%"); s.append(probBar(88)); return s; },

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=435b8460">
+<link rel="stylesheet" href="styles.css?v=ee4bba3f">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -305,6 +305,8 @@
         <ul>
           <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
           <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
+          <li><strong>Neige dans les phrases</strong> : «&nbsp;Au plus quelques flocons&nbsp;» (ou «&nbsp;gouttes ou flocons&nbsp;») au lieu de «&nbsp;quelques gouttes&nbsp;» ; détail d'un jour : «&nbsp;Neige probable : 5,1 mm d'eau sur la journée&nbsp;», «&nbsp;Pluie et neige…&nbsp;» si la neige fait moins de 90 % de l'eau (1 mm d'eau ≈ 0,7 cm de neige, conversion d'Open-Meteo). «&nbsp;mm d'eau&nbsp;» : la neige comptée fondue ; les cm sont sur la ligne au flocon. «&nbsp;Sec, mais pluie possible&nbsp;» reste : la probabilité vaut pour toutes les précipitations.</li>
+          <li><strong>Violette = neige</strong> : toute barre de pluie (bâtons, jauges) passe en violet quand il neige, comme sur le radar de la carte : dès 0,1&nbsp;cm dans l'heure, le moment ou le jour (un quart d'heure : au même rythme ramené à l'heure). Pluie et neige mêlées : violet, c'est la neige qui change la sortie. La barre mesure toujours l'eau en mm (la neige comptée fondue) ; rouge (échelle dépassée) l'emporte.</li>
           <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ou un moment du jour (nuit, matin…) ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
           <li><strong>Trait épais</strong> dans «&nbsp;Sur 7 jours&nbsp;», <strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> dans le détail d'un jour : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
@@ -432,7 +434,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T17:18Z" data-v="9f49be7a">14 décembre 2026 à 18:18</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T17:41Z" data-v="3bb3f37d">14 décembre 2026 à 18:41</time></span></p>
   </div>
 </dialog>
 
@@ -455,6 +457,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=0e44f39b"></script>
+<script type="module" src="app.js?v=da21c446"></script>
 </body>
 </html>

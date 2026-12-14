@@ -1,12 +1,12 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=f2a83717";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=cc01b295";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=a1ac88f4";
-import { modelShort } from "./weather-provider.js?v=25f610fe";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=1a6ce3e9";
+import { modelShort } from "./weather-provider.js?v=32c3cb60";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=668c52dc";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=949c43e5";
+import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=dc80ada6";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -35,7 +35,7 @@ function timeline(steps, fmtTime) {
     const mmh = mmPerHour(s.mm), over = mmh > FULL_MMH;
     const col = el("div", "walk-col");
     const box = el("div", "walk-bar-box");
-    const bar = el("div", `walk-bar${over ? " is-over" : ""}`);
+    const bar = el("div", `walk-bar${over ? " is-over" : isSnowStep(s) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
     bar.style.height = `${mmh > 0 ? Math.max(4, Math.min(100, (mmh / FULL_MMH) * 100)) : 0}%`;
     box.append(bar);
     col.title = `De ${fmtTime(bounds[i])} à ${fmtTime(s.t)} : ${nf1.format(s.mm)} mm`;
@@ -235,7 +235,7 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     const c2 = cell("w12-t"); c2.append(el("b", "", h.temp === null ? "—" : `${num0(h.temp)}°`), el("small", "", `ress. ${h.feels === null ? "—" : `${num0(h.feels)}°`}`));
     const c3 = cell("w12-r");
     const mm = h.mm === null ? null : Math.round(h.mm * 10) / 10; // au dixième affiché : pas de barre ni de gras devant « 0 mm »
-    const snowy = h.snow !== null && Math.round(h.snow * 10) / 10 >= 0.1; // même règle que l'encadré de la neige
+    const snowy = isSnowCm(h.snow); // même règle que l'encadré de la neige
     const box = el("span", "w12-box"), bar = el("i", mm > FULL_MMH ? "is-over" : snowy ? "is-snow" : ""); // violet = neige, comme sur le radar
     bar.style.height = `${mm > 0 ? Math.max(8, Math.min(100, (mm / FULL_MMH) * 100)) : 0}%`;
     box.append(bar); box.setAttribute("aria-hidden", "true");

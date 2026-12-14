@@ -4,8 +4,8 @@
 // Sans dépendance au DOM (tests Node).
 
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
-import { RISK_PCT, probWord } from "./weather-render.js?v=949c43e5";
-import { modelShort } from "./weather-provider.js?v=25f610fe";
+import { RISK_PCT, probWord } from "./weather-render.js?v=dc80ada6";
+import { modelShort } from "./weather-provider.js?v=32c3cb60";
 
 const API = "https://api.open-meteo.com/v1/forecast";
 export const STEP_MS = 15 * 60 * 1000;
@@ -286,6 +286,25 @@ export function bestSlots(rows, max = 2) {
   return groups.sort((a, b) => rank(a) - rank(b) || a.from - b.from).slice(0, max);
 }
 
+// Barre violette = neige (14/12/2026, maquette maquettes/neige-ecrans.html ; violet = neige du radar de la carte) : une heure, un moment
+// ou un jour neigeux dès 0,1 cm une fois arrondi au dixième (règle du texte « dont 0,2 cm de neige » du tableau des 24 h) ; un quart
+// d'heure, au même rythme ramené à l'heure (les bâtons des quarts d'heure sont dessinés en mm/h). Pluie et neige mêlées : violet.
+export const isSnowCm = (cm) => isNum(cm) && Math.round(cm * 10) / 10 >= 0.1;
+export const isSnowStep = (s) => isNum(s?.snow) && isSnowCm(s.snow * 4);
+// Pluie, neige ou les deux (14/12/2026, demandé : « Au plus quelques gouttes » par neige faible) : eau totale `mm`, neige `cm` (même modèle),
+// types de temps `codes`. Dès 0,1 cm de neige : « snow » si au moins 90 % de l'eau tombe en neige (1 mm d'eau ≈ 0,7 cm, SNOW_CM_PER_MM),
+// sinon « mixed ». Moins de neige : d'après les types de temps annoncés (≥ 51) : tous de neige = « snow », une partie = « mixed ».
+export const SNOW_SHARE = 0.9;
+export function precipKind(mm, cm, codes = []) {
+  if (isSnowCm(cm)) return isNum(mm) && cm / SNOW_CM_PER_MM < SNOW_SHARE * mm ? "mixed" : "snow";
+  const wet = codes.filter((c) => isNum(c) && c >= DROPS_CODE);
+  const sn = wet.filter((c) => SNOW_CODES.includes(c)).length;
+  return !wet.length || !sn ? "rain" : sn === wet.length ? "snow" : "mixed";
+}
+export const DROPS_WORDS = { rain: "Au plus quelques gouttes", snow: "Au plus quelques flocons", mixed: "Au plus quelques gouttes ou flocons" };
+const sumOf = (steps, k) => steps.reduce((a, s) => a + (isNum(s[k]) ? s[k] : 0), 0);
+export const stepsKind = (steps, extraCodes = []) => precipKind(sumOf(steps, "mm"), sumOf(steps, "snow"), [...steps.map((s) => s.code), ...extraCodes]);
+
 // Résumé de la neige du tableau des 24 h (14/12/2026, maquette maquettes/neige-evidence.html, choix B) : sur les cm affichés (arrondis
 // au dixième), heures à 0,1 cm ou plus. hours : [{ start, snow }] dans l'ordre. Renvoie null sans neige, sinon
 // { from, to (fin de la dernière heure de neige), cm (somme des valeurs affichées), partial (une heure inconnue au milieu : « au moins »),
@@ -375,9 +394,10 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     // Modèles nommés seulement s'ils diffèrent (mm d'un modèle, probabilité d'un autre) ; probabilité absente : rien de déduit.
     const risky = isNum(prob) && prob >= RISK_PCT, pct = risky ? `${Math.round(prob)}\u00a0%` : "";
     const probTail = risky ? ` Probabilité de pluie\u00a0: ${pct}.` : "";
-    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : "Aucune précipitation prévue dans l'heure qui suit"}.${probTail}`);
+    const dk = drops ? stepsKind(steps) : "rain"; // « quelques flocons » quand c'est de la neige (14/12/2026)
+    if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? (dk === "rain" ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : `${DROPS_WORDS[dk]} dans l'heure qui suit`) : "Aucune précipitation prévue dans l'heure qui suit"}.${probTail}`);
     if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", `Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.${probTail}`);
-    if (drops) return out("light", "Au plus quelques gouttes", `Les modèles annoncent un peu de bruine ou quelques gouttes dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
+    if (drops) return out("light", DROPS_WORDS[dk], `Les modèles annoncent ${{ rain: "un peu de bruine ou quelques gouttes", snow: "un peu de neige ou quelques flocons", mixed: "quelques gouttes ou flocons" }[dk]} dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
     if (risky) {
       const named = mainModel && probModel && mainModel !== probModel && ![mainModel, probModel].includes(FALLBACK_MODEL);
       return out("light", `Sec, mais pluie ${probWord(prob)} (${pct})`, named

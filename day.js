@@ -3,9 +3,10 @@
 // La journée est résumée en 4 moments : au-delà de J+1, ECMWF donne la pluie par blocs de 3 à 6 h (vérifié le 28/11/2026 :
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
-import { modelShort } from "./weather-provider.js?v=25f610fe";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=949c43e5";
-import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=1a6ce3e9";
+import { modelShort } from "./weather-provider.js?v=32c3cb60";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=dc80ada6";
+import { isSnowCm, precipKind, DROPS_WORDS } from "./walk.js?v=cc01b295";
+import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=668c52dc";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -55,10 +56,12 @@ export function dayMoments(data, i, now = null) {
 export function dayHours(data, i, now = null) {
   const d = data.daily[i], col = daySeries(data, d, "precip"), byEnd = new Map(data.hourly.map((r, k) => [r.time, col[k]]));
   const pcol = daySeries(data, d, "precipProb"), byEndProb = new Map(data.hourly.map((r, k) => [r.time, pcol[k]]));
+  const scol = daySeries(data, d, "snow"), byEndSnow = new Map(data.hourly.map((r, k) => [r.time, scol[k]])); // neige du modèle de la pluie
   return Array.from({ length: 24 }, (_, h) => {
     const end = stamp(d.date, h + 1), v = byEnd.get(end);
     const p = byEndProb.get(end);
-    return { from: h, to: h + 1, mm: isNum(v) ? v : null, prob: isNum(p) ? p : null, past: Boolean(now) && end <= now };
+    const sn = byEndSnow.get(end);
+    return { from: h, to: h + 1, mm: isNum(v) ? v : null, snow: isNum(sn) ? sn : null, prob: isNum(p) ? p : null, past: Boolean(now) && end <= now };
   });
 }
 
@@ -117,16 +120,21 @@ function rainCore(d, moments, hours) {
   const when = rainWhen ? `Surtout ${rainWhen} (${num1(top.sum)} mm).` : null;
   const risky = isNum(pct) && pct >= RISK_PCT;
   if (!isNum(total)) return { title: "Pluie inconnue ce jour-là", prob: pctTxt, amount: null, unknown: true };
+  // Neige, pluie ou les deux (14/12/2026) : mêmes règles que les écrans (precipKind) ; avec de la neige, « mm d'eau » (la neige comptée
+  // fondue : 5,1 mm d'eau ≈ 3,6 cm, dit par la ligne au flocon juste dessous).
+  const kind = precipKind(total, d.snowSum?.value, [d.weatherCode.value]);
+  const NOUN = { rain: "Pluie", snow: "Neige", mixed: "Pluie et neige" }[kind], pl = kind === "mixed" ? "s" : "";
+  const water = kind === "rain" ? "" : " d'eau";
   if (total === 0 && !drizzle) {
     return risky ? { title: `Sec, mais pluie ${probWord(pct)} (${num0(pct)} %)`, prob: pctTxt, amount: "0 mm prévu sur la journée." }
       : { title: "Sec toute la journée", prob: pctTxt, amount: "0 mm." };
   }
-  const mm = `${num1(total)} mm`;
+  const mm = `${num1(total)} mm${water}`;
   if (total < 1) {
-    if (risky) return { title: total > 0 ? `Pluie ${probWord(pct)} : ${mm} sur la journée` : `Au plus quelques gouttes, pluie ${probWord(pct)}`, prob: pctTxt, amount: when };
-    return { title: total > 0 ? `Au plus quelques gouttes (${mm})` : "Au plus quelques gouttes", prob: pctTxt, amount: when };
+    if (risky) return { title: total > 0 ? `${NOUN} ${probWord(pct)}${pl} : ${mm} sur la journée` : `${DROPS_WORDS[kind]}, ${NOUN.toLowerCase()} ${probWord(pct)}${pl}`, prob: pctTxt, amount: when };
+    return { title: total > 0 ? `${DROPS_WORDS[kind]} (${mm})` : DROPS_WORDS[kind], prob: pctTxt, amount: when };
   }
-  const word = !isNum(pct) ? "Pluie" : risky ? `Pluie ${probWord(pct)}` : "Pluie peu probable";
+  const word = !isNum(pct) ? NOUN : risky ? `${NOUN} ${probWord(pct)}${pl}` : `${NOUN} peu probable${pl}`;
   return { title: `${word} : ${mm} sur la journée`, prob: pctTxt, amount: when };
 }
 
@@ -216,7 +224,7 @@ function momentCol(m) {
     hidden(el("span", "home-h-icon", w.icon)), said(w.label),
     el("span", `home-h-temp${tRed ? " is-extreme" : ""}`, tRed ? RED() : null, tempRange(m)),
     // Jauge des mm du moment (10/12/2026, demandé) : même échelle que le jour dans les 7 jours, pleine à 10 mm, rouge au-delà.
-    el("span", "home-h-rain", mmGauge(gaugeOf(m.sum, WEEK_MM_FULL)), el("span", `home-h-mm${m.sum > 0 ? " is-wet" : ""}`, isNum(m.sum) ? `${num1(m.sum)} mm` : "—")),
+    el("span", "home-h-rain", mmGauge({ ...gaugeOf(m.sum, WEEK_MM_FULL), snowy: isSnowCm(m.snow) }), el("span", `home-h-mm${m.sum > 0 ? " is-wet" : ""}`, isNum(m.sum) ? `${num1(m.sum)} mm` : "—")),
     el("span", "home-h-prob", said("Probabilité de pluie : "), isNum(m.prob) ? `${num0(m.prob)} %` : "—"), probBar(m.prob),
     el("span", `home-h-gust${gRed ? " is-extreme" : ""}`, vane(m.dir, true), m.dir === null ? null : said(`vent ${windFrom(m.dir)}, `), gRed ? RED() : null,
       "raf. ", isNum(m.gust) ? num0(m.gust) : "—"));
@@ -237,7 +245,7 @@ function rainHours(hours, note) {
   for (const x of hours) {
     const b = el("div", `home-track${x.mm === null ? " is-missing" : ""}${x.past ? " is-past" : ""}`, x.mm === null ? "—" : null);
     if (x.mm > 0) {
-      const fill = el("div", `home-bar${x.mm > MINI_MM_FULL ? " is-over" : ""}`);
+      const fill = el("div", `home-bar${x.mm > MINI_MM_FULL ? " is-over" : isSnowCm(x.snow) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
       fill.style.height = `${Math.max(8, Math.min(100, (x.mm / MINI_MM_FULL) * 100))}%`;
       b.append(fill);
     }
