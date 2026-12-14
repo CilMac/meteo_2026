@@ -414,6 +414,7 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-wx-ico { font-size: 30px; line-height: 1; } .walk-wx-t { font-size: 30px; font-weight: 700; line-height: 1; } .walk-wx-lab { font-weight: 600; } .walk-wx-m { color: var(--muted); }
 .walk-wx-feel { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); } .walk-wx-feel b, .walk-wx-w b { color: var(--ink); font-weight: 700; }
 .walk-wx-thermo { width: 20px; height: 20px; fill: none; stroke: var(--thermo); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .walk-wx-thermo circle { fill: var(--thermo); stroke: none; }
+.walk-wx-row.walk-wx-split { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 0; } /* ciel | température (14/12/2026) */ .walk-wx-sep { align-self: stretch; background: var(--line); } .walk-wx-half { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; min-width: 0; padding: 0 4px; text-align: center; } .walk-wx-th { display: inline-flex; margin-right: -4px; } .walk-wx-split .walk-wx-feel { white-space: nowrap; } .walk-wx-split .walk-wx-dir { white-space: nowrap; } .walk-wx-split .walk-wx-w { flex: 0 1 auto; } .walk-wx-th .walk-wx-thermo { width: 24px; height: 24px; }
 .walk-wx-novane { width: 30px; } .walk-wx-w { flex: 1 1 0; min-width: 0; } /* à 320 px, le texte du vent passe à la ligne à côté de la girouette, pas dessous */
 /* Tuile partagée humidité | pluie de Balade (08/12/2026, maquette maquettes/balade-humidite-proba-2.html, choix B demi-cadrans) */
 .walk-hp { display: grid; grid-template-columns: 1fr 1px 1fr; margin: 0 0 10px; padding: 9px 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); font-variant-numeric: tabular-nums; }
@@ -797,9 +798,9 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 
 /* Détail d'un jour (28/11/2026, maquette maquettes/detail-jour.html) : reprend l'écran d'accueil (classe .home), un seul bouton en haut à droite. */
 .day-title { margin: 0; min-width: 0; font: 400 28px/1.2 var(--font-title); }
-.day #day-when { font-size: 15px; } .day .day-kicker { margin-top: 4px; }
+.day #day-when { margin: 0; font-size: 15px; white-space: nowrap; } /* « aujourd'hui » à droite de la date (14/12/2026) */
 @media (max-width: 350px) { .day-title, #walk-title, #walk12-title { font-size: 25px; } } /* « Dimanche 28 septembre » (le plus long) sur une ligne à 320 px */
-.day .home-head { flex-direction: column; align-items: flex-start; gap: 0; } .day .home-when { margin-right: 0; }
+.day .home-head.day-head { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; column-gap: 12px; row-gap: 0; margin-top: 10px; } .day .home-when { margin-right: 0; }
 /* Haut du détail d'un jour (07/12/2026, maquette maquettes/retour-jour.html) : pilule de retour bleu pâle (mène à un autre écran, comme
    les boutons .go), réglette des 7 jours à droite (passe dessous si le nom du lieu est long), surtitre gris en capitales. */
 .day-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
@@ -815,7 +816,6 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day-days i { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .day-days .is-on { color: var(--primary); font-weight: 700; } .day-days .is-on i { height: 10px; margin-top: -2px; background: var(--primary); opacity: .85; }
 .day-days button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
-.day-kicker { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .day-temp { font-size: 54px; letter-spacing: -2px; white-space: nowrap; } .day-temp .is-extreme { color: var(--extreme-text); }
 .day-slash { margin: 0 4px; color: var(--muted); font-weight: 200; }
 .day-chips { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
@@ -1038,7 +1038,7 @@ dialog.walk-modal { background: var(--paper); }
    entre les plages et la légende des couleurs. */
 .w12-best .w12-other { font-style: italic; }
 .w12-best .w12-key { border-top: 1px solid var(--line); padding-top: 10px; }
-.w12-key { column-gap: 8px; } .w12-key .mini-info-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin-left: 4px; vertical-align: middle; font-size: 14px; } /* à 402 px, le « i » tient au bout de la 2e ligne */ .w12-key > span:last-child { white-space: nowrap; } .w12-key-help[hidden] { display: none; } .w12-key-help { margin-top: 8px; line-height: 1.35; } .w12-key-help p { margin: 0 0 6px; } .w12-key-help .w12-dot { margin-right: 6px; vertical-align: -1px; } .w12-key-help b { color: var(--ink); }
+.w12-key { column-gap: 8px; } .w12-key .mini-info-btn { width: 24px; height: 24px; min-width: 24px; min-height: 24px; margin-left: 4px; vertical-align: middle; font-size: 14px; } /* à 402 px, le « i » tient au bout de la 2e ligne */ .w12-key > span:last-child { white-space: nowrap; } .w12-key-help[hidden] { display: none; } .w12-key-help { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--temp-sel); border-radius: 10px; background: var(--temp-bg); line-height: 1.35; } /* fond beige clair (14/12/2026, demandé) : se distingue du vert du verdict */ .w12-key-help p { margin: 0 0 6px; } .w12-key-help .w12-dot { margin-right: 6px; vertical-align: -1px; } .w12-key-help b { color: var(--ink); }
 .w12-key-help .w12-help-h { margin: 10px 0 2px; }
 .w12-key-help ul { list-style: none; margin: 0 0 2px; padding-left: 17px; } .w12-key-help ul ul { padding-left: 16px; }
 .w12-key-help li { position: relative; margin: 2px 0; } .w12-key-help li::before { content: "–"; position: absolute; left: -12px; }

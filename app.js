@@ -7,7 +7,7 @@ import { initInfo } from "./info.js?v=27317894";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d1b0add5";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=bdee3580";
+import { initWalk } from "./walkui.js?v=90941f77";
 import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=2a32d505";
 import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=0f764cbd";
 import { localToMs, fetchNextHour } from "./walk.js?v=5c190e33";
@@ -711,7 +711,7 @@ function showDay(i) {
   const { d, place: at } = daySrc(), place = at?.name ?? d.location.name, body = $("day-body"), part = dayParts[i];
   dayView.i = i;
   $("day-title").textContent = longDay(d.daily[i].date).replace(/^./, (c) => c.toUpperCase());
-  $("day-when").textContent = dayRelative(i).replace(/^./, (c) => c.toUpperCase()); // le lieu est en haut, à côté du rond ← (choix D, 07/12/2026)
+  $("day-when").textContent = dayRelative(i); // en minuscules, à droite de la date (14/12/2026) ; le lieu est en haut, à côté du rond ←
   fillBackName($("day-back-name"), place, { here: dayView.home });
   $("day-close").title = `Retour à ${place}`; $("day-close").setAttribute("aria-label", `Retour à ${place}`);
   const m = dayMiniText(d, i), lead = $("day-close").parentElement.cloneNode(true);

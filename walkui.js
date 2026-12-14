@@ -68,18 +68,32 @@ function weatherLine(steps) {
   const t = el("span", "walk-wx-t", w.temp === null ? "—" : `${num0(w.temp)}°`);
   t.setAttribute("aria-label", `${sky ? `${sky.label}, ` : ""}${w.temp === null ? "température inconnue" : `${num0(w.temp)} degrés au départ`}`);
   const feel = el("span", "walk-wx-feel");
-  feel.innerHTML = THERMO; // texte fixe du code
   feel.append("ressenti ", el("b", "", w.feels === null ? "—" : `${num0(w.feels)}°`));
-  r1.append(ico, t);
-  if (sky) { const lab = el("span", "walk-wx-lab", sky.label); lab.setAttribute("aria-hidden", "true"); r1.append(lab); }
-  r1.append(feel);
-  const wind = el("span", "walk-wx-w");
-  // « vent de SO : max 16 km/h raf. 35 » (08/12/2026, demandé) ; direction abrégée à l'écran, en toutes lettres pour le lecteur d'écran.
-  const from = windFrom(w.dir), dir = el("b", "walk-wx-dir", windShort(w.dir) ?? "—");
-  dir.title = from ? `Vent ${from}` : "Direction inconnue";
+  // Deux moitiés égales séparées d'un trait (14/12/2026, demandé ; dessin de la tuile humidité | probabilité) :
+  // à gauche le ciel (icône + libellé), à droite le thermomètre, la température et le ressenti.
+  r1.classList.add("walk-wx-split");
+  const left = el("span", "walk-wx-half"), right = el("span", "walk-wx-half"), sep = el("span", "walk-wx-sep");
+  sep.setAttribute("aria-hidden", "true");
+  left.append(ico);
+  if (sky) { const lab = el("span", "walk-wx-lab", sky.label); lab.setAttribute("aria-hidden", "true"); left.append(lab); }
+  const thermo = el("span", "walk-wx-th"); thermo.innerHTML = THERMO; // texte fixe du code
+  right.append(thermo, t, feel);
+  r1.append(left, sep, right);
+  // Deux moitiés comme la ligne du ciel (14/12/2026, demandé) : à gauche la girouette et « vent de SO » (abrégé : « vent du sud-ouest »
+  // ne tient pas à côté de la girouette dans une demi-tuile à 402 px ; en toutes lettres pour le lecteur d'écran et l'infobulle),
+  // à droite « max 16 km/h raf. 35 », un seul texte.
+  const from = windFrom(w.dir);
+  r2.classList.add("walk-wx-split");
+  const wl = el("span", "walk-wx-half"), wr = el("span", "walk-wx-half"), wsep = el("span", "walk-wx-sep");
+  wsep.setAttribute("aria-hidden", "true");
+  const dir = el("b", "", windShort(w.dir) ?? "—");
   dir.setAttribute("aria-label", from ? from.replace(/^(du|de l'|d')\s?/, "") : "inconnue");
-  wind.append("vent de\u00a0", dir, "\u00a0: max\u00a0", el("b", "", `${num0(w.wind)}\u00a0km/h`), " ", el("span", "walk-wx-m", "raf."), "\u00a0", el("b", "", num0(w.gust))); // coupure seulement avant « raf. »
-  r2.append(vane(w.dir) ?? el("span", "walk-wx-novane"), wind);
+  const dirTxt = el("span", "walk-wx-dir"); dirTxt.append("vent de\u00a0", dir); dirTxt.title = from ? `Vent ${from}` : "Direction inconnue";
+  wl.append(vane(w.dir) ?? el("span", "walk-wx-novane"), dirTxt);
+  const nums = el("span", "walk-wx-w");
+  nums.append(el("span", "walk-wx-m", "max"), "\u00a0", el("b", "", `${num0(w.wind)}\u00a0km/h`), " ", el("span", "walk-wx-m", "raf."), "\u00a0", el("b", "", num0(w.gust))); // coupure seulement avant « raf. »
+  wr.append(nums);
+  r2.append(wl, wsep, wr);
   tile.append(mapTap(r1, "rain"), mapTap(r2, "wind"));
   return tile;
 }
