@@ -73,7 +73,7 @@ function windArrow() {
 // Vent (27/11/2026) : interrupteur « Vent », barbules en km/h sur une grille plus serrée (WIND_GRID), qui suivent la réglette des heures ;
 // se combine avec Nuages et Pluie, pas avec le Radar (même règle). Tant qu'il est allumé, la grande flèche du vent est masquée
 // (elle pointe vers où va le vent, la hampe des barbules vers d'où il vient : les deux ensemble se contrediraient à l'œil).
-export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { clouds: false, rain: false }, onShow = () => {}, onSwitch = () => {}, timeline = false, radar = false }) {
+export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { clouds: false, rain: false }, onShow = () => {}, onSwitch = () => {}, onStamp = () => {}, timeline = false, radar = false }) {
   const pane = map.createPane("skypane");
   pane.style.zIndex = 250; pane.style.pointerEvents = "none"; // au-dessus des tuiles, sous le point de position
   const show = { clouds: Boolean(start.clouds), rain: Boolean(start.rain), wind: false, radar: false };
@@ -206,7 +206,9 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     setPlayButton();
   });
 
-  const setStatus = (t, err = false) => { status.hidden = !t; status.textContent = t; status.classList.toggle("is-err", err); };
+  // Ligne sous la carte : seulement pour une panne (14/12/2026, demandé : elle prenait beaucoup de place, surtout sur iPhone).
+  // L'heure de lecture passe sous le titre (onStamp) ; le reste (« indicatif », rafales de l'heure, zones grisées) est dans l'aide.
+  const setStatus = (t, err = false) => { const vis = Boolean(t) && err; status.hidden = !vis; status.textContent = vis ? t : ""; status.classList.toggle("is-err", vis); };
 
   function showWind(h, label = "à l'instant") {
     const a = arrowAngle(h.dir);
@@ -221,7 +223,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   let windSeq = 0;
   async function loadWind() {
     const id = ++windSeq;
-    try { const h = await fetchHere(getHere()); if (id === windSeq && !on) showWind(h); } catch { if (id === windSeq && !on) wind.hidden = true; }
+    try { const h = await fetchHere(getHere()); if (id === windSeq && !on) { showWind(h); onStamp(Date.now()); } } catch { if (id === windSeq && !on) wind.hidden = true; }
   }
 
   async function refresh() {
@@ -236,6 +238,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
       const got = await fetchSky({ here: getHere(), bounds, nx, ny, hours: timeline ? TIMELINE_HOURS : 0 });
       if (id !== seq || !on) return;
       const w = 160, h = Math.max(24, Math.round((w * ph) / pw));
+      onStamp(Date.now()); // « actualisé à … » sous le titre
       sky = { data: got, bounds: [[bounds.south, bounds.west], [bounds.north, bounds.east]], w, h, urls: new Map(), dense };
       last = { bounds: L.latLngBounds([bounds.south, bounds.west], [bounds.north, bounds.east]), zoom: z };
       bar.hidden = !timeline || got.steps.length === 0;
@@ -258,22 +261,6 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     return s ? { cloud: s.cloud, rain: s.rain, wind: s.wind, dir: s.dir, here: s.here, nx: d.nx, ny: d.ny, at: s.at, hour: true }
       : { cloud: d.cloud, rain: d.rain, wind: d.wind, dir: d.dir, here: d.here, nx: d.nx, ny: d.ny, at: d.at, hour: false };
   }
-  function tell() {
-    if (!sky) return;
-    const f = frame();
-    const dry = f.rain.length > 0 && f.rain.every((v) => typeof v === "number" && v < RAIN_MIN); // tous les points connus et secs ; un seul inconnu : rien n'est affirmé
-    const head = f.hour
-      ? `Prévision pour ${fmtTime(f.at)}${show.rain ? ` (pluie tombée de ${fmtTime(f.at - 3600e3)} à ${fmtTime(f.at)})` : ""}.`
-      : `Modèles à l'instant${f.at ? ` (${fmtTime(f.at)})` : ""}.`;
-    // Vent du point marqué (les rafales n'ont pas de barbule) : même texte que la grande flèche, toujours affichée (10/12/2026).
-    const h = f.here, kmh = (v) => (v === null ? "—" : `${nf0.format(v)} km/h`);
-    // Heure par heure, les rafales sont le maximum de l'heure qui s'achève (même convention que la pluie) : on le dit.
-    const from = h.dir === null ? "" : ` (${windFromText(h.dir).replace(/^Vent/, "vent")})`;
-    const gusts = f.hour ? `rafales jusqu'à ${kmh(h.gust)} entre ${fmtTime(f.at - 3600e3)} et ${fmtTime(f.at)}` : `rafales ${kmh(h.gust)}`;
-    const windTxt = show.wind ? ` Vent au point marqué : ${kmh(h.wind)}${from}, ${gusts}.` : "";
-    const image = show.clouds || show.rain ? " Open-Meteo, valeurs interpolées entre points : indicatif." : " Open-Meteo : une barbule par point de grille, sans interpolation.";
-    setStatus(`${show.rain && dry ? `Pas de pluie sur la zone ${f.hour ? "pendant cette heure" : "à cet instant"}. ` : ""}${head}${windTxt}${image}`);
-  }
   // Barbules de l'étape affichée, une par point de la grille (y compris dans la marge hors de l'écran, prête pour un déplacement).
   function drawBarbs() {
     barbs.clearLayers();
@@ -288,7 +275,6 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   }
   function paint() {
     if (!sky) return;
-    tell();
     drawBarbs();
     if (!show.clouds && !show.rain) { overlay?.remove(); overlay = null; return; } // vent seul : pas d'image
     const key = `${step}|${show.clouds}|${show.rain}`;
@@ -341,13 +327,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   };
   setRPlay();
   const rStop = () => { clearInterval(rPlaying); rPlaying = 0; setRPlay(); };
-  function rTell() {
-    const f = frames[rStep];
-    if (!f) return;
-    setStatus(rFailed ? "Radar : certaines images n'ont pas pu être chargées (RainViewer ne garantit pas leur disponibilité)."
-      : `Radar RainViewer : pluie et neige (en violet) observées à ${fmtTime(f.at)}${rStep === frames.length - 1 ? " (dernière image publiée)" : ""}. `
-        + "Zones grisées : hors de portée des radars. Couleurs ≈ mm/h (approximation).", rFailed);
-  }
+  const rTell = () => setStatus(rFailed ? "Radar : certaines images n'ont pas pu être chargées (RainViewer ne garantit pas leur disponibilité)." : "", rFailed);
   function rGoTo(k) {
     if (!frames.length) return;
     rStep = Math.max(0, Math.min(k, frames.length - 1));
@@ -374,6 +354,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     try {
       if (!frames.length || Date.now() - framesAt > RADAR_INDEX_MAX_AGE_MS) { frames = await fetchRadarFrames(); framesAt = Date.now(); }
       if (id !== rSeq || !radarOn) return;
+      onStamp(framesAt);
       cover = L.tileLayer(RADAR_COVERAGE_URL, { ...radarOpts, opacity: 0.25 }).addTo(map); // noir hors radar, transparent dessous : gris léger
       rRuler.set(frames.map((f) => fmtTime(f.at)));
       rBar.hidden = false;
@@ -410,7 +391,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     else if (on) refresh();
     else if (wasModel) { stop(); step = 0; bar.hidden = true; seq++; overlay?.remove(); overlay = null; last = null; sky = null; barbs.clearLayers(); }
     if (radarOn && !wasRadar) startRadar();
-    if (!any) setStatus("");
+    if (!any) setStatus(""); // l'heure sous le titre reste : la flèche du vent, toujours lue, la remet à jour (loadWind)
     if (!on && wasModel && map.getContainer().offsetParent) loadWind(); // carte fermée : pas d'appel ; update() relira le vent à la réouverture
   }
   map.on("moveend", () => {
@@ -478,7 +459,7 @@ export function createStationLayer(L, map, { getTarget, fmtTime, load, distanceK
   let on = false, seq = 0, group = null;
   const status = el("p", "sky-status stn-status muted small"); status.hidden = true;
   map.getContainer().insertAdjacentElement("afterend", status);
-  const say = (t, err = false) => { status.hidden = !t; status.textContent = t ?? ""; status.classList.toggle("is-err", err); };
+  const say = (t, err = false) => { const vis = Boolean(t) && err; status.hidden = !vis; status.textContent = vis ? t : ""; status.classList.toggle("is-err", vis); }; // panne seulement (14/12/2026)
   const ctl = L.control({ position: "topleft" });
   let btn = null, bar = null;
   const show = () => {

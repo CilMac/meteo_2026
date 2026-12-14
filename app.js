@@ -5,7 +5,7 @@ import { fetchForecast, localDateISO } from "./weather-provider.js?v=25f610fe";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=27317894";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=53c2755d";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d1b0add5";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
 import { initWalk } from "./walkui.js?v=bdee3580";
 import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=2a32d505";
@@ -236,6 +236,7 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
       fmtTime: (ms) => formatLocal(new Date(ms), st.target.tz, { hour: "2-digit", minute: "2-digit" }), // heures du lieu montré
       show: { clouds: false, rain: false }, // toujours éteints à l'ouverture
       onSwitch: toScale,
+      onStamp: mapStamp, // heure de lecture sous le titre (14/12/2026 : la ligne sous la carte ne sert plus qu'aux pannes)
       timeline,
       radar: true, // radar de pluie observée (RainViewer)
     });
@@ -558,6 +559,14 @@ const MAP_KEY = "meteo.map";
 function readMapPrefs() { try { return parseMapPrefs(localStorage.getItem(MAP_KEY)); } catch { return parseMapPrefs(null); } }
 const saveMapPrefs = (p) => { try { localStorage.setItem(MAP_KEY, JSON.stringify({ zoomPlace: p.zoomPlace, zoomSky: p.zoomSky, topo: p.topo === true, sat: p.sat === true })); } catch { /* ignoré */ } };
 const homeMapDlg = $("home-map-dlg");
+// Sous le titre : coordonnées du lieu marqué (pas du centre de l'écran) puis, dès qu'un calque a été lu, « actualisé à 16:47 »
+// (heure du lieu ; prévision : dernière lecture, relue au déplacement ; radar : liste des images).
+let mapTarget = null;
+function mapStamp(ms) {
+  if (!mapTarget) return;
+  const at = ms ? ` · actualisé à ${formatLocal(new Date(ms), mapTarget.tz, { hour: "2-digit", minute: "2-digit" })}` : "";
+  $("home-map-gps").textContent = formatCoords(mapTarget.lat, mapTarget.lon) + at;
+}
 // btn : bouton qui ouvre la carte (désactivé pendant le chargement, puis rendu tel qu'il était) ; target : lieu montré (voir drawMap) ;
 // fail(texte) : où dire que la carte est indisponible. Titre : « à votre position » seulement pour la position actuelle, sinon le nom du lieu.
 // layer : calque allumé dès l'ouverture (« wind » depuis la pastille du vent de l'écran d'accueil, « rain » depuis l'icône du ciel), échelle « météo » comme au toucher.
@@ -568,7 +577,7 @@ async function openMap(btn, target, fail, layer = null, at = null) {
     const L = await loadLeaflet();
     const where = target.here ? "à votre position" : target.name;
     $("home-map-title").querySelector("span").textContent = `· ${where}`;
-    $("home-map-gps").textContent = formatCoords(target.lat, target.lon); // le lieu marqué, pas le centre de l'écran
+    mapTarget = target; mapStamp(null);
     $("home-map").setAttribute("aria-label", target.here ? "Carte de votre position" : `Carte : ${target.name}`);
     homeMapDlg.showModal();
     drawMap(L, target, { saved: readMapPrefs(), onSave: saveMapPrefs, timeline: true });

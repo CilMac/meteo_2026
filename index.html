@@ -280,11 +280,11 @@
         <summary><span class="help-ico" aria-hidden="true">🗺️</span>La carte</summary>
         <ul>
           <li><strong>Ouverte</strong> par le bouton du bas, le ciel (Pluie allumée) ou le vent (Vent allumé) ; ouverte ainsi, ou depuis Balade, elle ne montre que cet interrupteur-là ; le chevron à sa gauche déroule les autres. Par le bouton du bas, tous sont affichés, puis repliés dès qu'un calque est allumé. Replié, seuls restent les calques allumés. La flèche du vent, en haut à droite, reste toujours affichée. Point bleu : votre position (le disque = la précision) ; anneau : le lieu d'Ailleurs ; la cible recentre.</li>
-          <li><strong>Sous le titre</strong> : les coordonnées GPS du lieu marqué (elles ne changent pas quand vous déplacez la carte).</li>
+          <li><strong>Sous le titre</strong> : les coordonnées GPS du lieu marqué (elles ne changent pas quand vous déplacez la carte), puis l'heure à laquelle les valeurs ont été lues (celles du calque allumé, sinon la flèche du vent) («&nbsp;actualisé à 16:47&nbsp;»). Sous la carte, une ligne n'apparaît qu'en cas de panne : une carte sans couleur de pluie veut donc dire «&nbsp;pas de pluie&nbsp;».</li>
           <li><strong>Quatre coins</strong> (premier bouton) : la carte seule ; le même bouton ramène le reste. Calque Vent allumé, la pastille du vent reste affichée.</li>
           <li><strong>Montagne</strong> : fond relief. <strong>Globe</strong> : fond satellite (photos prises par beau temps, parfois anciennes : ce ne sont pas les nuages d'aujourd'hui). <strong>Manche à air</strong> : stations d'aéroport (toucher une station : son dernier relevé).</li>
-          <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (une case par heure, toucher ou glisser, une bulle montre l'heure sous le doigt ; ▶ les fait défiler). Barbules en km/h : demi-trait 5, trait 10, triangle 50.</li>
-          <li><strong>Radar</strong> : pluie et neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures, une case par image (toutes les 20&nbsp;min, la dernière à droite ; en glissant, une bulle dit «&nbsp;il y a 40&nbsp;min&nbsp;»). Il s'affiche seul ; zones grisées : hors de portée des radars.</li>
+          <li><strong>Nuages, Pluie, Vent</strong> : la prévision, avec la réglette des 12 prochaines heures (une case par heure, toucher ou glisser, une bulle montre l'heure sous le doigt ; ▶ les fait défiler). Valeurs interpolées entre les points d'une grille : indicatif. Pour une heure à venir, la pluie et les rafales sont celles de l'heure qui s'achève (case «&nbsp;18&nbsp;» : de 17 h à 18 h). Barbules en km/h : demi-trait 5, trait 10, triangle 50, une par point de grille, sans interpolation.</li>
+          <li><strong>Radar</strong> : pluie et neige <strong>observées</strong> (neige en violet) sur les 2 dernières heures, une case par image (toutes les 20&nbsp;min, la dernière à droite ; en glissant, une bulle dit «&nbsp;il y a 40&nbsp;min&nbsp;»). Il s'affiche seul ; zones grisées : hors de portée des radars ; couleurs ≈ mm/h (approximation). <strong>Stations</strong> : pression en hPa, toucher une station pour son relevé.</li>
           <li>Double toucher : zoom avant.</li>
         </ul>
       </details>
@@ -430,7 +430,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T15:11Z" data-v="865e4080">14 décembre 2026 à 16:11</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T15:56Z" data-v="7951d8a7">14 décembre 2026 à 16:56</time></span></p>
   </div>
 </dialog>
 
@@ -453,6 +453,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=fdf81729"></script>
+<script type="module" src="app.js?v=3e5958d5"></script>
 </body>
 </html>
