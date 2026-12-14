@@ -8,7 +8,7 @@
 //   (pas de doublon) ; liste pleine : le plus ancien lieu ajouté non favori sort.
 // - Départ (nouvelle personne) : aucun favori, aucun lieu ajouté.
 // Calculs purs (testés) ; l'application lit et écrit le stockage par readMyPlaces / saveMyPlaces.
-import { validatePlace } from "./places.js?v=521daa6a";
+import { validatePlace } from "./places.js?v=de62edca";
 
 export const MY_PLACES_KEY = "meteo.places";
 export const MAX_ADDED = 50; // borne de sécurité (stockage), bien au-delà d'un usage normal
@@ -139,5 +139,5 @@ export function placeGroups(st, favorites) {
 // pour qu'une version plus ancienne de l'appli (encore en cache) relise les mêmes étoiles.
 export const serializePlaces = (st) => JSON.stringify({
   fav: st.fav,
-  added: st.added.map(({ id, name, admin1, country, countryCode, latitude, longitude, timezone, elevation }) => ({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, fav: st.fav.includes(id) })),
+  added: st.added.map(({ id, name, admin1, country, countryCode, latitude, longitude, timezone, elevation, kind }) => ({ name, admin1, country, countryCode, latitude, longitude, timezone, elevation, kind, fav: st.fav.includes(id) })),
 });

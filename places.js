@@ -1,16 +1,17 @@
 // Lieux favoris. Coordonnées issues du géocodage Open-Meteo (Agay : point littoral, voir RAPPORT_LOT0.md).
+// Altitude (14/12/2026) : service d'altitude d'Open-Meteo (/v1/elevation), celui qu'utilise la prévision ; affichée dans la liste des lieux.
 // `countryCode` choisit le plan de modèles dans weather-provider.js.
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
 
 export const FAVORITES = [
-  { id: "bar-le-duc", name: "Bar-le-Duc", country: "France", countryCode: "FR", latitude: 48.77275, longitude: 5.16108, timezone: "Europe/Paris" },
-  { id: "agay", name: "Agay", country: "France", countryCode: "FR", latitude: 43.43248, longitude: 6.85564, timezone: "Europe/Paris" },
-  { id: "paris", name: "Paris", country: "France", countryCode: "FR", latitude: 48.85341, longitude: 2.3488, timezone: "Europe/Paris" },
-  { id: "nancy", name: "Nancy", country: "France", countryCode: "FR", latitude: 48.68439, longitude: 6.18496, timezone: "Europe/Paris" },
-  { id: "strasbourg", name: "Strasbourg", country: "France", countryCode: "FR", latitude: 48.58392, longitude: 7.74553, timezone: "Europe/Paris" },
-  { id: "montreal", name: "Montréal", country: "Canada", countryCode: "CA", latitude: 45.50884, longitude: -73.58781, timezone: "America/Toronto" },
-  { id: "perigueux", name: "Périgueux", country: "France", countryCode: "FR", latitude: 45.18691, longitude: 0.71439, timezone: "Europe/Paris" },
-  { id: "tokyo", name: "Tokyo", country: "Japon", countryCode: "JP", latitude: 35.6895, longitude: 139.69171, timezone: "Asia/Tokyo" },
+  { id: "bar-le-duc", name: "Bar-le-Duc", country: "France", countryCode: "FR", latitude: 48.77275, longitude: 5.16108, timezone: "Europe/Paris", elevation: 186 },
+  { id: "agay", name: "Agay", country: "France", countryCode: "FR", latitude: 43.43248, longitude: 6.85564, timezone: "Europe/Paris", elevation: 3 },
+  { id: "paris", name: "Paris", country: "France", countryCode: "FR", latitude: 48.85341, longitude: 2.3488, timezone: "Europe/Paris", elevation: 43 },
+  { id: "nancy", name: "Nancy", country: "France", countryCode: "FR", latitude: 48.68439, longitude: 6.18496, timezone: "Europe/Paris", elevation: 215 },
+  { id: "strasbourg", name: "Strasbourg", country: "France", countryCode: "FR", latitude: 48.58392, longitude: 7.74553, timezone: "Europe/Paris", elevation: 150 },
+  { id: "montreal", name: "Montréal", country: "Canada", countryCode: "CA", latitude: 45.50884, longitude: -73.58781, timezone: "America/Toronto", elevation: 226 },
+  { id: "perigueux", name: "Périgueux", country: "France", countryCode: "FR", latitude: 45.18691, longitude: 0.71439, timezone: "Europe/Paris", elevation: 102 },
+  { id: "tokyo", name: "Tokyo", country: "Japon", countryCode: "JP", latitude: 35.6895, longitude: 139.69171, timezone: "Asia/Tokyo", elevation: 40 },
 ];
 
 export const DEFAULT_PLACE = FAVORITES[0];
@@ -42,7 +43,31 @@ export function validatePlace(p) {
     countryCode: /^[A-Z]{2}$/.test(p.countryCode ?? "") ? p.countryCode : "",
     latitude: p.latitude, longitude: p.longitude, timezone: p.timezone,
     elevation: typeof p.elevation === "number" ? p.elevation : null,
+    // Type de lieu GeoNames donné par le géocodage (« MTS » massif, « PPL » lieu habité, « AIRP » aéroport…), vide si inconnu.
+    kind: /^[A-Z0-9]{2,10}$/.test(p.kind ?? "") ? p.kind : "",
   };
+}
+
+// Ligne de détail d'un lieu (14/12/2026, liste des lieux et résultats de recherche) : coordonnées au centième (environ 1 km), au format
+// de Balade (« 30,33° N · 130,50° E »), et altitude ; high = altitude d'au moins HIGH_ALT_M, écrite en gras. Altitude inconnue : absente.
+export const HIGH_ALT_M = 800;
+export function placeDetail(p) {
+  const f = (v, pos, neg) => `${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}°\u00a0${v >= 0 ? pos : neg}`;
+  const alt = typeof p.elevation === "number" ? `${Math.round(p.elevation).toLocaleString("fr-FR")}\u00a0m` : "";
+  return { coords: `${f(p.latitude, "N", "S")} · ${f(p.longitude, "E", "O")}`, alt, high: alt !== "" && p.elevation >= HIGH_ALT_M };
+}
+
+// Étiquette du type de lieu (14/12/2026, demandé après Yakushima : le premier résultat était le massif à 1 742 m, la prévision celle du
+// sommet). relief = la prévision vaut pour un relief, pas pour un lieu habité (étiquette jaune) ; sinon étiquette discrète. Lieu habité
+// ou type inconnu : null.
+const KINDS = {
+  MTS: ["massif montagneux", true], MT: ["montagne", true], PK: ["sommet", true], PKS: ["sommets", true], HLL: ["colline", true],
+  HLLS: ["collines", true], PASS: ["col", true], VLC: ["volcan", true], RDGE: ["crête", true],
+  AIRP: ["aéroport", false], ISL: ["île", false],
+};
+export function placeKind(p) {
+  const k = KINDS[p?.kind];
+  return k ? { label: k[0], relief: k[1] } : null;
 }
 
 export function placeLabel(p) {
@@ -63,6 +88,6 @@ export async function searchPlaces(query, { fetchImpl = fetch, timeoutMs = TIMEO
   const results = Array.isArray(body?.results) ? body.results : [];
   return results.map((r) => validatePlace({
     name: r.name, admin1: r.admin1, country: r.country, countryCode: r.country_code,
-    latitude: r.latitude, longitude: r.longitude, timezone: r.timezone, elevation: r.elevation,
+    latitude: r.latitude, longitude: r.longitude, timezone: r.timezone, elevation: r.elevation, kind: r.feature_code,
   })).filter(Boolean);
 }

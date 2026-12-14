@@ -12,7 +12,11 @@ export const TREND_LATEST_DAY = 5; // « tendance » au plus tard à partir de J
 const LONG_MODEL = "ecmwf_ifs025";
 const MODEL_PLANS = {
   FR: ["meteofrance_seamless", LONG_MODEL],
-  JP: ["jma_seamless", LONG_MODEL],
+  // Japon (14/12/2026, choix de l'utilisateur) : MSM, le modèle fin de la JMA (environ 5 km, jusqu'à J+3 environ), puis ECMWF, comme
+  // Météo-France puis ECMWF en France. Avant : jma_seamless, où Open-Meteo enchaîne MSM puis GSM (modèle global grossier : pluie par
+  // blocs de 6 h, quelques valeurs négatives, un jour de relais mélangé MSM / GSM ; Tokyo, jeudi 17/12 : 7,9 mm contre 14,6 chez ECMWF
+  // et 14,3 chez CARROT, qui suit la JMA).
+  JP: ["jma_msm", LONG_MODEL],
   CA: ["gem_seamless", LONG_MODEL],
 };
 export function modelPlan(countryCode) {
@@ -22,7 +26,7 @@ export function modelPlan(countryCode) {
 export const MODEL_INFO = {
   meteofrance_seamless: { short: "Météo-France", label: "Météo-France (AROME/ARPEGE, via Open-Meteo)", isMeteoFrance: true },
   ecmwf_ifs025: { short: "ECMWF", label: "ECMWF IFS, via Open-Meteo" },
-  jma_seamless: { short: "JMA", label: "JMA, via Open-Meteo" },
+  jma_msm: { short: "JMA", label: "JMA MSM (modèle fin, environ 5 km), via Open-Meteo" },
   gem_seamless: { short: "GEM", label: "GEM (Environnement Canada), via Open-Meteo" },
   best_match: { short: "choix automatique d'Open-Meteo", label: "choix automatique du modèle par Open-Meteo (« best match »)" }, // « Balade ? » : visibilité, UV, et secours
 };

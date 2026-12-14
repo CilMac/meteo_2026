@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=8e36a168">
+<link rel="stylesheet" href="styles.css?v=facd6033">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -239,6 +239,7 @@
           <li><strong>Le nom du lieu</strong>, en haut, ouvre «&nbsp;Choisir un lieu&nbsp;». «&nbsp;heure de …&nbsp;» dessous : toutes les heures de l'écran sont celles du lieu.</li>
           <li>Balade, carte, baromètre, vigilances et détail des jours sont ceux du lieu choisi. Le bouton du bas devient «&nbsp;Ici&nbsp;» (dessous, votre position).</li>
           <li><strong>Choisir un lieu</strong> : la recherche en haut, puis vos Favoris, Mes lieux, les Lieux proposés. Toucher un lieu l'affiche.</li>
+          <li><strong>Détail</strong> (case à côté de «&nbsp;Favoris&nbsp;») : sous chaque lieu, la région puis coordonnées et altitude (en gras dès 800&nbsp;m) ; décochée, le nom seul. Les résultats d'une recherche montrent toujours le détail. Une étiquette jaune signale un relief («&nbsp;massif montagneux&nbsp;», «&nbsp;sommet&nbsp;», «&nbsp;col&nbsp;»…) : la prévision est alors celle de ce point en altitude, pas des villes autour. Exemple : «&nbsp;Yakushima&nbsp;» donne d'abord le massif au centre de l'île, à 1&nbsp;742&nbsp;m ; pour la côte, choisir l'aéroport ou un village.</li>
           <li><strong>Mes lieux</strong> : une ville cherchée puis affichée y entre d'office (à moins de 1&nbsp;km d'un lieu proposé, c'est ce lieu-là). Pour la retirer : <strong>glisser sa ligne vers la gauche</strong>, puis «&nbsp;Supprimer&nbsp;» (sur Mac : deux doigts sur le pavé tactile). Au-delà de 50, le plus ancien qui n'est pas favori sort tout seul.</li>
           <li><strong>L'étoile</strong> ☆ / ★ = favori, rien d'autre : le lieu passe en tête, dans «&nbsp;Favoris&nbsp;» ; sans étoile, il retourne à sa place.</li>
           <li><strong>Modifier</strong> : ↑ ↓ pour l'ordre, ✕ pour oublier un lieu ajouté (après confirmation). Les lieux proposés ne bougent pas.</li>
@@ -314,7 +315,7 @@
         <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : sources, fiabilité mesurée, technique</span></span></summary>
         <details class="howto help-fold">
           <summary>D'où viennent les valeurs</summary>
-          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon c'est la JMA, pour le Canada le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
+          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon, c'est le modèle fin de la JMA (MSM, mailles d'environ 5&nbsp;km), lui aussi jusqu'à environ J+3, puis ECMWF : le modèle mondial de la JMA (GSM), plus grossier, n'est pas utilisé. Pour le Canada, le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
         </details>
         <details class="howto help-fold">
           <summary>Pourquoi 7 jours seulement</summary>
@@ -410,7 +411,7 @@
           <summary>Stockage et sécurité</summary>
           <ul>
             <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
-            <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau et altitude des lieux ajoutés), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
+            <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau, altitude et type de lieu des lieux ajoutés ; type et altitude viennent du géocodage d'Open-Meteo), case «&nbsp;Détail&nbsp;» (<code>meteo.placesDetail</code>), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
             <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
             <li>Tout texte venant du réseau ou de la saisie est inséré avec <code>textContent</code>, jamais en HTML. La saisie d'un lieu est nettoyée et un lieu sans coordonnées ni fuseau valides est refusé.</li>
             <li>Les erreurs réseau ne sont jamais avalées : elles s'affichent, et les anciennes données restent signalées comme telles.</li>
@@ -429,7 +430,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-13T18:19Z" data-v="a19af842">13 décembre 2026 à 19:19</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T14:29Z" data-v="b33cf70d">14 décembre 2026 à 15:29</time></span></p>
   </div>
 </dialog>
 
@@ -452,6 +453,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=33378267"></script>
+<script type="module" src="app.js?v=3280fb13"></script>
 </body>
 </html>

@@ -1042,3 +1042,12 @@ dialog.walk-modal { background: var(--paper); }
 .w12-key-help .w12-help-h { margin: 10px 0 2px; }
 .w12-key-help ul { list-style: none; margin: 0 0 2px; padding-left: 17px; } .w12-key-help ul ul { padding-left: 16px; }
 .w12-key-help li { position: relative; margin: 2px 0; } .w12-key-help li::before { content: "–"; position: absolute; left: -12px; }
+
+/* Liste des lieux, détail (14/12/2026) : case « Détail » entre le titre Favoris et « Modifier » ; ligne « coordonnées · altitude »
+   (altitude en gras dès 800 m) ; étiquette du type de lieu, jaune pour un relief (la prévision est celle du sommet), discrète sinon. */
+.pl-head-acts { display: flex; align-items: center; gap: 18px; }
+.pl-detail-box { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0; color: var(--ink); font-size: 15px; cursor: pointer; }
+.pl-detail-box input { width: 19px; height: 19px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.pl-pick small.pl-detail b { font-weight: 700; color: var(--ink); }
+.pl-kind { margin-top: 4px; padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.pl-kind.is-relief { font-weight: 600; background: var(--attention); color: var(--attention-ink); box-shadow: inset 0 0 0 1px var(--attention-border); }

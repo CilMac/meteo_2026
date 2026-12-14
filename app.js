@@ -1,23 +1,23 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
-import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel } from "./places.js?v=521daa6a";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=819ea707";
-import { fetchForecast, localDateISO } from "./weather-provider.js?v=cbbf652c";
+import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel, placeDetail, placeKind } from "./places.js?v=de62edca";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=6223c61f";
+import { fetchForecast, localDateISO } from "./weather-provider.js?v=ec543f3e";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=ba49e485";
+import { initInfo } from "./info.js?v=72f5ddba";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=d8f139b0";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=69131bc7";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=fdea0da5";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b5206c78";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=aeb99bfc";
-import { localToMs, fetchNextHour } from "./walk.js?v=d6d2e3a6";
+import { initWalk } from "./walkui.js?v=8d2b8ab0";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=3bd34342";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=1499266d";
+import { localToMs, fetchNextHour } from "./walk.js?v=088bacf0";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
-import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=b6df63a8";
+import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=a1ac88f4";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=838612d0";
+import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=c7386cbe";
 
 const $ = (id) => {
   const el = document.getElementById(id);
@@ -857,18 +857,36 @@ function starButton(place) {
   return b;
 }
 const placesDlg = $("places-dlg");
-const picker = { edit: false, query: "", found: null }; // found : résultats de la recherche affichés (null : les groupes)
+// Case « Détail » (14/12/2026, demandé) : sous chaque lieu de Favoris, Mes lieux et Lieux proposés, la région puis « coordonnées ·
+// altitude » ; décochée, le nom seul. Retenue sur l'appareil (DETAIL_KEY), cochée au départ. Les résultats de recherche montrent toujours
+// le détail : c'est là qu'on choisit, et qu'un massif doit se voir (Yakushima).
+const DETAIL_KEY = "meteo.placesDetail";
+const readDetail = () => { try { return localStorage.getItem(DETAIL_KEY) !== "0"; } catch { return true; } };
+const picker = { edit: false, query: "", found: null, detail: readDetail() }; // found : résultats de la recherche affichés (null : les groupes)
 const sameAsShown = (p) => Boolean(wanted) && favKey(p) === favKey(wanted); // le lieu affiché, où qu'il soit dans la fenêtre
 const regionOf = (p) => [p.admin1 && p.admin1 !== p.name ? p.admin1 : "", p.country].filter(Boolean).join(", ");
 // Une ligne : le lieu (toucher = l'afficher) puis, selon le mode, l'étoile ou ↑ ↓ ✕. swipe : glisser vers la gauche découvre « Supprimer ».
-function placeRow(place, { sub, sub2 = "", move = null, forget = false, swipe = false } = {}) {
+function placeRow(place, { sub, detail = false, move = null, forget = false, swipe = false } = {}) {
   const li = document.createElement("li"), on = sameAsShown(place), slide = document.createElement("div");
   if (on) li.className = "is-on";
   slide.className = "pl-slide";
   const pick = document.createElement(picker.edit ? "span" : "button");
   pick.className = "pl-pick";
   const nm = document.createElement("b"); nm.textContent = place.name; pick.append(nm);
-  for (const t of [sub, sub2]) if (t) { const s = document.createElement("small"); s.textContent = t; pick.append(s); }
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; pick.append(s); }
+  if (detail) {
+    const d = placeDetail(place), s = document.createElement("small");
+    s.className = "pl-detail"; s.append(d.coords);
+    if (d.alt) { s.append(" · "); const a = document.createElement(d.high ? "b" : "span"); a.textContent = d.alt; s.append(a); }
+    pick.append(s);
+    const k = placeKind(place);
+    if (k) {
+      const t = document.createElement("span");
+      t.className = `pl-kind${k.relief ? " is-relief" : ""}`;
+      t.textContent = k.relief && d.alt ? `${k.label} · ${d.alt} d'altitude` : k.label;
+      pick.append(t);
+    }
+  }
   if (on) { const k = document.createElement("span"); k.className = "pl-on"; k.textContent = "affiché"; pick.append(k); }
   if (!picker.edit) {
     pick.type = "button"; pick.title = `Afficher ${place.name}`;
@@ -976,23 +994,36 @@ function renderPlacesDlg() {
   openRow = null;
   if (picker.found) {
     parts.push(...placeGroup(`Résultats pour « ${picker.query} »`, picker.found.map((p) => placeRow(p, {
-      sub: regionOf(p), sub2: `${p.latitude.toFixed(2)}, ${p.longitude.toFixed(2)}${p.elevation !== null ? ` · ${Math.round(p.elevation)} m` : ""} · ${p.timezone}`,
+      sub: regionOf(p), detail: true,
     })), { action: textBtn("Annuler", "Revenir à vos lieux", () => { picker.found = null; $("search-msg").textContent = ""; renderPlacesDlg(); }), empty: "Aucun lieu trouvé. Vérifiez l'orthographe." }));
   } else {
     const g = placeGroups(state.my, FAVORITES);
     const any = g.fav.length + g.mine.length > 0;
     const edit = any ? textBtn(picker.edit ? "OK" : "Modifier", picker.edit ? "Terminer" : "Changer l'ordre, oublier un lieu", () => { picker.edit = !picker.edit; renderPlacesDlg(); }) : null;
     const isAdded = (p) => Boolean(findAdded(state.my, p.id));
+    const det = picker.detail;
+    const box = document.createElement("label"), cb = document.createElement("input");
+    box.className = "pl-detail-box"; box.title = "Afficher la région, les coordonnées et l'altitude sous chaque lieu";
+    cb.type = "checkbox"; cb.checked = det;
+    cb.addEventListener("change", () => {
+      picker.detail = cb.checked;
+      try { localStorage.setItem(DETAIL_KEY, cb.checked ? "1" : "0"); } catch { /* gardé pour cette visite */ }
+      renderPlacesDlg();
+      $("places-body").querySelector(".pl-detail-box input")?.focus();
+    });
+    box.append(cb, " Détail");
+    const favActs = document.createElement("span"); favActs.className = "pl-head-acts"; favActs.append(box);
+    if (edit) favActs.append(edit);
     parts.push(...placeGroup("Favoris", g.fav.map((p, i) => placeRow(p, {
-      sub: isAdded(p) ? regionOf(p) : p.country, forget: isAdded(p),
+      sub: det ? (isAdded(p) ? regionOf(p) : p.country) : "", detail: det, forget: isAdded(p),
       move: { first: i === 0, last: i === g.fav.length - 1, go: (by) => { state.my = moveFav(state.my, p.id, by); changed(); } },
-    })), { action: edit, empty: "Aucun favori : touchez l'étoile d'un lieu." }));
+    })), { action: favActs, empty: "Aucun favori : touchez l'étoile d'un lieu." }));
     const hint = g.mine.length && !picker.edit ? Object.assign(document.createElement("span"), { className: "pl-hint", textContent: "← glisser pour supprimer" }) : null;
     parts.push(...placeGroup("Mes lieux", g.mine.map((p, i) => placeRow(p, {
-      sub: regionOf(p), forget: true, swipe: true,
+      sub: det ? regionOf(p) : "", detail: det, forget: true, swipe: true,
       move: { first: i === 0, last: i === g.mine.length - 1, go: (by) => { state.my = moveMine(state.my, p.id, by); changed(); } },
     })), { action: hint, empty: "Les villes que vous cherchez et affichez s'ajoutent ici." }));
-    parts.push(...placeGroup("Lieux proposés", g.proposed.map((p) => placeRow(p, { sub: p.country }))));
+    parts.push(...placeGroup("Lieux proposés", g.proposed.map((p) => placeRow(p, { sub: det ? p.country : "", detail: det }))));
     const note = document.createElement("p"); note.className = "pl-empty";
     note.textContent = "Favoris et Mes lieux sont gardés sur cet appareil, dans ce navigateur seulement. Sur iPhone, l'icône de l'écran d'accueil a sa propre liste, séparée de Safari.";
     parts.push(note);
