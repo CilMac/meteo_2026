@@ -3,9 +3,9 @@
 // La journée est résumée en 4 moments : au-delà de J+1, ECMWF donne la pluie par blocs de 3 à 6 h (vérifié le 28/11/2026 :
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
-import { modelShort } from "./weather-provider.js?v=ec543f3e";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=c7386cbe";
-import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=3bd34342";
+import { modelShort } from "./weather-provider.js?v=25f610fe";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=949c43e5";
+import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=2a32d505";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -65,7 +65,7 @@ export function dayHours(data, i, now = null) {
 // Note sous les bâtons quand la pluie du jour vient d'ECMWF à partir de J+2 : ses bâtons égaux qui se suivent sont un bloc de
 // plusieurs heures réparti également, pas une pluie régulière (vérifié le 28/11/2026). Remise à la demande de l'utilisateur.
 export const BLOCK_NOTE = "ECMWF : pluie connue par blocs de plusieurs heures.";
-export const blockNote = (d) => (d.precipSum?.model === "ecmwf_ifs025" && d.dayIndex >= 2 ? BLOCK_NOTE : null);
+export const blockNote = (d) => (d.precipSum?.model === "ecmwf_ifs" && d.dayIndex >= 2 ? BLOCK_NOTE : null);
 
 // Phrase de pluie du jour, lexique commun (28/11/2026) : « Sec » = 0 mm et pas de bruine annoncée ; dès 0,1 mm, au moins
 // « quelques gouttes » ; probabilité : « possible » dès 30 %, « probable » dès 70 %, toujours avec son chiffre.

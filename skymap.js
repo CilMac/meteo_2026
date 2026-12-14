@@ -2,7 +2,7 @@
 // Tout le texte affiché est écrit par textContent ; seules des valeurs numériques calculées ici sont injectées dans les styles.
 import { fetchSky, fetchHere, gridDims, skyImageUrl, windFromText, arrowAngle, cloudGradientCss, rainGradientCss, MAX_LAT, RAIN_STOPS, RAIN_MIN, isTap, isDoubleTap, fetchRadarFrames, RADAR, RADAR_COVERAGE_URL, RADAR_RAIN, radarTicks, radarGradientCss, snowGradientCss, filterRadarPixels, barbSvg, WIND_GRID } from "./weathermap.js?v=19cc2bd4";
 
-import { rulerBubble, centerIn } from "./weather-render.js?v=c7386cbe";
+import { rulerBubble, centerIn } from "./weather-render.js?v=949c43e5";
 
 const REFETCH_MS = 700;
 const TIMELINE_HOURS = 12; // curseur de la carte plein écran : maintenant, puis les 12 heures suivantes (comme la vue des 12 heures)

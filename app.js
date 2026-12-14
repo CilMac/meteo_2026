@@ -1,23 +1,23 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
 import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel, placeDetail, placeKind } from "./places.js?v=de62edca";
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=6223c61f";
-import { fetchForecast, localDateISO } from "./weather-provider.js?v=ec543f3e";
+import { fetchForecast, localDateISO } from "./weather-provider.js?v=25f610fe";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=72f5ddba";
+import { initInfo } from "./info.js?v=27317894";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=69131bc7";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=53c2755d";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=8d2b8ab0";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=3bd34342";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=1499266d";
-import { localToMs, fetchNextHour } from "./walk.js?v=088bacf0";
+import { initWalk } from "./walkui.js?v=bdee3580";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=2a32d505";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=0f764cbd";
+import { localToMs, fetchNextHour } from "./walk.js?v=5c190e33";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=a1ac88f4";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
 import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
-import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=c7386cbe";
+import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=949c43e5";
 
 const $ = (id) => {
   const el = document.getElementById(id);

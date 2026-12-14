@@ -315,7 +315,7 @@
         <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : sources, fiabilité mesurée, technique</span></span></summary>
         <details class="howto help-fold">
           <summary>D'où viennent les valeurs</summary>
-          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon, c'est le modèle fin de la JMA (MSM, mailles d'environ 5&nbsp;km), lui aussi jusqu'à environ J+3, puis ECMWF : le modèle mondial de la JMA (GSM), plus grossier, n'est pas utilisé. Pour le Canada, le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
+          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Pour le Japon, c'est le modèle fin de la JMA (MSM, mailles d'environ 5&nbsp;km), lui aussi jusqu'à environ J+3, puis ECMWF : le modèle mondial de la JMA (GSM), plus grossier, n'est pas utilisé. Pour le Canada, le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. ECMWF est pris sur sa grille de 9&nbsp;km, la plus fine qu'il diffuse : c'est la même prévision que sur la grille de 25&nbsp;km, mais le point retenu a une altitude et un trait de côte plus proches des vôtres (mesuré sur les 8 lieux proposés : erreurs presque identiques en plaine). Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
         </details>
         <details class="howto help-fold">
           <summary>Pourquoi 7 jours seulement</summary>
@@ -430,7 +430,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T14:29Z" data-v="b33cf70d">14 décembre 2026 à 15:29</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T15:11Z" data-v="865e4080">14 décembre 2026 à 16:11</time></span></p>
   </div>
 </dialog>
 
@@ -453,6 +453,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=3280fb13"></script>
+<script type="module" src="app.js?v=fdf81729"></script>
 </body>
 </html>

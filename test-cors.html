@@ -26,10 +26,10 @@
 <script>
 // Lieux testés : coordonnées, fuseau, modèle court national + modèle long.
 const PLACES = [
-  { name: "Bar-le-Duc", lat: 48.7726, lon: 5.1608, tz: "Europe/Paris",  models: ["meteofrance_seamless", "ecmwf_ifs025"] },
-  { name: "Agay",       lat: 43.43248, lon: 6.85564, tz: "Europe/Paris", models: ["meteofrance_seamless", "ecmwf_ifs025"] },
-  { name: "Montréal",   lat: 45.5017, lon: -73.5673, tz: "America/Toronto", models: ["gem_seamless", "ecmwf_ifs025"] },
-  { name: "Tokyo",      lat: 35.6895, lon: 139.6917, tz: "Asia/Tokyo",  models: ["jma_msm", "ecmwf_ifs025"] },
+  { name: "Bar-le-Duc", lat: 48.7726, lon: 5.1608, tz: "Europe/Paris",  models: ["meteofrance_seamless", "ecmwf_ifs"] },
+  { name: "Agay",       lat: 43.43248, lon: 6.85564, tz: "Europe/Paris", models: ["meteofrance_seamless", "ecmwf_ifs"] },
+  { name: "Montréal",   lat: 45.5017, lon: -73.5673, tz: "America/Toronto", models: ["gem_seamless", "ecmwf_ifs"] },
+  { name: "Tokyo",      lat: 35.6895, lon: 139.6917, tz: "Asia/Tokyo",  models: ["jma_msm", "ecmwf_ifs"] },
 ];
 const DAILY = ["weather_code", "temperature_2m_max", "temperature_2m_min", "apparent_temperature_max", "apparent_temperature_min",
   "precipitation_sum", "precipitation_probability_max", "wind_speed_10m_max", "wind_gusts_10m_max", "wind_direction_10m_dominant", "sunrise"];

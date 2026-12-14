@@ -1,7 +1,7 @@
 // Rendu commun (mots, nombres, ciel, vent, modèles, jours hors du commun, vigilances, sources). Les helpers purs sont testables sous Node ;
 // `document` n'est utilisé que dans les builders. Ce qui ne servait qu'à la page « Toutes les prévisions » est retiré (06/12/2026, lot 4b).
 import { ECCC_ATTRIBUTION, ECCC_LICENCE_URL } from "./warnings.js?v=79a17bd6";
-import { modelShort, modelLabel, next24h } from "./weather-provider.js?v=ec543f3e";
+import { modelShort, modelLabel, next24h } from "./weather-provider.js?v=25f610fe";
 
 // ---------- helpers purs ----------
 const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });

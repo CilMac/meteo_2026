@@ -9,7 +9,11 @@ export const KEPT_DAYS = 7;
 export const TREND_LATEST_DAY = 5; // « tendance » au plus tard à partir de J+5 (cahier 8)
 
 // Liste de priorité des modèles par pays (hypothèses confirmées au lot 0).
-const LONG_MODEL = "ecmwf_ifs025";
+// ECMWF à 9 km (14/12/2026, choix de l'utilisateur) : la même prévision qu'« ecmwf_ifs025 » (ECMWF ne fait tourner qu'un modèle, à
+// 9 km ; la grille à 0,25° en est une interpolation), sur une grille plus fine : altitude et trait de côte du point plus justes.
+// Mesuré sur les 8 lieux (stations Météo-France et aéroports, oct. 2025 → déc. 2026, J+1 à J+7) : erreurs presque identiques
+// (Tokyo : température meilleure à 9 km). Toutes les variables de l'appli présentes, visibilité au quart d'heure en plus.
+const LONG_MODEL = "ecmwf_ifs";
 const MODEL_PLANS = {
   FR: ["meteofrance_seamless", LONG_MODEL],
   // Japon (14/12/2026, choix de l'utilisateur) : MSM, le modèle fin de la JMA (environ 5 km, jusqu'à J+3 environ), puis ECMWF, comme
@@ -25,7 +29,7 @@ export function modelPlan(countryCode) {
 
 export const MODEL_INFO = {
   meteofrance_seamless: { short: "Météo-France", label: "Météo-France (AROME/ARPEGE, via Open-Meteo)", isMeteoFrance: true },
-  ecmwf_ifs025: { short: "ECMWF", label: "ECMWF IFS, via Open-Meteo" },
+  ecmwf_ifs: { short: "ECMWF", label: "ECMWF IFS (9 km), via Open-Meteo" },
   jma_msm: { short: "JMA", label: "JMA MSM (modèle fin, environ 5 km), via Open-Meteo" },
   gem_seamless: { short: "GEM", label: "GEM (Environnement Canada), via Open-Meteo" },
   best_match: { short: "choix automatique d'Open-Meteo", label: "choix automatique du modèle par Open-Meteo (« best match »)" }, // « Balade ? » : visibilité, UV, et secours
