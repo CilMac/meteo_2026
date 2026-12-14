@@ -286,6 +286,32 @@ export function bestSlots(rows, max = 2) {
   return groups.sort((a, b) => rank(a) - rank(b) || a.from - b.from).slice(0, max);
 }
 
+// Résumé de la neige du tableau des 24 h (14/12/2026, maquette maquettes/neige-evidence.html, choix B) : sur les cm affichés (arrondis
+// au dixième), heures à 0,1 cm ou plus. hours : [{ start, snow }] dans l'ordre. Renvoie null sans neige, sinon
+// { from, to (fin de la dernière heure de neige), cm (somme des valeurs affichées), partial (une heure inconnue au milieu : « au moins »),
+//   pauses [{ from, to }] (heures sans neige entre deux heures de neige), peak { from, to, cm } (première suite d'heures au maximum),
+//   open (la neige va jusqu'à la dernière ligne : peut-être au-delà) }.
+export function snowSummary(hours) {
+  const cm = (h) => (isNum(h.snow) ? Math.round(h.snow * 10) / 10 : null);
+  const idx = hours.map((h, i) => (cm(h) >= 0.1 ? i : -1)).filter((i) => i >= 0);
+  if (!idx.length) return null;
+  const a = idx[0], b = idx.at(-1), span = hours.slice(a, b + 1);
+  let total = 0, partial = false;
+  const pauses = [];
+  for (const h of span) {
+    const v = cm(h);
+    if (v === null) { partial = true; continue; }
+    if (v >= 0.1) { total += v; continue; }
+    const p = pauses.at(-1);
+    if (p && p.to === h.start) p.to = h.start + HOUR_MS; else pauses.push({ from: h.start, to: h.start + HOUR_MS });
+  }
+  const top = Math.max(...idx.map((i) => cm(hours[i])));
+  const p0 = idx.find((i) => cm(hours[i]) === top);
+  let p1 = p0; while (p1 + 1 < hours.length && cm(hours[p1 + 1]) === top) p1++;
+  return { from: hours[a].start, to: hours[b].start + HOUR_MS, cm: Math.round(total * 10) / 10, partial, pauses,
+    peak: { from: hours[p0].start, to: hours[p1].start + HOUR_MS, cm: top }, open: b === hours.length - 1 };
+}
+
 const WORDS = {
   rain: { noun: "pluie", verb: "Il pleut", unit: "mm/h", fact: "Pluie la plus forte" },
   snow: { noun: "neige", verb: "Il neige", unit: "cm/h", fact: "Neige la plus forte" },

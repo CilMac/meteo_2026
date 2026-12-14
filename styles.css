@@ -26,6 +26,7 @@
   /* une famille de couleur par rubrique : tuile, onglet, pastille de titre */
   --precip-bg: #eef4f8; --precip-sel: #ddebf4; --precip-border: #648599;
   --temp-bg: #faf3e7; --temp-sel: #f2e6ce; --temp-border: #9b8255;
+  --ice: #1f6fa8; --ice-bg: #e6f0f8; --ice-edge: #b9d3e8; --snow-bar: #8b5bd9; /* neige du tableau des 24 h (14/12/2026) ; violet = neige du radar */
   --wind-bg: #f0f4ec; --wind-sel: #e2ebdc; --wind-border: #708868;
 
   /* données météo : teintes douces, petites surfaces uniquement */
@@ -64,6 +65,7 @@
     --note: #2b312c; --home-top: #2b2f28; --home-edge: #454b41;
     --precip-bg: #27313a; --precip-sel: #33485a; --precip-border: #86a9c0;
     --temp-bg: #342e22; --temp-sel: #4a3f28; --temp-border: #cdab6e;
+    --ice: #8cc2ec; --ice-bg: #1d2c38; --ice-edge: #36536b; --snow-bar: #a986ee;
     --wind-bg: #2a322b; --wind-sel: #3a4b36; --wind-border: #93b08b;
     --prob: #a3afb8; --rain: #7fb3d6; --wind: #52c0b0; --wind-2: #2c6a62; --alert-yellow: #e6b800; --alert-orange: #e8923a; --alert-red: #e05a4b; --extreme-text: #f58d80; /* texte rouge lisible sur fond sombre */ --fav-fill: #e8b923; --fav-edge: #f3d36b;
     --trend-up: #7cc79a; --trend-down: #f0957b; --trend-steady: #8e9a90;
@@ -481,7 +483,7 @@ dialog.walk12-modal { --side: max(16px, calc((100% - 760px) / 2)); width: 100vw;
 .w12-t { flex-direction: column; align-items: center !important; justify-content: center; line-height: 1.15; } .w12-t b { font-size: 17px; } .w12-t small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .w12-r { gap: 6px; min-width: 0; }
 .w12-box { flex: none; display: flex; align-items: flex-end; width: 10px; height: 26px; border-radius: 3px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
-.w12-box i { width: 100%; background: var(--rain); } .w12-box i.is-over { background: var(--alert-red); }
+.w12-box i { width: 100%; background: var(--rain); } .w12-box i.is-over { background: var(--alert-red); } .w12-box i.is-snow { background: var(--snow-bar); }
 .w12-mm { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .w12-mm b { font-size: 14.5px; white-space: nowrap; } .w12-mm b.is-dry { font-weight: 400; color: var(--muted); } .w12-mm small { color: var(--muted); font-size: 11.5px; }
 .w12-p { color: var(--muted); font-size: 14px; white-space: nowrap; } .w12-p.is-hi { color: var(--ink); font-weight: 700; }
 .w12-w { flex-wrap: wrap; gap: 0 2px; font-size: 14px; white-space: nowrap; } .w12-w .vane.is-small { margin-right: 2px; vertical-align: 0; }
@@ -1051,3 +1053,9 @@ dialog.walk-modal { background: var(--paper); }
 .pl-pick small.pl-detail b { font-weight: 700; color: var(--ink); }
 .pl-kind { margin-top: 4px; padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .pl-kind.is-relief { font-weight: 600; background: var(--attention); color: var(--attention-ink); box-shadow: inset 0 0 0 1px var(--attention-border); }
+/* Neige mise en évidence dans le tableau des 24 h (14/12/2026, maquette maquettes/neige-evidence.html, choix B) */
+.w12-mm small.w12-snow { color: var(--ice); font-weight: 600; }
+.w12-snowbox { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--ice-edge); border-radius: 10px; background: var(--ice-bg); color: var(--ice); font-size: 15px; line-height: 1.35; }
+.w12-snowbox b { color: var(--ink); } .w12-snowbox-ico { font-size: 18px; line-height: 1.15; }
+.w12-snowbox small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+@media (min-width: 700px) { .w12-snowbox { font-size: 17px; } .w12-snowbox small { font-size: 14.5px; } }

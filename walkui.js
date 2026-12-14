@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=5c190e33";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=f2a83717";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=a1ac88f4";
 import { modelShort } from "./weather-provider.js?v=25f610fe";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=2a32d505";
+import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=1a6ce3e9";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=949c43e5";
 
@@ -155,6 +155,38 @@ function bestBox(hours, { fmtTime, isTomorrow }) {
   box.append(body);
   return box;
 }
+// Encadré de la neige au-dessus du tableau (14/12/2026, maquette maquettes/neige-evidence.html, choix B) : « Neige de 20 h à demain 14 h :
+// 4,2 cm en tout », une ou deux pauses nommées (« sauf de 21 h à 22 h »), plus de deux : « par intervalles » ; dessous le plus fort.
+function snowBox(hours, { fmtTime, isTomorrow }) {
+  const s = snowSummary(hours);
+  if (!s) return null;
+  const now0 = hours[0]?.start;
+  let prev = null;
+  const at = (ms) => { const t = `${isTomorrow(ms) && (prev === null || !isTomorrow(prev)) ? "demain " : ""}${Number(fmtTime(ms).slice(0, 2))}\u00a0h`; prev = ms; return t; };
+  const box = el("p", "w12-snowbox");
+  box.setAttribute("role", "note");
+  const ico = el("span", "w12-snowbox-ico", "❄️"); ico.setAttribute("aria-hidden", "true");
+  const txt = el("span");
+  const many = s.pauses.length > 2;
+  txt.append(many ? "Neige par intervalles " : "Neige ");
+  if (s.from === now0) { prev = s.from; txt.append("dès ", el("b", "", "maintenant"), ", jusqu'à "); }
+  else txt.append("de ", el("b", "", at(s.from)), " à ");
+  // « demain » écrit une seule fois, au premier moment du lendemain, dans l'ordre de la phrase lue (début, fin, pauses)
+  const end = at(s.to);
+  if (!many && s.pauses.length) { prev = s.from; const pz = s.pauses.map((p) => `de ${at(p.from)} à ${at(p.to)}`); txt.append(el("b", "", end), `, sauf ${pz.join(" et ")}`); }
+  else txt.append(el("b", "", end));
+  if (s.open) txt.append(" (et peut-être au-delà)");
+  txt.append("\u00a0: ", el("b", "", `${s.partial ? "au moins " : ""}${nf1.format(s.cm)}\u00a0cm`), " en tout");
+  // le plus fort, sauf s'il couvre toute la période (il ne dirait rien de plus)
+  if (!(s.peak.from === s.from && s.peak.to === s.to)) {
+    const pre = isTomorrow(s.peak.from) ? "demain " : ""; // « demain de 8 h à 10 h » plutôt que « de demain 8 h à 10 h »
+    prev = pre ? s.peak.from : null;
+    const several = s.peak.to - s.peak.from > HOUR_MS;
+    txt.append(el("small", "", `Le plus fort\u00a0: ${pre}de ${at(s.peak.from)} à ${at(s.peak.to)} (${nf1.format(s.peak.cm)}\u00a0cm${several ? " par heure" : ""})`));
+  }
+  box.append(ico, txt);
+  return box;
+}
 function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
   const grid = el("div", "w12-grid");
   grid.setAttribute("role", "table");
@@ -203,12 +235,14 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     const c2 = cell("w12-t"); c2.append(el("b", "", h.temp === null ? "—" : `${num0(h.temp)}°`), el("small", "", `ress. ${h.feels === null ? "—" : `${num0(h.feels)}°`}`));
     const c3 = cell("w12-r");
     const mm = h.mm === null ? null : Math.round(h.mm * 10) / 10; // au dixième affiché : pas de barre ni de gras devant « 0 mm »
-    const box = el("span", "w12-box"), bar = el("i", mm > FULL_MMH ? "is-over" : "");
+    const snowy = h.snow !== null && Math.round(h.snow * 10) / 10 >= 0.1; // même règle que l'encadré de la neige
+    const box = el("span", "w12-box"), bar = el("i", mm > FULL_MMH ? "is-over" : snowy ? "is-snow" : ""); // violet = neige, comme sur le radar
     bar.style.height = `${mm > 0 ? Math.max(8, Math.min(100, (mm / FULL_MMH) * 100)) : 0}%`;
     box.append(bar); box.setAttribute("aria-hidden", "true");
     const mmTxt = el("span", "w12-mm");
     mmTxt.append(el("b", mm ? "" : "is-dry", mm === null ? "—" : `${nf1.format(mm)} mm`));
-    if (h.snow > 0) mmTxt.append(el("small", "", `dont ${nf1.format(h.snow)} cm de neige`));
+    // Sur deux lignes, « dont 0,2 cm » / « de neige » (14/12/2026, demandé : sur une ligne, le tableau débordait sur iPhone)
+    if (snowy) { const sn = el("small", "w12-snow"); sn.append(`dont ${nf1.format(h.snow)}\u00a0cm`, el("br"), "de neige"); mmTxt.append(sn); }
     c3.append(box, mmTxt);
     const c4 = cell(`w12-p${h.prob >= RISK_PCT ? " is-hi" : ""}`); c4.textContent = h.prob === null ? "—" : `${num0(h.prob)} %`;
     const c5 = cell("w12-w"), v = vane(h.dir, true);
@@ -712,7 +746,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici
     const models = walkSources(steps, { prob: hours.find((h) => h.probSrc)?.probSrc ?? null });
     if (models) notes.append(el("li", "", models));
-    b12.replaceChildren(bestBox(hours, { fmtTime, isTomorrow }), hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
+    b12.replaceChildren(...[bestBox(hours, { fmtTime, isTomorrow }), snowBox(hours, { fmtTime, isTomorrow })].filter(Boolean), hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
   $("walk12-close").addEventListener("click", () => d12.close());
   d12.addEventListener("close", () => { seq12++; clearInterval(tick12); if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
