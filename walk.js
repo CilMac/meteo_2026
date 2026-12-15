@@ -290,6 +290,45 @@ export function bestSlots(rows, max = 2) {
 // ou un jour neigeux dès 0,1 cm une fois arrondi au dixième (règle du texte « dont 0,2 cm de neige » du tableau des 24 h) ; un quart
 // d'heure, au même rythme ramené à l'heure (les bâtons des quarts d'heure sont dessinés en mm/h). Pluie et neige mêlées : violet.
 export const isSnowCm = (cm) => isNum(cm) && Math.round(cm * 10) / 10 >= 0.1;
+// Vrais quarts d'heure ou heure partagée en quatre (15/12/2026, maquette maquettes/heure-en-bloc.html) : Open-Meteo ne donne de vrais pas
+// de 15 minutes que pour certains modèles et quelques heures (AROME, en France) ; ailleurs, quatre quarts égaux. Renvoie les heures
+// (heure UTC, celle des modèles : l'heure locale en chevauche deux dans les fuseaux à la demi-heure) dont les quarts diffèrent.
+// Une heure sèche n'y est pas : quatre fois 0 mm n'apprend rien de plus que 0 mm. La dernière peut n'avoir qu'un premier quart réel,
+// suivi de trois parts égales (le modèle fin s'arrête à HH:15) : elle n'est pas détaillée.
+export const modelHour = (t) => Math.ceil(t / (4 * STEP_MS)); // t = fin du pas
+export function splitHours(rows) {
+  const byHour = new Map();
+  for (const r of rows ?? []) { const h = modelHour(r.t); if (!byHour.has(h)) byHour.set(h, []); byHour.get(h).push(r.mm); }
+  const out = [...byHour].filter(([, q]) => q.length === 4 && q.every(isNum) && q.some((x) => Math.abs(x - q[0]) > 1e-6)).map(([h]) => h).sort((a, b) => a - b);
+  const last = byHour.get(out[out.length - 1]);
+  if (last && last[1] > 0 && last[1] === last[2] && last[2] === last[3]) out.pop();
+  return new Set(out);
+}
+// Frise de Balade (15/12/2026, lot 2 de l'heure en bloc) : cases { from, to, block, mm, snow, n (largeur en quarts d'heure) } dans l'ordre.
+// Vrais quarts d'heure : une case par quart d'heure de la balade. Sinon : l'heure ENTIÈRE qu'elle touche, en bloc, avec ses vrais mm
+// (jamais une part d'heure inventée). steps = quarts d'heure de la balade, rows = tous ceux qui sont lus (l'heure peut commencer avant).
+export function walkCells(steps, rows, isHourEnd) {
+  const HOUR = 4 * STEP_MS, split = splitHours(rows), out = [];
+  for (const s of steps) {
+    if (out.length && s.t <= out.at(-1).to) continue; // déjà dans le bloc précédent
+    const end = [0, 1, 2, 3].map((k) => s.t + k * STEP_MS).find(isHourEnd);
+    const hour = end ? rows.filter((r) => r.t > end - HOUR && r.t <= end) : [];
+    const block = hour.length === 4 && hour.every((r) => isNum(r.mm) && !split.has(modelHour(r.t)));
+    if (block) out.push({ from: end - HOUR, to: end, block, n: 4, mm: stepsTotal(hour), snow: hour.every((r) => isNum(r.snow)) ? hour.reduce((a, r) => a + r.snow, 0) : null });
+    else out.push({ from: s.t - STEP_MS, to: s.t, block, n: 1, mm: s.mm, snow: s.snow });
+  }
+  return out;
+}
+// Cumuls à écrire : les quarts d'heure qui se suivent additionnés, chaque heure en bloc à part. Sans bloc pluvieux : un seul cumul (exact).
+export function walkSums(cells) {
+  const apart = cells.some((c) => c.block && c.mm > 0), out = [];
+  for (const c of cells) {
+    const last = out.at(-1);
+    if (last && (!apart || (!c.block && !last.block))) { last.to = c.to; last.mm = isNum(last.mm) && isNum(c.mm) ? last.mm + c.mm : null; }
+    else out.push({ from: c.from, to: c.to, mm: isNum(c.mm) ? c.mm : null, block: c.block });
+  }
+  return out.map(({ from, to, mm }) => ({ from, to, mm: mm === null ? null : Math.round(mm * 10) / 10 }));
+}
 export const isSnowStep = (s) => isNum(s?.snow) && isSnowCm(s.snow * 4);
 // Pluie, neige ou les deux (14/12/2026, demandé : « Au plus quelques gouttes » par neige faible) : eau totale `mm`, neige `cm` (même modèle),
 // types de temps `codes`. Dès 0,1 cm de neige : « snow » si au moins 90 % de l'eau tombe en neige (1 mm d'eau ≈ 0,7 cm, SNOW_CM_PER_MM),
@@ -304,6 +343,14 @@ export function precipKind(mm, cm, codes = []) {
 export const DROPS_WORDS = { rain: "Au plus quelques gouttes", snow: "Au plus quelques flocons", mixed: "Au plus quelques gouttes ou flocons" };
 const sumOf = (steps, k) => steps.reduce((a, s) => a + (isNum(s[k]) ? s[k] : 0), 0);
 export const stepsKind = (steps, extraCodes = []) => precipKind(sumOf(steps, "mm"), sumOf(steps, "snow"), [...steps.map((s) => s.code), ...extraCodes]);
+
+// Quelques gouttes dans une partie des pas (15/12/2026) : « sec » = 0 mm, jamais « moins de 0,1 mm par quart d'heure » (0,3 mm dans une heure
+// partagée en quatre passait pour sec). Le type de temps d'un quart d'heure est celui de l'heure, recopié (mesuré le 15/12/2026, AROME) : il ne
+// compte que si l'heure annonce de la bruine ou de la pluie sans aucun mm ; sinon, ce sont ses autres quarts d'heure qu'il décrit.
+export function dropsIn(part, steps) {
+  const wetHours = new Set(steps.filter((s) => s.mm > 0).map((s) => modelHour(s.t)));
+  return part.some((s) => s.mm > 0 || (isNum(s.code) && s.code >= DROPS_CODE && !wetHours.has(modelHour(s.t))));
+}
 
 // Résumé de la neige du tableau des 24 h (14/12/2026, maquette maquettes/neige-evidence.html, choix B) : sur les cm affichés (arrondis
 // au dixième), heures à 0,1 cm ou plus. hours : [{ start, snow }] dans l'ordre. Renvoie null sans neige, sinon
@@ -340,7 +387,7 @@ const WORDS = {
 // `now` est le début de la fenêtre (maintenant, ou le départ décalé de quelques heures) ; ctx.depart = « 20:54 » quand le départ est décalé,
 // ctx.departTomorrow = ce départ tombe le lendemain (« Départ demain à 14:00 : »).
 export function walkAdvice(rows, ctx = {}, now = Date.now()) {
-  const { prob = null, probModel = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
+  const { prob = null, probModel = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false, fmtTime = null } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
   const later = depart !== null;
   const steps = windowSteps(rows, now);
   if (steps.length < MIN_STEPS || steps.some((s) => s.mm === null)) {
@@ -369,8 +416,8 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   // « 0,8 mm/h » se comparait à tort aux bâtons en mm par quart d'heure, et la frise montre déjà le pic.
   if (maxLvl > 0 && kind === "snow") facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
   // cumul de pluie : à droite du titre de la frise depuis le 09/12/2026 (« total 0,4 mm », stepsTotal) ; la neige en cm reste ici, s'il y en a.
-  // Somme des quarts d'heure de la frise (souvent 5, soit 1 h 15 : tous ceux qui touchent l'heure suivant le départ), d'où « sur la frise ».
-  if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif sur la frise : ${fr1(snowSum)} cm.`);
+  // Somme des quarts d'heure de la frise (souvent 5, soit 1 h 15 : tous ceux qui touchent l'heure suivant le départ), d'où « approximatif ».
+  if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif pendant la balade : ${fr1(snowSum)} cm.`);
   // probabilité : plus dans les faits depuis le 08/12/2026, elle est dans la tuile humidité | pluie (walkui.js, humProbTile)
   const danger = remarks.some((r) => r.sev === "danger");
   const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });
@@ -412,11 +459,17 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   const endMin = last <= steps.length - 3 ? minutes(steps[last].t - now) : null; // minutes avant la fin, si elle finit dans l'heure
   const runs = wet.reduce((n, w, i) => n + (w && (i === 0 || !wet[i - 1]) ? 1 : 0), 0);
   const snow = kind === "snow";
+  // Minutes seulement si la limite tombe dans une heure à vrais quarts d'heure ; heure en bloc : « vers 16:00 » (15/12/2026, demandé).
+  // fmtTime absent : toujours en minutes. Après la pluie, un reste sous le seuil se dit : « puis au plus quelques gouttes ».
+  const split = splitHours(rows), inBlock = (i) => Boolean(fmtTime) && !split.has(modelHour(steps[i].t));
+  const startHm = inBlock(first) ? fmtTime(steps[first].t - STEP_MS) : null, endHm = endMin !== null && inBlock(last) ? fmtTime(steps[last].t) : null;
+  const arrives = startHm ? `vers ${startHm}` : `dans environ ${waitMin} min`;
+  const rest = steps.slice(last + 1), tail = endMin !== null && dropsIn(rest, steps) ? `, puis ${DROPS_WORDS[stepsKind(rest)].toLowerCase()}` : "";
   const gear = snow ? "des vêtements chauds et imperméables, des chaussures adaptées" : "un imperméable";
 
   if (maxLvl === 1) {
-    const when = first === 0 ? `Une ${W.noun} faible est prévue` : `Une ${W.noun} faible arrive dans environ ${waitMin} min`;
-    const end = endMin !== null ? `, jusqu'à environ ${endMin} min` : "";
+    const when = first === 0 ? `Une ${W.noun} faible est prévue` : `Une ${W.noun} faible arrive ${arrives}`;
+    const end = endMin !== null ? `${endHm ? ` jusque vers ${endHm}` : `, jusqu'à environ ${endMin} min`}${tail}` : "";
     return snow
       ? out("light", "Quelques flocons : bien couvert, ça passe", `${when}${end}. Avec ${gear}, la promenade reste agréable.`)
       : out("light", "Petite pluie : l'imper suffit", `${when}${end}. Avec un imperméable ou un parapluie, la promenade reste agréable ; sans, vous serez vite humide.`);
@@ -424,10 +477,10 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   if (runs >= 2) return out("mixed", snow ? "Des chutes de neige qui se succèdent" : "Des averses qui se succèdent", `${snow ? "Neige" : "Pluie"} ${power} par moments, avec des pauses courtes. ${snow ? "Vous serez sous la neige à un moment ou à un autre" : "Vous serez mouillé à un moment ou à un autre"} : prévoyez ${gear}, ou restez à l'abri.`);
   if (first > 0 && waitMin >= 30) {
     const back = Math.max(5, roundDown5(waitMin / 2));
-    return out("short", "Oui, mais restez près de chez vous", `Le sec tient environ ${waitMin} min, puis ${snow ? "de la neige" : "une pluie"} ${power} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
+    return out("short", "Oui, mais restez près de chez vous", `${dropsIn(steps.slice(0, first), steps) ? `${DROPS_WORDS[stepsKind(steps.slice(0, first))]} ${startHm ? `jusque vers ${startHm}` : `pendant environ ${waitMin} min`}` : `Le sec tient ${startHm ? `jusque vers ${startHm}` : `environ ${waitMin} min`}`}, puis ${snow ? "de la neige" : "une pluie"} ${power} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
   }
-  if (first === 0 && endMin !== null) return out("wait", "Mieux vaut attendre un peu", `${W.verb} ${later ? "au départ" : "en ce moment"} (${W.noun} ${power}), mais ça se termine dans environ ${endMin} min. Attendez la fin avant de partir.`);
-  if (first > 0 && endMin !== null) return out("shower", snow ? "Une chute de neige va passer" : "Une averse va passer", `${snow ? "Une neige" : "Une pluie"} ${power} passe dans environ ${waitMin} à ${endMin} min. Partez après, ou restez à l'abri pendant ce temps.`);
-  const start = first === 0 ? W.verb : `${snow ? "La neige commence" : "La pluie commence"} dans environ ${waitMin} min`;
+  if (first === 0 && endMin !== null) return out("wait", "Mieux vaut attendre un peu", `${W.verb} ${later ? "au départ" : "en ce moment"} (${W.noun} ${power}), mais ça se termine ${endHm ? `vers ${endHm}` : `dans environ ${endMin} min`}${tail}. Attendez la fin avant de partir.`);
+  if (first > 0 && endMin !== null) return out("shower", snow ? "Une chute de neige va passer" : "Une averse va passer", `${snow ? "Une neige" : "Une pluie"} ${power} passe ${startHm || endHm ? `de ${fmtTime(steps[first].t - STEP_MS)} à ${fmtTime(steps[last].t)} environ` : `dans environ ${waitMin} à ${endMin} min`}${tail}. Partez après, ou restez à l'abri pendant ce temps.`);
+  const start = first === 0 ? W.verb : `${snow ? "La neige commence" : "La pluie commence"} ${arrives}`;
   return out("no", snow ? "Il va neiger toute l'heure" : "Vous allez prendre la sauce", `${start}, et ${snow ? "la neige" : "la pluie"} ${power} dure toute l'heure à venir. Reportez la promenade, ou sortez équipé (${gear}, et un abri en vue).`);
 }

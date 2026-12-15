@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, stepsTotal, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=cc01b295";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=5066aa74";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=a1ac88f4";
 import { modelShort } from "./weather-provider.js?v=32c3cb60";
-import { ageText, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=668c52dc";
+import { ageText, barsTitle, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=5a683492";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=dc80ada6";
 
@@ -20,36 +20,44 @@ const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-// Petite frise : un bâton par quart d'heure (hauteur proportionnelle aux mm, plein à 0,75 mm, soit 3 mm/h comme le tableau ; rouge au-delà), le chiffre = mm
-// tombés pendant ce quart d'heure (ils s'additionnent : cumul de la fenêtre, lignes du tableau) ; dessous, un axe avec les heures
-// placées ENTRE les bâtons : chaque bâton est visiblement compris entre son heure de début et son heure de fin.
-function timeline(steps, fmtTime) {
-  const n = steps.length;
-  const bounds = [steps[0].t - STEP_MS, ...steps.map((s) => s.t)]; // n + 1 limites
-  const wrap = el("div", "walk-tl");
+// Petite frise : un bâton par vrai quart d'heure, sinon un bloc pour l'heure entière (walkCells, 15/12/2026, maquette maquettes/heure-en-bloc.html) ;
+// même hauteur pour la même intensité (plein à 3 mm/h, rouge au-delà) ; le chiffre = mm tombés dans la case. Dessous, un axe avec les heures
+// placées ENTRE les cases ; dès qu'il y a un bloc, un trait bleu situe l'heure de balade, plus courte que les cases.
+function timeline(cells, fmtTime, start) {
+  const n = cells.reduce((a, c) => a + c.n, 0), from = cells[0].from;
+  const pos = (t) => ((t - from) / (n * STEP_MS)) * 100; // échelle du temps régulière : une unité = un quart d'heure
+  const mmText = (c) => (c.mm === null ? "—" : `${nf1.format(c.mm)}${c.block ? "\u00a0mm" : ""}`);
+  const wrap = el("div", "walk-tl"), blocks = cells.some((c) => c.block), end = start + HOUR_MS;
+  const walk = `balade de ${fmtTime(start)} à ${fmtTime(end)}`;
   wrap.setAttribute("role", "img");
-  wrap.setAttribute("aria-label", `Pluie prévue par quart d'heure : ${steps.map((s, i) => `de ${fmtTime(bounds[i])} à ${fmtTime(s.t)}, ${nf1.format(s.mm)} mm`).join(" ; ")}`);
+  wrap.setAttribute("aria-label", `${barsTitle(cells).replace("Pluie", "Pluie prévue")} : ${cells.map((c) => `de ${fmtTime(c.from)} à ${fmtTime(c.to)}, ${nf1.format(c.mm)} mm`).join(" ; ")}${blocks ? ` ; ${walk}` : ""}`);
   const cols = el("div", "walk-cols");
   cols.style.setProperty("--n", String(n));
-  steps.forEach((s, i) => {
-    const mmh = mmPerHour(s.mm), over = mmh > FULL_MMH;
-    const col = el("div", "walk-col");
+  for (const c of cells) {
+    const mmh = c.block ? c.mm : mmPerHour(c.mm), over = mmh > FULL_MMH;
+    const col = el("div", `walk-col${c.block ? " is-hour" : ""}`);
     const box = el("div", "walk-bar-box");
-    const bar = el("div", `walk-bar${over ? " is-over" : isSnowStep(s) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
+    const bar = el("div", `walk-bar${over ? " is-over" : (c.block ? isSnowCm(c.snow) : isSnowStep(c)) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
     bar.style.height = `${mmh > 0 ? Math.max(4, Math.min(100, (mmh / FULL_MMH) * 100)) : 0}%`;
     box.append(bar);
-    col.title = `De ${fmtTime(bounds[i])} à ${fmtTime(s.t)} : ${nf1.format(s.mm)} mm`;
-    col.append(box, el("div", "walk-val", nf1.format(s.mm)));
+    col.title = `De ${fmtTime(c.from)} à ${fmtTime(c.to)} : ${nf1.format(c.mm)} mm`;
+    col.append(box, el("div", "walk-val", mmText(c)));
     cols.append(col);
-  });
+  }
   const axis = el("div", "walk-axis");
   axis.setAttribute("aria-hidden", "true");
-  bounds.forEach((t, i) => {
+  for (const t of [from, ...cells.map((c) => c.to)]) {
     const tick = el("span", "walk-tick", fmtTime(t));
-    tick.style.left = `${(i / n) * 100}%`;
+    tick.style.left = `${pos(t)}%`;
     axis.append(tick);
-  });
+  }
   wrap.append(cols, axis);
+  if (blocks) {
+    const span = el("div", "walk-span", walk);
+    span.setAttribute("aria-hidden", "true");
+    span.style.marginLeft = `${pos(start)}%`; span.style.setProperty("--w", `${pos(from + HOUR_MS)}cqw`);
+    wrap.append(span);
+  }
   return wrap;
 }
 
@@ -448,9 +456,15 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     sum.append(ico, head);
     // Première ligne une fois déplié (10/12/2026, demandé) : le cumul, le même que le « total » de la frise, avec les heures qu'il couvre
     // vraiment (souvent un peu plus d'une heure) ; « — » s'il manque un quart d'heure.
-    const cumul = el("p", "walk-cumul"), sumMm = stepsTotal(advice.steps), st = advice.steps;
-    cumul.append(snowy ? "Cumul (neige en eau)\u00a0: " : "Cumul de pluie\u00a0: ", el("strong", "", sumMm === null ? "—" : `${nf1.format(sumMm)}\u00a0mm`));
-    if (st.length) cumul.append(" ", el("span", "", `de\u00a0${fmtTime(st[0].t - STEP_MS)} à\u00a0${fmtTime(st.at(-1).t)}`));
+    // Heures en bloc (15/12/2026) : un cumul par heure, jamais une part d'heure.
+    const cells = walkCells(advice.steps, cache?.rows ?? advice.steps, (t) => fmtTime(t).endsWith(":00"));
+    const cumul = el("div", "walk-cumul"), sums = walkSums(cells);
+    cumul.append(snowy ? "Cumul (neige en eau)\u00a0: " : "Cumul de pluie\u00a0: ");
+    for (const x of sums) { // plusieurs cumuls (heures en bloc) : un par ligne
+      const parts = [el("strong", "", x.mm === null ? "—" : `${nf1.format(x.mm)}\u00a0mm`), " ", el("span", "", `de\u00a0${fmtTime(x.from)} à\u00a0${fmtTime(x.to)}`)];
+      if (sums.length === 1) cumul.append(...parts); else { const line = el("div", "walk-cumul-l"); line.append(...parts); cumul.append(line); }
+    }
+    if (!sums.length) cumul.append("—");
     verdict.append(sum, cumul, el("p", "walk-text", advice.text));
     foldTip(verdict, "le conseil");
     if (advice.storm) verdict.append(stormHelp(advice.storm, title, verdict)); // « i » du titre : fiabilité de l'alerte orage
@@ -477,28 +491,30 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       info.setAttribute("aria-label", "Comment lire cette frise ?");
       info.setAttribute("aria-controls", "walk-tl-help");
       info.setAttribute("aria-expanded", String(tlHelpOpen));
-      const sub = el("p", "walk-sub");
+      const sub = el("p", `walk-sub${cells.some((c) => c.block) && cells.some((c) => !c.block) ? " is-long" : ""}`); // « …, puis par heure » : une ligne à 402 px
       sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
-      sub.append(el("span", "walk-sub-txt", snowy ? "Précipitations (eau) par quart d'heure" : "Pluie par quart d'heure")); // « mm » dans le total (09/12/2026 : une ligne sur iPhone)
+      sub.append(el("span", "walk-sub-txt", snowy ? barsTitle(cells).replace("Pluie", "Précipitations (eau)") : barsTitle(cells))); // « mm » dans le total (09/12/2026 : une ligne sur iPhone)
       // Total des bâtons affichés (09/12/2026, demandé) : « total 0,4 mm », « total 0 mm » (vrai zéro), « total — » si un quart d'heure manque.
-      const tot = stepsTotal(advice.steps);
-      const total = el("span", "walk-total", `total\u00a0${tot === null ? "—" : `${nf1.format(tot)}\u00a0mm`}`);
-      total.title = "Somme des quarts d'heure de la frise";
-      sub.append(total);
+      // Pas de total dès qu'un bloc est pluvieux : la balade ne couvre pas ses heures entières (15/12/2026).
+      if (sums.length === 1 && !cells.some((c) => c.block && c.mm > 0)) {
+        const tot = sums[0].mm, total = el("span", "walk-total", `total\u00a0${tot === null ? "—" : `${nf1.format(tot)}\u00a0mm`}`);
+        total.title = "Somme des mm de la frise";
+        sub.append(total);
+      }
       head.append(sub, info);
       const help = el("ul", "compact-help walk-tl-help");
       help.id = "walk-tl-help";
       help.hidden = !tlHelpOpen;
       const lines = [
-        "Un bâton = un quart d'heure, entre les deux heures de l'axe.",
-        "Le chiffre = les mm d'eau tombés pendant ce quart d'heure : additionnés, ils donnent le cumul.",
-        `Bâton plein = ${nf2.format(FULL_MMH / 4)} mm en 15 min (${FULL_MMH} mm/h, même échelle que les bâtons de l'écran) ; rouge = davantage.`,
+        "Bâton étroit = un vrai quart d'heure ; bloc large = une heure entière, quand le modèle ne donne pas mieux ou qu'elle est sèche.",
+        "Le chiffre = les mm d'eau tombés entre les deux heures de l'axe. Trait bleu : votre balade, parfois plus courte que les heures en bloc.",
+        `Plein = ${FULL_MMH} mm/h (${nf2.format(FULL_MMH / 4)} mm en 15 min, même échelle que l'écran) ; rouge = davantage.`,
       ];
       if (snowy) lines.push(`Neige comptée en eau : 1 mm d'eau ≈ ${nf1.format(SNOW_CM_PER_MM)} cm de neige.`);
       lines.forEach((t) => help.append(el("li", "", t)));
       info.addEventListener("click", () => { tlHelpOpen = help.hidden; help.hidden = !tlHelpOpen; info.setAttribute("aria-expanded", String(tlHelpOpen)); });
       const rain = el("section", "walk-rain"); // même cadre que la tuile météo (08/12/2026, demandé)
-      rain.append(head, help, timeline(advice.steps, fmtTime));
+      rain.append(head, help, timeline(cells, fmtTime, start));
       kids.push(mapTap(rain, "rain"));
     }
     kids.push(...obs);
@@ -550,7 +566,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const ctx = { ...at, probModel: at.src?.prob ?? null, depart: anchor !== null || offset > 0 ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
     // pluie observée EN CE MOMENT par une station proche (pas « dans l'heure passée ») : ne vaut que pour un départ maintenant
     ctx.observedWet = ctx.depart === null && (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
-    const advice = walkAdvice(cache.rows, ctx, start);
+    const advice = walkAdvice(cache.rows, { ...ctx, fmtTime }, start);
     // grandeurs de la probabilité / neige au sol / UV : citées seulement si la valeur sert (fait ou remarque)
     const used = { prob: at.prob !== null ? at.src.prob : null, depth: at.depth >= 0.01 ? at.src.depth : null, uv: at.uv >= 6 ? at.src.uv : null };
     // heure de la probabilité : l'entrée horaire qui se termine dans l'heure suivant le départ (hourlyAt), « 17 h → 18 h »

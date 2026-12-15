@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS } from "./walk.js?v=cc01b295";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours } from "./walk.js?v=5066aa74";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=32c3cb60";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=dc80ada6";
@@ -20,6 +20,29 @@ export function stepLead(steps, fmtTime) {
 }
 // Quarts d'heure des 4 heures commençant au décalage off : maintenant → fin de la 4e colonne ; plus tard, 4 heures pile.
 export const windowSteps = (steps, off, lead) => (off === 0 ? steps.slice(0, HOME_STEPS - lead) : steps.slice(off * 4 - lead, off * 4 - lead + HOME_STEPS));
+
+// Colonnes d'heure de la pluie (15/12/2026, maquette maquettes/heure-en-bloc.html, choix A) : les quarts d'heure ne sont dessinés que
+// s'ils sont réels (step.split) ou si l'un d'eux manque (« — ») ; sinon l'heure entière est un seul bloc, avec ses mm.
+// { steps, lead (quarts déjà passés, 1re heure seulement), block, mm, snow (cm) } ; mm et snow : l'heure entière, seulement pour un bloc.
+export function hourGroups(steps, lead) {
+  const out = [];
+  for (let i = 0; i < steps.length;) {
+    const past = out.length ? 0 : lead, g = steps.slice(i, i + 4 - past);
+    i += g.length;
+    const block = g.every((s) => isNum(s.mm) && !s.split);
+    // Heure entamée : ses quarts sont égaux, l'heure vaut quatre fois leur moyenne.
+    const hour = (k) => (g.every((s) => isNum(s[k])) ? (g.reduce((a, s) => a + s[k], 0) * 4) / g.length : null);
+    out.push({ steps: g, lead: past, block, mm: block ? hour("mm") : null, snow: block ? hour("snow") : null });
+  }
+  return out;
+}
+// Ce que montrent les bâtons des heures affichées. « ou par heure » seulement si un bloc pluvieux côtoie de vrais quarts d'heure.
+export function barsTitle(groups) {
+  const firstSplit = groups.findIndex((g) => !g.block), wet = groups.map((g, i) => (g.block && g.mm > 0 ? i : -1)).filter((i) => i >= 0);
+  if (firstSplit < 0) return "Pluie par heure";
+  if (!wet.length) return "Pluie par quart d'heure";
+  return wet[0] > firstSplit ? "Pluie par quart d'heure, puis par heure" : "Pluie par quart d'heure ou par heure";
+}
 
 // Ligne de repère au-dessus du titre de la pluie : où sont les 4 heures affichées par rapport à maintenant (07/12/2026, demandé :
 // « il faut qu'on sache où on en est par rapport à l'heure actuelle »). hours : homeHours (time = fin du créneau ; la colonne « 14 h » finit à 15:00) ;
@@ -62,7 +85,11 @@ export function homeMode({ forced = false, flag = null, used = false } = {}) {
 export function homeSteps(rows, now, count = HOME_STEPS) {
   const first = (Math.floor(now / STEP_MS) + 1) * STEP_MS; // fin du quart d'heure en cours
   const byT = new Map((rows ?? []).map((r) => [r.t, r]));
-  return Array.from({ length: count }, (_, i) => byT.get(first + i * STEP_MS) ?? { t: first + i * STEP_MS, mm: null });
+  const split = splitHours(rows); // jugé sur les 4 quarts de l'heure, passés compris
+  return Array.from({ length: count }, (_, i) => {
+    const t = first + i * STEP_MS, r = byT.get(t);
+    return r ? { ...r, split: split.has(modelHour(t)) } : { t, mm: null };
+  });
 }
 
 // Épisodes de pluie ou de neige : [début, fin[ en numéros de pas ; un seul quart d'heure sec entre deux n'en fait pas deux épisodes.
@@ -106,13 +133,18 @@ export function rainPhrase(steps, fmtTime, nowCode = null, risk = null, later = 
   }
   const what = wetWords(steps), start = runs[0][0], end = runs[runs.length - 1][1], until = end < n ? at(end) : null;
   const sum = `${mm} prévu${s} en 4 heures`;
+  // Avant ou après l'épisode : « sec » seulement à 0 mm (15/12/2026), sinon « au plus quelques gouttes ».
+  const before = steps.slice(0, start), after = steps.slice(end), nowWet = nowCode >= WET_CODE;
+  const dropsBefore = start > 0 && (nowWet || dropsIn(before, steps)) ? DROPS_WORDS[stepsKind(before, [nowCode])] : null;
+  const dropsAfter = until && dropsIn(after, steps) ? DROPS_WORDS[stepsKind(after)].toLowerCase() : null;
   if (runs.length > 1) { // fin non vue dans les 4 heures : on ne dit pas quand cela s'arrête
     const when = start && until ? `De ${at(start)} à ${until} environ` : start ? `À partir de ${at(start)} environ` : until ? `Jusque vers ${until}` : null;
     return { tone: "wet", title: `${cap(what)} par moments`, detail: when ? `${when}, ${sum}.` : `${cap(sum)}.` };
   }
   if (!start && !until) return { tone: "wet", title: `${cap(what)} pendant 4 heures`, detail: `${cap(sum)}.` };
+  if (!start && dropsAfter) return { tone: "wet", title: `${cap(what)} jusque vers ${until}`, detail: `Puis ${dropsAfter}, ${mm} en tout.` };
   if (!start) return { tone: "wet", title: `Sec vers ${until}`, detail: `${cap(what)} ${later ? "jusque-là" : "d'ici là"} (${mm}), puis sec le reste des 4 heures.` };
-  if (!until) return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `${later ? "Sec avant" : "Sec d'ici là"}, ${sum}.` };
+  if (!until) return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `${dropsBefore ?? "Sec"} ${later ? "avant" : "d'ici là"}, ${dropsBefore ? `${mm} en tout` : sum}.` };
   return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `Jusque vers ${until}, ${sum}.` };
 }
 
@@ -313,31 +345,46 @@ const hidden = (e) => { e.setAttribute("aria-hidden", "true"); return e; };
 const link = (href, text) => { const a = el("a", "", text); a.href = href; a.rel = "noopener"; return a; };
 
 // Légende des bâtons : ce qu'ils mesurent, et ce que vaut un bâton plein (ou le rouge, dès qu'il y en a un).
-function barsCaption(steps) {
-  const full = `${num2(MINI_MM_FULL / 4)}\u00a0mm`, over = steps?.some((s) => isNum(s.mm) && mmPerHour(s.mm) > MINI_MM_FULL);
-  return el("div", "home-cap", el("span", "", "Pluie par quart d'heure"), el("span", "", hidden(el("i", over ? "is-over" : "")), over ? `plus de ${full}` : `plein\u00a0: ${full}`));
+function barsCaption(steps) { // en mm/h : vrai pour un quart d'heure comme pour une heure en bloc
+  const full = `${MINI_MM_FULL}\u00a0mm/h`, over = steps?.some((s) => isNum(s.mm) && mmPerHour(s.mm) > MINI_MM_FULL);
+  return el("div", "home-cap", el("span", "home-cap-t", ""), el("span", "", hidden(el("i", over ? "is-over" : "")), over ? `plus de ${full}` : `plein\u00a0: ${full}`));
 }
 // Bâtons sur fond gris (le maximum dessiné) : même échelle que « Balade ? » (plein à 3 mm dans l'heure, rouge au-delà).
 // Depuis le 07/12/2026 : une seule piste pour tous les quarts d'heure, qui défile dans une fenêtre (.home-view) ; le lecteur d'écran
-// reçoit la description des seuls quarts d'heure affichés (stripUpdate).
+// reçoit la description des seules heures affichées (stripUpdate).
 const stepText = (s, fmtTime) => `${fmtTime(s.t - STEP_MS)}, ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`;
-function bars(steps, fmtTime, lead) {
+const blockSpan = (g, fmtTime) => [fmtTime(g.steps[0].t - (g.lead + 1) * STEP_MS), fmtTime(g.steps[g.steps.length - 1].t)];
+const groupText = (g, fmtTime) => { if (!g.block) return g.steps.map((s) => stepText(s, fmtTime)).join(" ; "); const [a, b] = blockSpan(g, fmtTime); return `de ${a} à ${b}, ${num1(g.mm)} mm`; };
+// Une barre : hauteur d'après l'intensité (mm/h), donc la même échelle pour un quart d'heure et pour une heure.
+function rainBar(mmh, snowy) {
+  const fill = el("div", `home-bar${mmh > MINI_MM_FULL ? " is-over" : snowy ? " is-snow" : ""}`); // violet = neige (14/12/2026)
+  fill.style.height = `${Math.max(8, Math.min(100, (mmh / MINI_MM_FULL) * 100))}%`;
+  return fill;
+}
+function bars(groups, fmtTime) {
   const wrap = el("div", "home-bars home-view"), cols = el("div", "home-cols home-strip"), axis = hidden(el("div", "home-axis home-strip"));
   wrap.setAttribute("role", "img");
-  for (let i = 0; i < lead; i++) { cols.append(el("div", "home-track is-past")); if (i === 0) axis.append(el("span", "", fmtTime(steps[0].t - (lead + 1) * STEP_MS))); }
-  steps.forEach((s, j) => {
-    const i = j + lead;
-    const mmh = isNum(s.mm) ? mmPerHour(s.mm) : null;
-    const b = el("div", `home-track${mmh === null ? " is-missing" : ""}`, mmh === null ? "—" : null);
-    if (mmh > 0) {
-      const fill = el("div", `home-bar${mmh > MINI_MM_FULL ? " is-over" : isSnowStep(s) ? " is-snow" : ""}`); // violet = neige (14/12/2026)
-      fill.style.height = `${Math.max(8, Math.min(100, (mmh / MINI_MM_FULL) * 100))}%`;
-      b.append(fill);
+  for (const g of groups) {
+    const start = fmtTime(g.steps[0].t - (g.lead + 1) * STEP_MS);
+    axis.append(el("span", start.startsWith("00:") ? "is-mid" : "", start)); // minuit en bleu
+    if (g.block) {
+      const [a, b] = blockSpan(g, fmtTime), n = g.lead + g.steps.length, box = el("div", "home-track is-hour");
+      box.style.setProperty("--n", n);
+      if (g.mm > 0) box.append(rainBar(g.mm, isSnowCm(g.snow)));
+      if (g.lead) { const past = el("i", "home-past"); past.style.width = `${(g.lead / n) * 100}%`; box.append(past); } // partie déjà passée, pâlie
+      box.title = `De ${a} à ${b} : ${num1(g.mm)} mm`;
+      cols.append(box);
+      continue;
     }
-    b.title = `De ${fmtTime(s.t - STEP_MS)} à ${fmtTime(s.t)} : ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`;
-    cols.append(b);
-    if (i % 4 === 0) { const t = fmtTime(s.t - STEP_MS); axis.append(el("span", t.startsWith("00:") ? "is-mid" : "", t)); } // minuit en bleu
-  });
+    for (let i = 0; i < g.lead; i++) cols.append(el("div", "home-track is-past"));
+    for (const s of g.steps) {
+      const mmh = isNum(s.mm) ? mmPerHour(s.mm) : null;
+      const b = el("div", `home-track${mmh === null ? " is-missing" : ""}`, mmh === null ? "—" : null);
+      if (mmh > 0) b.append(rainBar(mmh, isSnowStep(s)));
+      b.title = `De ${fmtTime(s.t - STEP_MS)} à ${fmtTime(s.t)} : ${isNum(s.mm) ? `${num1(s.mm)} mm` : "inconnu"}`;
+      cols.append(b);
+    }
+  }
   wrap.append(cols, axis);
   return wrap;
 }
@@ -523,9 +570,9 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
   // « 12 h » (12/12/2026, demandé, maquette maquettes/douze-heures-ici.html, choix A) : le tableau des 12 prochaines heures, aussi depuis l'écran
   const b12 = el("button", "home-now-btn home-12h-btn", "24 h"); // 24 h depuis le 12/12/2026 (12 avant)
   b12.type = "button"; b12.title = "Les 24 prochaines heures, heure par heure"; b12.setAttribute("aria-haspopup", "dialog");
-  const lead = stepLead(steps, fmtTime);
-  const title = el("h2", ""), detail = el("p", ""), barsBox = steps ? bars(steps, fmtTime, lead) : steps === undefined ? el("div", "home-bars is-wait") : null; // pendant la lecture, la place est gardée : rien ne saute
-  const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn, hours.length ? b12 : null), title, detail, steps ? barsCaption(steps) : null, barsBox);
+  const lead = stepLead(steps, fmtTime), groups = steps ? hourGroups(steps, lead) : null, cap = steps ? barsCaption(steps) : null;
+  const title = el("h2", ""), detail = el("p", ""), barsBox = steps ? bars(groups, fmtTime) : steps === undefined ? el("div", "home-bars is-wait") : null; // pendant la lecture, la place est gardée : rien ne saute
+  const rain = el("section", "home-zone home-rain", el("div", "home-where-row", where, nowBtn, hours.length ? b12 : null), title, detail, cap, barsBox);
   const strip = hours.length ? el("div", `home-hstrip home-strip${hours.some((x) => x.next) ? " has-next" : ""}`, ...hours.map((x, i) => hourCol(x, i === 0))) : null;
   // Textes, état « Maintenant » et parties atteignables pour les 4 heures commençant à o (appelé aussi par wireHomeStrip au calage).
   rain.stripMax = max; rain.stripHours = hours.length; rain.stripBubble = (o) => windowBubble(hours, o);
@@ -535,9 +582,13 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
     const st = steps ? windowSteps(steps, o, lead) : steps;
     const phrase = st?.length === (o === 0 ? HOME_STEPS - lead : HOME_STEPS) ? rainPhrase(st, fmtTime, o === 0 ? data.current.weatherCode : null, homeRisk(data, o), o > 0)
       : st ? { tone: "unknown", title: "Pluie inconnue sur ces 4 heures", detail: "Données incomplètes." }
-      : { tone: "unknown", title: st === undefined ? "Lecture de la pluie…" : "Pluie par quart d'heure indisponible", detail: st === undefined ? "Par quart d'heure, sur 4 heures." : "Les heures ci-dessous restent valables." };
+      : { tone: "unknown", title: st === undefined ? "Lecture de la pluie…" : "Pluie des prochaines heures indisponible", detail: st === undefined ? "Sur 4 heures." : "Les heures ci-dessous restent valables." };
     title.className = `is-${phrase.tone}`; title.textContent = phrase.title; detail.textContent = phrase.detail;
-    if (steps) barsBox.setAttribute("aria-label", `Pluie par quart d'heure : ${st.map((s) => stepText(s, fmtTime)).join(" ; ")}`);
+    if (steps) {
+      const shown = groups.slice(o, o + HOME_HOURS), t = barsTitle(shown); // une heure par groupe
+      cap.querySelector(".home-cap-t").textContent = t;
+      barsBox.setAttribute("aria-label", `${t} : ${shown.map((g) => groupText(g, fmtTime)).join(" ; ")}`);
+    }
     strip?.querySelectorAll(".home-hour").forEach((c, i) => { c.inert = i < o || i >= o + HOME_HOURS; }); // le bout de la 5e heure n'est pas atteignable
     const rt = rain.parentNode?.querySelector(".home-rtrack"); // réglette voisine (dans le fragment, puis dans l'écran)
     if (rt) { rt.setAttribute("aria-valuenow", String(o)); rt.setAttribute("aria-valuetext", where.textContent); }
@@ -761,11 +812,11 @@ export function homeLegend(data, steps) {
         { sym: "baro", text: "Pression au niveau de la mer, station la plus proche", sub: "«\u00a0≈\u00a0»\u00a0: valeur de modèle. Ouvre le baromètre." },
         { sym: "trend", text: "Tendance sur 3\u00a0h environ\u00a0: hausse, stabilité, baisse" },
         { sym: "wind", text: "Vent actuel\u00a0: vitesse, rafales, direction d'où il vient", sub: "Girouette\u00a0: pointe vers où va le vent, nord en haut. Petite girouette des heures\u00a0: direction à l'heure dite. Toucher la pastille du vent\u00a0: carte, calque «\u00a0Vent\u00a0» allumé." } ] },
-      { title: "Pluie par quart d'heure", note: "24 heures, 4 à la fois, en mm", rows: [
-        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${full}, soit ${MINI_MM_FULL}\u00a0mm/h`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. Violette\u00a0: il neige (au moins 0,1\u00a0cm par heure, pluie mêlée comprise)\u00a0; même code sur toutes les barres de pluie de l'appli, comme sur le radar. «\u00a0—\u00a0»\u00a0: donnée absente. Vrais quarts d'heure seulement en France, sur environ 6\u00a0h (Météo-France)\u00a0; au-delà et ailleurs, la pluie de l'heure partagée en 4." },
+      { title: "Pluie par quart d'heure ou par heure", note: "24 heures, 4 à la fois", rows: [
+        { sym: "bars", text: `Échelle fixe\u00a0: barre pleine = ${MINI_MM_FULL}\u00a0mm/h (${full} par quart d'heure)`, sub: "Grise\u00a0: 0\u00a0mm. Rouge\u00a0: échelle dépassée. Violette\u00a0: il neige (au moins 0,1\u00a0cm par heure, pluie mêlée comprise)\u00a0; même code sur toutes les barres de pluie de l'appli, comme sur le radar. «\u00a0—\u00a0»\u00a0: donnée absente. Quatre barres fines dans l'heure\u00a0: vrais quarts d'heure (Météo-France, en France, sur environ 5\u00a0h). Un seul bloc large\u00a0: seule la pluie de l'heure est connue, ou l'heure est sèche." },
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures affichées`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
       { title: "Prévision horaire", note: "24 prochaines heures, 4 à la fois", rows: [
-        { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Quarts d'heure déjà passés de l'heure en cours\u00a0: grisés. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
+        { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Partie déjà passée de l'heure en cours\u00a0: pâlie. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
         { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Heure soulignée\u00a0: toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },

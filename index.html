@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=ee4bba3f">
+<link rel="stylesheet" href="styles.css?v=12a72e31">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -224,7 +224,7 @@
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position), l'heure de l'actualisation et son ancienneté («&nbsp;Actualisé à 18:02 · il y a 12 min&nbsp;», qui avance chaque minute), le temps du moment. Toucher le <strong>ciel</strong> ouvre la carte de la pluie, la <strong>pression</strong> le baromètre, le <strong>vent</strong> la carte des vents. La girouette pointe vers où va le vent.</li>
           <li><strong>Encadré jaune</strong> (pluie ou orage observés près de vous, vent fort…) : sur téléphone, iPhone et iPad, il tient sur une ligne ; la flèche à droite le déplie.</li>
           <li><strong>24 heures</strong>, 4 à la fois : balayer la pluie ou les heures les fait défiler ensemble. La <strong>réglette</strong> dessous y mène directement : une case par heure, les heures affichées en bleu, une heure écrite toutes les 3&nbsp;h, trait = minuit ; toucher ou glisser le doigt. Tant que le doigt est posé, sur la réglette ou en balayant, une bulle montre les heures choisies.</li>
-          <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>24 h</strong>, à droite, ouvre le tableau des 24 prochaines heures, une ligne par heure, pour les comparer d'un coup d'œil (voir «&nbsp;Balade ?&nbsp;»). Quarts d'heure grisés : déjà passés. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
+          <li><strong>En bleu</strong>, au-dessus de la pluie : où sont ces 4 heures («&nbsp;Dans 3 h : de 14:00 à 18:00&nbsp;») ; <strong>↺ Maintenant</strong> y ramène ; <strong>24 h</strong>, à droite, ouvre le tableau des 24 prochaines heures, une ligne par heure, pour les comparer d'un coup d'œil (voir «&nbsp;Balade ?&nbsp;»). Partie pâlie : déjà passée. «&nbsp;demain&nbsp;» au-dessus d'une heure : elle tombe le lendemain.</li>
           <li><strong>Une heure</strong> (soulignée ; toute sa colonne se touche) ouvre «&nbsp;Balade ?&nbsp;» pour partir à cette heure-là.</li>
           <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Toucher une ligne</strong> (le nom du jour est souligné) ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). Pour revenir en haut depuis les 7 jours, la flèche ↑ en bas, à la place du calendrier «&nbsp;7&nbsp;».</li>
@@ -264,13 +264,13 @@
       <details class="howto help-fold">
         <summary><span class="help-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#ico-walk"/></svg></span>Balade ?</summary>
         <ul>
-          <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ (0&nbsp;mm prévu mais une probabilité d'au moins 30&nbsp;% : «&nbsp;Sec, mais pluie possible&nbsp;», «&nbsp;probable&nbsp;» dès 70&nbsp;%, comme sur Ici, jamais «&nbsp;Sec dans l'heure&nbsp;») ; toucher son bandeau déplie le cumul de pluie (le même que le «&nbsp;total&nbsp;» de la frise, avec ses heures), l'explication, puis <strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). Replié, une ligne grise en donne les sujets («&nbsp;Brouillard · nuit&nbsp;»).</li>
+          <li><strong>Ouverte</strong> par le marcheur (départ maintenant) ou en touchant une heure (départ à cette heure-là). Un <strong>verdict</strong> pour l'heure qui suit le départ (0&nbsp;mm prévu mais une probabilité d'au moins 30&nbsp;% : «&nbsp;Sec, mais pluie possible&nbsp;», «&nbsp;probable&nbsp;» dès 70&nbsp;%, comme sur Ici, jamais «&nbsp;Sec dans l'heure&nbsp;») ; toucher son bandeau déplie le cumul de pluie (les mm de la frise, avec leurs heures), l'explication, puis <strong>À savoir</strong> : chaleur, froid, verglas, brouillard, vent fort, UV, nuit, avec les seuils de l'appli (pas officiels). Replié, une ligne grise en donne les sujets («&nbsp;Brouillard · nuit&nbsp;»).</li>
           <li><strong>En haut</strong> : le lieu (épingle rouge = votre position) et ses coordonnées GPS.</li>
           <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (une case par heure, celle du départ en bleu, trait = minuit ; en glissant, une bulle montre l'heure de départ) ; <strong>glisser</strong> le contenu l'avance ou le recule d'une heure ; <strong>↺ maint.</strong>, en haut à droite, revient au départ dans l'heure.</li>
           <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la frise ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
           <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
           <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
-          <li><strong>Frise</strong> : un bâton par quart d'heure, le chiffre = les mm tombés ; «&nbsp;total&nbsp;» à droite du titre = leur somme («&nbsp;—&nbsp;» si un quart d'heure manque). Plein à 0,75 mm, rouge au-delà. Elle couvre souvent un peu plus d'une heure.</li>
+          <li><strong>Frise</strong> : un bâton étroit par vrai quart d'heure, sinon un bloc large pour l'heure entière (comme sur Ici) ; le chiffre = les mm tombés entre les deux heures de l'axe. Plein à 3&nbsp;mm/h, rouge au-delà. Avec des blocs, un <strong>trait bleu</strong> situe votre balade d'une heure. «&nbsp;total&nbsp;» à droite du titre = la somme («&nbsp;—&nbsp;» si un quart d'heure manque) ; pas de total quand un bloc est pluvieux : la balade ne couvre pas ses heures entières.</li>
           <li><strong>⚡ / 💧 sous la frise</strong> : orage ou pluie observés par un aéroport à moins de 50 km, affichés seulement pour un départ dans l'heure. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
           <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
           <li><strong>Orage</strong> : annoncé dès que le modèle principal ou le choix automatique d'Open-Meteo en prévoit un : quelques fausses alertes.</li>
@@ -306,6 +306,7 @@
           <li><strong>«&nbsp;Sec&nbsp;»</strong> = 0 mm prévu. Dès 0,1 mm : au moins «&nbsp;quelques gouttes&nbsp;».</li>
           <li><strong>«&nbsp;Possible&nbsp;»</strong> : probabilité de 30 % ou plus ; <strong>«&nbsp;probable&nbsp;»</strong> : 70 % ou plus. Pour un jour, c'est la probabilité horaire la plus forte, pas celle de toute la journée.</li>
           <li><strong>Neige dans les phrases</strong> : «&nbsp;Au plus quelques flocons&nbsp;» (ou «&nbsp;gouttes ou flocons&nbsp;») au lieu de «&nbsp;quelques gouttes&nbsp;» ; détail d'un jour : «&nbsp;Neige probable : 5,1 mm d'eau sur la journée&nbsp;», «&nbsp;Pluie et neige…&nbsp;» si la neige fait moins de 90 % de l'eau (1 mm d'eau ≈ 0,7 cm de neige, conversion d'Open-Meteo). «&nbsp;mm d'eau&nbsp;» : la neige comptée fondue ; les cm sont sur la ligne au flocon. «&nbsp;Sec, mais pluie possible&nbsp;» reste : la probabilité vaut pour toutes les précipitations.</li>
+          <li><strong>Pluie en barres fines ou en bloc</strong> (Ici, Ailleurs, Balade) : quatre barres fines dans l'heure quand le modèle donne de vrais quarts d'heure (Météo-France, en France, sur environ 5&nbsp;heures) ; un seul bloc large quand on ne connaît que la pluie de l'heure, ou quand l'heure est sèche. La hauteur dit l'intensité, à la même échelle : pleine à 3&nbsp;mm/h.</li>
           <li><strong>Violette = neige</strong> : toute barre de pluie (bâtons, jauges) passe en violet quand il neige, comme sur le radar de la carte : dès 0,1&nbsp;cm dans l'heure, le moment ou le jour (un quart d'heure : au même rythme ramené à l'heure). Pluie et neige mêlées : violet, c'est la neige qui change la sortie. La barre mesure toujours l'eau en mm (la neige comptée fondue) ; rouge (échelle dépassée) l'emporte.</li>
           <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ou un moment du jour (nuit, matin…) ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
@@ -333,7 +334,7 @@
             <li><strong>Vent</strong> : «&nbsp;12 km/h raf. 25&nbsp;», avec une girouette (sa pointe va où va le vent, nord en haut) et la direction d'où il vient en mots («&nbsp;vent du sud-est&nbsp;») ; pour les jours, la direction dominante. Pour un jour, seulement des maxima (vent max, rafales max), jamais une moyenne.</li>
             <li><strong>Température</strong> : minimale et maximale du jour local ; ressenti pour les heures.</li>
             <li><strong>Valeurs d'un jour tirées des heures</strong> : la pluie d'un jour est la somme de ses heures, de 0 h à minuit ; minimale, maximale, ressenti, vent max, rafales max et probabilité sont les extrêmes de ses heures. Le tout vient d'un seul modèle : Météo-France si toutes les heures du jour viennent de lui, sinon ECMWF pour la journée entière. Pourquoi : pour ECMWF au-delà de J+3, les totaux quotidiens fournis par Open-Meteo ne correspondent pas à ses propres heures (constaté le 28/11/2026 : 3 mm tombés un mercredi soir comptés dans le total du jeudi). Ainsi, les 24 heures, les 7 jours et leur détail concordent. Limite : un creux ou un pic entre deux heures n'est pas vu.</li>
-            <li><strong>Pluie heure par heure et par quart d'heure</strong> : la quantité par heure n'a pas été mesurée comme celle du jour ; elle est probablement moins fiable, car une averse décalée d'une heure fausse la ligne. Les vrais quarts d'heure n'existent qu'en France, sur environ 6 heures (AROME) ; au-delà, et ailleurs, c'est la pluie de l'heure partagée en quatre. Ce sont des prévisions, pas un radar : d'où «&nbsp;vers 15:30&nbsp;».</li>
+            <li><strong>Pluie heure par heure et par quart d'heure</strong> : la quantité par heure n'a pas été mesurée comme celle du jour ; elle est probablement moins fiable, car une averse décalée d'une heure fausse la ligne. Les vrais quarts d'heure n'existent qu'en France, sur environ 5 heures (AROME) ; au-delà, et ailleurs, Open-Meteo partage la pluie de l'heure en quatre parts égales : Ici, Ailleurs et Balade la dessinent alors en un seul bloc. Une heure est détaillée quand ses quatre quarts d'heure diffèrent. Ce sont des prévisions, pas un radar : d'où «&nbsp;vers 15:30&nbsp;».</li>
           </ul>
         </details>
         <details class="howto help-fold">
@@ -434,7 +435,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-14T17:41Z" data-v="3bb3f37d">14 décembre 2026 à 18:41</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-15T11:33Z" data-v="4441499d">15 décembre 2026 à 12:33</time></span></p>
   </div>
 </dialog>
 
@@ -457,6 +458,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=da21c446"></script>
+<script type="module" src="app.js?v=d452f1c4"></script>
 </body>
 </html>
