@@ -2,7 +2,7 @@
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
 import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=fd220b1a";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
-import { formatCoords } from "./geo.js?v=a1ac88f4";
+import { formatCoords } from "./geo.js?v=1170f0f9";
 import { modelShort } from "./weather-provider.js?v=bc58d4a4";
 import { ageText, barsTitle, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=85552d0e";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";

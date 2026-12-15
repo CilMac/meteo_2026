@@ -42,7 +42,8 @@ export function validatePlace(p) {
     id: CUSTOM_ID, name, admin1: str(p.admin1, 80), country: str(p.country, 80),
     countryCode: /^[A-Z]{2}$/.test(p.countryCode ?? "") ? p.countryCode : "",
     latitude: p.latitude, longitude: p.longitude, timezone: p.timezone,
-    elevation: typeof p.elevation === "number" ? p.elevation : null,
+    // Le géocodage écrit -9999 quand il ne connaît pas l'altitude (Tromsø, 15/12/2026) : hors des altitudes terrestres = inconnue.
+    elevation: inRange(p.elevation, -500, 9000) ? p.elevation : null,
     // Type de lieu GeoNames donné par le géocodage (« MTS » massif, « PPL » lieu habité, « AIRP » aéroport…), vide si inconnu.
     kind: /^[A-Z0-9]{2,10}$/.test(p.kind ?? "") ? p.kind : "",
   };

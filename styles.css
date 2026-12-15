@@ -709,7 +709,6 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-t { font-weight: 700; white-space: nowrap; } .home-wk-t .is-extreme, .home-wk-w .is-extreme { color: var(--extreme-text); font-weight: 700; }
 .home-wk-r, .home-wk-w { font-size: 14px; line-height: 1.25; } .home-wk-r b { color: var(--muted); font-weight: 600; white-space: nowrap; } .home-wk-r b.is-wet { color: var(--ink); font-weight: 700; }
 .home-wk-r { display: flex; align-items: center; gap: 4px; } /* jauge des mm à gauche (09/12/2026) */
-@media (min-width: 394px) and (max-width: 440px) { .home-wk-grid { column-gap: 6px; } } /* iPhone 402 px : avec la jauge, 8 px d'écart faisaient dépasser le vent de 7 px */
 .home-h-rain { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; } .home-h-rain .home-wk-gauge { height: calc(24px + var(--lift)); margin-block: .5px; } /* jauge des mm de l'heure (10/12/2026) */
 /* Tuile des heures (10/12/2026, demandé) : le contenu remonte de --lift (+ 3 px pris à la ligne « demain ») dans le vide du haut et la ligne des mm
    grandit d'autant : hauteur de la tuile et autres lignes inchangées. Traits entre colonnes en fond, pour qu'ils ne remontent pas. */
@@ -728,7 +727,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-w .nw { white-space: nowrap; } .home-wk-w .vane { width: 16px; height: 16px; margin-right: 2px; vertical-align: -3px; }
 @media (min-width: 500px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 34px repeat(3, minmax(max-content, 1fr)); column-gap: 16px; } } /* Mac, iPad : colonne du ciel et écarts plus larges */
 .home-week .models-line, .home-week .gust-note { margin: 8px 0 0; }
-@media (max-width: 393px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 20px repeat(3, minmax(max-content, 1fr)); column-gap: 3px; } } /* 375 px : avec 8 px d'écart, le vent dépassait de 19 px (constaté le 07/12/2026) */
+@media (max-width: 440px) { .home-wk-grid { grid-template-columns: minmax(max-content, 1.2fr) 20px repeat(3, minmax(max-content, 1fr)); column-gap: 3px; } .home-wk-t { word-spacing: -2.5px; } } /* téléphones : écarts fixes au plus court, l'espace libre est réparti entre les colonnes ; avant (15/12/2026), « 14,8 mm » faisait dépasser le vent de 7 px à 402 px */
 @media (max-width: 374px) { .home-wk-grid { grid-template-columns: auto 20px auto auto minmax(0, 1fr); column-gap: 3px; } .home-wk-w .vane { margin-right: 1px; } /* 320 à 374 px (seuil 350 avant le 07/12/2026) : la colonne du vent débordait */ .home-wk-name, .home-wk-t { font-size: 14px; } .home-wk-r, .home-wk-w { font-size: 13px; } .home-wk-icon { font-size: 17px; } }
 .home-today { font-size: 15px; font-variant-numeric: tabular-nums; } /* carte du bas : lever et coucher, « à / depuis / demain » */
 .home-tm-row { display: flex; justify-content: space-around; align-items: center; gap: 10px; } .home-tm-val { text-align: center; } /* nuit polaire, soleil de minuit : une phrase */
