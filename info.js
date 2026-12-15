@@ -37,7 +37,7 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
     });
   });
   // Mode d'emploi en accordéons (09/12/2026) : à chaque ouverture de l'aide, « En deux mots » seul ouvert
-  const folds = [...$("m-panel-how").querySelectorAll("details.help-fold")];
+  const folds = [...$("m-panel-how").querySelectorAll("details.help-fold"), ...$("m-panel-src").querySelectorAll("details.help-fold")]; // Sources (15/12/2026) : mêmes replis
   const titleOf = (d) => [...d.querySelector("summary").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim(); // sans l'icône
   folds.forEach((d) => foldTip(d, `« ${titleOf(d)} »`));
   const under = $("help-under");

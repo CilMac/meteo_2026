@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=edfab327">
+<link rel="stylesheet" href="styles.css?v=da9e76ba">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -183,13 +183,13 @@
     <h2 id="info-title">À propos de cette application</h2>
     <button type="button" id="info-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
   </div>
-  <!-- Trois boutons sur une ligne (13/12/2026) : deux onglets, puis « Plaquette » (hors de role="tablist") : partage du PDF (feuille de partage d'iOS) ou téléchargement, jamais ouvert dans l'appli (sur iPhone, depuis l'icône, la fenêtre du PDF ne se fermait pas) -->
+  <!-- Trois onglets (15/12/2026) : « Sources » a pris la place du bouton « Plaquette », descendu tout en bas du Guide -->
   <div class="m-tabs">
    <div class="m-tablist" role="tablist" aria-label="Rubriques d'information">
     <button type="button" class="m-tab" role="tab" id="m-tab-home" aria-controls="m-panel-home" aria-selected="false" tabindex="-1" title="Légende de l'écran Ici et Ailleurs : symboles et définitions" hidden>Légende</button>
     <button type="button" class="m-tab" role="tab" id="m-tab-how" aria-controls="m-panel-how" aria-selected="true" title="Mode d'emploi : chaque écran en quelques lignes, puis les détails (Sous le capot)">Guide</button>
+    <button type="button" class="m-tab" role="tab" id="m-tab-src" aria-controls="m-panel-src" aria-selected="false" tabindex="-1" title="Sources : les modèles météo, d'où viennent les données et leur fiabilité mesurée">Sources</button>
    </div>
-    <button type="button" class="m-tab m-link" id="m-pdf" data-src="plaquette.pdf" title="Plaquette de présentation de l'application, en PDF : à partager ou à enregistrer">Plaquette<svg class="m-ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3.5 4 6 1.5 8.5 4M2.5 6.5v3.5h7V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 
   <div class="modal-body">
@@ -317,11 +317,7 @@
 
       <!-- « Sous le capot » (09/12/2026) : un bloc repliable bien visible, fermé à chaque ouverture de l'aide ; ses rubriques sont dedans, repliées elles aussi -->
       <details class="help-under" id="help-under">
-        <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : sources, fiabilité mesurée, technique</span></span></summary>
-        <details class="howto help-fold">
-          <summary>D'où viennent les valeurs</summary>
-          <p>Chaque valeur vient d'un modèle nommé. Pour la France, Météo-France (AROME et ARPEGE) fournit les premiers jours, jusqu'à environ J+3 ; au-delà, c'est ECMWF. Exception : les températures et le ressenti viennent d'ECMWF dès après-demain. Comparées pendant un an aux stations de Météo-France de 6 lieux, ses minimales étaient nettement plus justes deux jours à l'avance (1,5&nbsp;°C d'erreur moyenne contre 2,1) et ses maximales un peu (1,6 contre 1,7) ; pour le lendemain, Météo-France reste meilleur ou égal. Pour le Japon, c'est le modèle fin de la JMA (MSM, mailles d'environ 5&nbsp;km), lui aussi jusqu'à environ J+3, puis ECMWF : le modèle mondial de la JMA (GSM), plus grossier, n'est pas utilisé. Pour le Canada, le modèle GEM, puis ECMWF ; ailleurs, ECMWF seul. ECMWF est pris sur sa grille de 9&nbsp;km, la plus fine qu'il diffuse : c'est la même prévision que sur la grille de 25&nbsp;km, mais le point retenu a une altitude et un trait de côte plus proches des vôtres (mesuré sur les 8 lieux proposés : erreurs presque identiques en plaine). Une ligne «&nbsp;Modèles&nbsp;» le dit sous les 7 jours, avec le jour où le modèle passe le relais («&nbsp;Modèles : températures Météo-France jusqu'au dim 06/12, puis ECMWF · mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF&nbsp;»), et de même dans le détail d'un jour, dans «&nbsp;Balade ?&nbsp;» et sous les 12 heures ; ceux des 24 heures sont dans l'onglet Légende de cette aide («&nbsp;Modèles et sources&nbsp;»). Au Japon, deux limites : la JMA ne fournit pas de vraies valeurs par quart d'heure et ne prévoit pas les orages, comme GEM au Canada ; les rafales y viennent d'ECMWF. Météo-France n'est jamais présenté comme source d'une valeur venant d'un autre modèle.</p>
-        </details>
+        <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : fiabilité, limites, technique</span></span></summary>
         <details class="howto help-fold">
           <summary>Pourquoi 7 jours seulement</summary>
           <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), un trait épais dans «&nbsp;Sur 7 jours&nbsp;» (et «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» dans le détail d'un jour) signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
@@ -395,7 +391,7 @@
           <summary>Appels réseau (tous depuis le navigateur)</summary>
           <ul>
             <li><strong>Prévision</strong> : un appel à Open-Meteo pour Ici, un pour le lieu d'Ailleurs, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays. Variables horaires, quotidiennes et «&nbsp;current&nbsp;», fuseau du lieu.</li>
-            <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 26 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir les 12 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
+            <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 26 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir le tableau des 24 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
             <li><strong>Humidité habituelle</strong> (Balade) : 10 petits appels aux archives d'Open-Meteo (réanalyse ERA5 d'ECMWF, maille d'environ 25&nbsp;km : ce n'est pas une station), un par année des 10 dernières années complètes, de 15 jours avant à 15 jours après la même date ; pour chaque heure locale, le quart, la moitié et les trois quarts des valeurs (25e, 50e et 75e centiles). Gardée dans ce navigateur (<code>meteo.humnorm</code>, 12 lieux au plus, lieu arrondi à 0,1°) et réutilisée à 3 jours près : une normale ne change pas.</li>
             <li><strong>Recherche d'un lieu</strong> : à chaque recherche, jusqu'à 10 résultats.</li>
             <li><strong>Position réelle</strong> (Ici) : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo et vers le service de noms de lieux OpenStreetMap Nominatim (un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, l'écran affiche «&nbsp;Position GPS&nbsp;». Le fuseau est celui de l'appareil. La position n'est pas gardée.</li>
@@ -431,11 +427,73 @@
           </ul>
         </details>
       </details>
+      <!-- Plaquette (15/12/2026, avant : troisième bouton du haut) : partage du PDF ou téléchargement, jamais ouvert dans l'appli (info.js) -->
+      <button type="button" class="m-share" id="m-pdf" data-src="plaquette.pdf" title="Plaquette de présentation de l'application, en PDF : à partager ou à enregistrer"><svg class="m-ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3.5 4 6 1.5 8.5 4M2.5 6.5v3.5h7V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Partager la plaquette (PDF)</button>
+    </section>
+    <!-- Sources (15/12/2026, maquette maquettes/onglet-sources.html) : la météo seulement ; chiffres de scripts/verif-archives.mjs (un an, 6 lieux) -->
+    <section id="m-panel-src" class="srcs" role="tabpanel" aria-labelledby="m-tab-src" tabindex="0" hidden>
+      <p class="src-lead">L'appli ne calcule aucune prévision elle‑même. Elle prend celles des <strong>grands services météo</strong> et dit toujours de qui vient chaque valeur.</p>
+      <h3>Qui prévoit quoi, en France</h3>
+      <table class="src-fr"><thead><tr><th><span class="sr-only">Sujet</span></th><th>Aujourd'hui, demain</th><th>Dans 2 et 3 jours</th><th>Dans 4 à 6 jours</th></tr></thead><tbody><tr><td>Températures<small>et ressenti</small></td><td><span class="src-chip mf">Météo-France</span></td><td colspan=2><span class="src-chip ec">ECMWF</span></td></tr><tr><td>Pluie, neige<small>en mm, en cm</small></td><td colspan=2><span class="src-chip mf">Météo-France</span></td><td><span class="src-chip ec">ECMWF</span></td></tr><tr><td>Vent, ciel<small>et rafales</small></td><td colspan=2><span class="src-chip mf">Météo-France</span></td><td><span class="src-chip ec">ECMWF</span></td></tr><tr><td>Probabilité<small>de pluie, en %</small></td><td colspan=3><span class="src-chip ec">ECMWF</span></td></tr></tbody></table>
+      <p><strong>Météo-France, ce sont deux modèles</strong> qui se relaient : <strong>AROME</strong>, très détaillé, pour environ 2 jours, puis <strong>ARPEGE</strong>, moins détaillé, qui va plus loin. <strong>ECMWF</strong> est le Centre européen de prévision.</p>
+      <p class="src-note">Ce tableau donne la règle générale. Si une heure manque chez un modèle, l'autre prend la journée entière. La ligne « Modèles », sous les 7 jours, dit ce qui est affiché en ce moment.</p>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">🧮</span>Les modèles utilisés</summary>
+      <p>Un modèle découpe l'atmosphère en cases et calcule leur évolution. Plus la <strong>maille</strong> (la taille des cases) est petite, mieux il voit le relief et les côtes.</p>
+      <div class="src-mods">
+      <div class="src-mod"><span class="src-chip mf">AROME · Météo-France</span><div class="f"><span>Maille <b>1,5 km</b></span><span>Portée <b>2 jours</b></span><span>France</span></div><p>Le plus détaillé : il voit mieux une averse locale, un relief ou une côte. Il donne aussi la pluie par quart d'heure, sur environ 5 heures. En contrepartie, il s'arrête au bout de 2 jours environ.</p></div>
+      <div class="src-mod"><span class="src-chip mf">ARPEGE · Météo-France</span><div class="f"><span>Maille <b>11 km</b></span><span>Portée <b>4 jours</b></span><span>Données Europe</span></div><p>Le grand frère d'AROME : moins de détails, mais il couvre toute la planète et va plus loin. Il prend la suite d'AROME au cours de la journée d'après-demain, pour la pluie, le vent et le ciel. Pour les températures, l'appli lui préfère ECMWF, plus juste à cette échéance.</p></div>
+      <div class="src-mod"><span class="src-chip ec">IFS · ECMWF</span><div class="f"><span>Maille <b>9 km</b></span><span>Utilisé <b>jusqu'à 6 jours</b></span><span>Monde</span></div><p>Le modèle du Centre européen. En France, il donne la probabilité de pluie, les températures dès après-demain, et tout le reste dès le quatrième jour.</p></div>
+      <div class="src-mod"><span class="src-chip ot">MSM · JMA</span><div class="f"><span>Maille <b>5 km</b></span><span>Portée <b>environ 3 jours</b></span><span>Japon</span></div><p>Le modèle fin de l'agence météo japonaise.</p></div>
+      <div class="src-mod"><span class="src-chip ot">GEM · Environnement Canada</span><div class="f"><span>Maille <b>2,5 à 15 km</b></span><span>Canada</span></div><p>Trois modèles enchaînés, du plus fin au plus large.</p></div></div></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">🌍</span>Et à l'étranger ?</summary>
+      <table><tbody>
+      <tr><td>Japon</td><td><span class="src-chip ot">JMA</span> jusqu'à environ 3 jours, puis <span class="src-chip ec">ECMWF</span><small>Probabilité et rafales : toujours ECMWF. La JMA ne prévoit pas les orages.</small></td></tr>
+      <tr><td>Canada</td><td><span class="src-chip ot">GEM</span>, puis <span class="src-chip ec">ECMWF</span> s'il manque des valeurs<small>GEM ne prévoit pas les orages.</small></td></tr>
+      <tr><td>Ailleurs</td><td><span class="src-chip ec">ECMWF</span> seul</td></tr></tbody></table>
+      <p class="src-note">Hors de France, il n'y a pas de vraie pluie par quart d'heure : l'écran montre des heures entières.</p>
+      <h4>Une piste pour plus tard : ICON</h4>
+      <p><span class="src-chip ot">ICON · DWD</span> est le modèle du service météo allemand. <strong>L'appli ne l'utilise pas aujourd'hui.</strong> Il existe en deux versions intéressantes :</p>
+      <ul><li><strong>ICON-D2</strong> : maille d'environ 2 km, sur 2 jours, pour l'Europe centrale, Alpes comprises.</li><li><strong>ICON-EU</strong> : maille d'environ 6,5 km, sur 5 jours, pour toute l'Europe.</li></ul>
+      <p>Il apporterait plus de détails dans les Alpes suisses, autrichiennes et italiennes, où l'appli se sert d'ECMWF (9 km). Dans les Alpes françaises, AROME (1,5 km) est déjà plus fin.</p></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">🧭</span>Comment l'appli choisit</summary>
+      <ol><li><strong>Un ordre par pays.</strong> En France : Météo-France d'abord, puis ECMWF.</li><li><strong>Une exception.</strong> Pour les températures et le ressenti en France, ECMWF passe devant dès après-demain, car il s'est montré plus juste.</li><li><strong>Une journée, un seul modèle par sujet.</strong> La minimale et la maximale d'un jour viennent toujours du même modèle.</li><li><strong>Aucun mélange.</strong> L'appli ne fait pas de moyenne entre modèles et ne corrige pas leurs valeurs.</li><li><strong>Rien d'inventé.</strong> Une valeur absente s'affiche « — », jamais 0.</li></ol>
+      <p>La pluie et sa probabilité peuvent donc se contredire, par exemple « 0 mm » et « 63 % » : les mm viennent de Météo-France, le pourcentage d'ECMWF.</p>
+      <h4>Où voir le modèle affiché</h4><ul><li>sous les <strong>7 jours</strong>, sous le <strong>détail d'un jour</strong> et sous le <strong>tableau des 24 heures</strong> ;</li><li>dans <strong>Balade</strong>, « Modèles et précautions » ;</li><li>pour l'écran Ici ou Ailleurs : onglet <strong>Légende</strong>, « Modèles et sources ».</li></ul></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">📡</span>D'où viennent les données</summary>
+      <h4>Ce qui est prévu</h4><ul><li><strong>Les services météo</strong> calculent, plusieurs fois par jour.</li><li><strong>Open-Meteo</strong> rassemble leurs prévisions et les transmet à l'appli.</li></ul>
+      <h4>Ce qui est mesuré ou observé</h4><ul><li><strong>Pression, pluie et orages observés</strong> : les aéroports, par leurs messages METAR, en général toutes les 30 minutes. Si aucune mesure n'est disponible, la pression vient d'un modèle et porte le signe « ≈ ».</li><li><strong>Radar de la carte</strong> : RainViewer, sur les 2 dernières heures.</li></ul>
+      <h4>Ce qui est officiel</h4><ul><li><strong>Vigilances</strong> : lues directement pour le Canada seulement. Ailleurs, l'appli écrit « non confirmée » et donne le lien vers le service officiel.</li></ul></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">🎯</span>À quel point s'y fier</summary>
+      <p>Mesuré en France, sur un an et 6 lieux, avec les modèles que l'appli utilise aujourd'hui.</p>
+      <h4>Températures : erreur moyenne</h4>
+      <div class="src-bars"><div class="g"><span>Demain</span><div class="t"><span class="b"><i style="width:39%"></i>1,3° maxi</span><span class="b"><i style="width:39%"></i>1,3° mini</span></div></div><div class="g"><span>Dans 2 jours</span><div class="t"><span class="b"><i class="ec" style="width:48%"></i>1,6° maxi</span><span class="b"><i class="ec" style="width:45%"></i>1,5° mini</span></div></div><div class="g"><span>Dans 3 jours</span><div class="t"><span class="b"><i class="ec" style="width:51%"></i>1,7° maxi</span><span class="b"><i class="ec" style="width:48%"></i>1,6° mini</span></div></div></div>
+      <p class="src-note">En bleu Météo-France, en orange ECMWF. En montagne, l'erreur est plus grande : à Chamonix, 2,3° sur la minimale et 2,6° sur la maximale à 2 jours.</p>
+      <h4>Pluie : les jours d'au moins 1 mm</h4>
+      <table><thead><tr><th><span class="sr-only">Sujet</span></th><th>Jours de pluie qui avaient été annoncés</th><th>Annonces de pluie pour rien</th></tr></thead><tbody><tr><td>Demain</td><td>82 sur 100</td><td>20 sur 100</td></tr><tr><td>Dans 2 jours</td><td>82 sur 100</td><td>26 sur 100</td></tr><tr><td>Dans 3 jours</td><td>78 sur 100</td><td>30 sur 100</td></tr></tbody></table>
+      <h4>En pratique</h4><ul><li><strong>Jusqu'à 3 jours</strong> : températures et jours de pluie sont de bonnes indications ; la quantité reste approximative.</li><li><strong>De 4 à 6 jours</strong> : gardez la tendance des températures. À 5 jours, les mm ne font pas mieux que d'annoncer « sec » à chaque fois.</li><li><strong>Très fortes pluies</strong> : souvent sous-estimées. À Agay, le 23 janvier 2026, il est tombé 79 mm, pour 10 annoncés la veille. Fiez-vous à la vigilance officielle.</li></ul></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">⚖️</span>Pourquoi ECMWF dès après-demain</summary>
+      <p>Les deux modèles ont été comparés sur les mêmes journées. Voici leur erreur moyenne <strong>deux jours avant</strong> :</p>
+      <div class="src-bars"><div class="g"><span>Minimales</span><div class="t"><span class="b"><i style="width:60%"></i><span class="sr-only">Météo-France : </span>2,1°</span><span class="b"><i class="ec" style="width:43%"></i><span class="sr-only">ECMWF : </span>1,5°</span></div></div><div class="g"><span>Maximales</span><div class="t"><span class="b"><i style="width:49%"></i><span class="sr-only">Météo-France : </span>1,7°</span><span class="b"><i class="ec" style="width:45%"></i><span class="sr-only">ECMWF : </span>1,6°</span></div></div></div>
+      <p class="src-note">En bleu Météo-France, en orange ECMWF. Plus la barre est courte, mieux c'est.</p>
+      <ul><li><strong>L'écart est surtout net l'été</strong> : Météo-France annonçait alors des minimales trop douces de près de 3°.</li><li><strong>Pour demain</strong>, Météo-France fait mieux sur les maximales, et aussi bien sur les minimales : il garde la main.</li><li><strong>Pour la pluie</strong>, aucun des deux ne se détache : rien n'a changé.</li><li><strong>Défaut d'ECMWF</strong> : des maximales trop froides d'environ 1° en moyenne.</li></ul></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">✅</span>Les contrôles effectués</summary>
+      <ul><li><strong>Comment</strong> : les prévisions archivées 1, 2 et 3 jours avant sont comparées à ce que les stations de Météo-France ont mesuré.</li><li><strong>Quand</strong> : du 14 décembre 2025 au 13 décembre 2026.</li><li><strong>Où</strong> : Bar-le-Duc, Agay, Brest, Paris, Chamonix et Toulouse, avec une station à 10 km au plus environ.</li><li><strong>Combien</strong> : environ 2 100 journées pour chaque échéance, les 6 lieux additionnés.</li><li><strong>Au-delà de 3 jours</strong> : d'autres mesures, sur environ 2 ans et demi, ont conduit à arrêter l'appli à 7 jours.</li></ul>
+      <p>Ces contrôles sont faits de temps en temps, à part. L'appli ne se corrige pas toute seule.</p></details>
+
+      <details class="howto help-fold"><summary><span class="help-ico" aria-hidden="true">❓</span>Ce qu'on ne sait pas</summary>
+      <ul><li><strong>Probabilité de pluie, ressenti et pluie heure par heure</strong> : leur fiabilité n'a pas été mesurée.</li><li><strong>Rafales</strong> : elles n'ont pas pu être comparées entre les deux modèles.</li><li><strong>À l'étranger</strong> : la comparaison d'un an ne porte que sur la France.</li><li><strong>Très localement</strong> : un fond de vallée, une rue ou un bord de mer peuvent s'écarter de la prévision. Aucun modèle ne les voit vraiment.</li><li><strong>Une autre année</strong> pourrait donner des écarts un peu différents.</li></ul></details>
     </section>
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-15T14:57Z" data-v="6c9a0368">15 décembre 2026 à 15:57</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-15T15:42Z" data-v="cfc9b601">15 décembre 2026 à 16:42</time></span></p>
   </div>
 </dialog>
 
@@ -458,6 +516,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=8aa25b5a"></script>
+<script type="module" src="app.js?v=670da63e"></script>
 </body>
 </html>
