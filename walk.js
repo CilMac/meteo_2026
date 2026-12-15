@@ -4,8 +4,8 @@
 // Sans dépendance au DOM (tests Node).
 
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
-import { RISK_PCT, probWord } from "./weather-render.js?v=dc80ada6";
-import { modelShort } from "./weather-provider.js?v=32c3cb60";
+import { RISK_PCT, probWord } from "./weather-render.js?v=1ce0973b";
+import { modelShort } from "./weather-provider.js?v=bc58d4a4";
 
 const API = "https://api.open-meteo.com/v1/forecast";
 export const STEP_MS = 15 * 60 * 1000;

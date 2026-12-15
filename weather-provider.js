@@ -27,6 +27,15 @@ export function modelPlan(countryCode) {
   return MODEL_PLANS[countryCode] ?? [LONG_MODEL];
 }
 
+// Températures et ressenti (15/12/2026, choix de l'utilisateur) : en France, ECMWF passe devant dès après-demain (J+2). Mesuré sur un an,
+// 6 lieux, contre les stations Météo-France (scripts/verif-archives.mjs) : minimales 2,1 → 1,5 °C d'erreur moyenne à 2 jours, maximales
+// 1,7 → 1,6 ; à 1 jour, Météo-France (AROME) reste meilleur ou égal. Évite aussi un jour mi-AROME mi-ARPEGE. Pluie et vent : inchangés.
+export const TEMP_LONG_FROM = { FR: 2 };
+export function tempPlan(countryCode, dayIndex) {
+  const models = modelPlan(countryCode), from = TEMP_LONG_FROM[countryCode];
+  return from !== undefined && dayIndex >= from ? [LONG_MODEL, ...models.filter((m) => m !== LONG_MODEL)] : models;
+}
+
 export const MODEL_INFO = {
   meteofrance_seamless: { short: "Météo-France", label: "Météo-France (AROME/ARPEGE, via Open-Meteo)", isMeteoFrance: true },
   ecmwf_ifs: { short: "ECMWF", label: "ECMWF IFS (9 km), via Open-Meteo" },
@@ -158,9 +167,10 @@ export function normalize(raw, place, { now = new Date() } = {}) {
 
   const hourly = raw.hourly.time.map((time, i) => {
     const f = (v) => pick(raw.hourly, v, i, models);
+    const t = (v) => pick(raw.hourly, v, i, tempPlan(place.countryCode, raw.daily.time.indexOf(time.slice(0, 10))));
     return {
       time,
-      temp: f("temperature_2m"), apparent: f("apparent_temperature"),
+      temp: t("temperature_2m"), apparent: t("apparent_temperature"),
       precip: f("precipitation"), precipProb: f("precipitation_probability"),
       wind: f("wind_speed_10m"), gust: f("wind_gusts_10m"), windDir: f("wind_direction_10m"),
       weatherCode: f("weather_code"),
@@ -178,10 +188,11 @@ export function normalize(raw, place, { now = new Date() } = {}) {
   // 3 mm tombés mercredi de 20 h à 23 h comptés dans le total de jeudi ; rafales du jour 22 km/h, celles d'une heure du soir 27).
   // Les 24 heures, l'écran d'accueil, « Balade ? » et le détail du jour lisent les heures : tout concorde ainsi.
   for (const d of daily) {
-    const H = (field, rows, agg) => dayFromHours(d.date, raw.hourly.time, hourlyByModel, models, field, rows, agg);
+    const H = (field, rows, agg, order = models) => dayFromHours(d.date, raw.hourly.time, hourlyByModel, order, field, rows, agg);
+    const warm = tempPlan(place.countryCode, d.dayIndex); // ordre des modèles pour les températures de ce jour
     d.precipSum = H("precip", "ends", "sum");
-    d.tempMax = H("temp", "instants", "max"); d.tempMin = H("temp", "instants", "min");
-    d.apparentMax = H("apparent", "instants", "max"); d.apparentMin = H("apparent", "instants", "min");
+    d.tempMax = H("temp", "instants", "max", warm); d.tempMin = H("temp", "instants", "min", warm);
+    d.apparentMax = H("apparent", "instants", "max", warm); d.apparentMin = H("apparent", "instants", "min", warm);
     d.windMax = H("wind", "instants", "max"); d.gustMax = H("gust", "ends", "max");
     // Probabilité : lignes du jour comme la pluie (« 1 h » → « 24 h »), le premier modèle qui la donne pour toutes ses heures
     // (Météo-France et JMA n'en publient pas : ECMWF ; GEM au Canada). Vérifié le 28/11/2026 : aucune heure manquante (ECMWF, GEM).
