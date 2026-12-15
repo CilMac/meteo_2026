@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=66458af3";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=2abfe129";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=92720f32";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=5a683492";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=a4262bd7";
-import { localToMs, fetchNextHour } from "./walk.js?v=5066aa74";
+import { initWalk } from "./walkui.js?v=97bcadfe";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=7edc1213";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=14263256";
+import { localToMs, fetchNextHour } from "./walk.js?v=4431297e";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=a1ac88f4";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
@@ -340,6 +340,18 @@ initBarometer([
 // Écran d'accueil (25/11/2026) : les 4 heures à venir à la position de l'appareil, au lancement sur téléphone.
 // « Toutes les prévisions » marche tout de suite : la page se charge dessous.
 const homeDlg = $("home");
+// Zone de l'heure et de la batterie sur iPhone (15/12/2026) : iOS 26+ ignore theme-color et prend la couleur d'un élément fixe en haut,
+// sur toute la largeur (WebKit, LocalFrameView::fixedContainerEdges). Nos fenêtres plein écran ne suffisent pas : pour elles, il garde la
+// couleur précédente. D'où une bande invisible par fenêtre (.status-tint), à la couleur de son bandeau.
+for (const id of ["home", "day", "walk", "walk12", "home-map-dlg"]) {
+  const t = document.createElement("div"); t.className = "status-tint"; t.setAttribute("aria-hidden", "true"); $(id).append(t);
+}
+// WebKit ne relit la couleur que si un élément fixe apparaît ou disparaît (ouvrir une fenêtre suffit) : même fenêtre, on en ajoute un, puis on le retire.
+function retint() {
+  const n = document.createElement("div"); n.className = "status-nudge"; n.setAttribute("aria-hidden", "true");
+  homeDlg.append(n); setTimeout(() => n.remove(), 300);
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retint);
 const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : décalage en heures des 4 heures affichées, 0 = maintenant (pageOf : pour quelle prévision)
 const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
 // Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, le bouton du lieu tient lieu de nom
@@ -347,6 +359,7 @@ const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone,
 // Nom court d'un lieu : « Tokyo (Japon) », « Agay » en France (demandé le 08/12/2026). Bouton du lieu d'Ailleurs et « dernier : … » d'Ici.
 function placeShort(p) { return p.country && p.countryCode !== "FR" && p.country !== "France" ? `${p.name} (${p.country})` : p.name; }
 function renderHomeHead(s) {
+  if (homeDlg.classList.contains("is-there") === Boolean(s.here)) retint(); // l'écran change : la zone de l'heure aussi
   homeDlg.classList.toggle("is-there", !s.here);
   homeDlg.setAttribute("aria-label", s.here ? "Météo de maintenant et des 24 prochaines heures, à votre position" : "Météo du lieu choisi");
   // Bouton du bas (06/12/2026, choix B) : sur Ailleurs, « Ici » et, dessous en petit italique gris, le nom de la position (s'il est connu).
@@ -491,7 +504,7 @@ function openHome(mode, { asked = false } = {}) {
   $("home-ask").hidden = mode !== "ask"; homeDlg.classList.toggle("is-ask", mode === "ask");
   if (mode !== "ask") fillHome({ force: false, asked }); // aucun bouton n'est mis au premier plan (autofocus sur le conteneur) : Safari l'entourerait d'un gros contour
 }
-$("home-ask-btn").addEventListener("click", () => { $("home-ask").hidden = true; homeDlg.classList.remove("is-ask"); fillHome(); });
+$("home-ask-btn").addEventListener("click", () => { $("home-ask").hidden = true; homeDlg.classList.remove("is-ask"); retint(); fillHome(); });
 // Ailleurs (06/12/2026, lot 4a) : le même écran, au lieu choisi dans la liste (chargé à la première demande, puis gardé).
 function setView(toThere) {
   if (!homeDlg.open) homeDlg.showModal();

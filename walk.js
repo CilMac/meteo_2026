@@ -274,16 +274,25 @@ export const LEVEL_TONE = { go: "green", light: "yellow", short: "yellow", cauti
 // Meilleurs moments pour sortir : heures vertes, sinon jaunes (jamais orange ni rouge) ; heures qui se suivent, de même couleur et
 // toutes de jour ou toutes de nuit, regroupées ; classées par couleur, puis jour avant nuit, puis la plus proche. Aucune note inventée.
 // rows : [{ start (ms), tone, day (1 jour, 0 nuit, null inconnu = jour) }] → au plus `max` plages { from, to (ms, fin = début + 1 h), tone, night }.
-export function bestSlots(rows, max = 2) {
+// sun ({ kind: "rise" | "set", ms }, facultatif) : lever ou coucher dans l'heure ; elle est alors coupée à cette minute, pour que « de jour »
+// s'arrête au vrai coucher et commence au vrai lever (15/12/2026, demandé). Ce qui est passé à `now` ne compte pas ; une plage bornée par
+// le soleil et à laquelle il reste moins de SUN_SLOT_MIN minutes n'est pas proposée.
+export const SUN_SLOT_MIN = 30;
+export function bestSlots(rows, max = 2, now = -Infinity) {
   const groups = [];
   for (const r of rows) {
     if (r.tone !== "green" && r.tone !== "yellow") continue;
-    const night = r.day === 0, g = groups.at(-1);
-    if (g && g.tone === r.tone && g.night === night && g.to === r.start) g.to = r.start + HOUR_MS;
-    else groups.push({ from: r.start, to: r.start + HOUR_MS, tone: r.tone, night });
+    const end = r.start + HOUR_MS, cut = r.sun && r.sun.ms > r.start && r.sun.ms < end ? r.sun : null;
+    const parts = cut ? [[r.start, cut.ms, cut.kind === "rise"], [cut.ms, end, cut.kind === "set"]] : [[r.start, end, r.day === 0]];
+    for (const [from, to, night] of parts) {
+      const g = groups.at(-1);
+      if (g && g.tone === r.tone && g.night === night && g.to === from) { g.to = to; g.cut ||= Boolean(cut); }
+      else groups.push({ from, to, tone: r.tone, night, cut: Boolean(cut) });
+    }
   }
   const rank = (g) => (g.tone === "green" ? 0 : 2) + (g.night ? 1 : 0);
-  return groups.sort((a, b) => rank(a) - rank(b) || a.from - b.from).slice(0, max);
+  return groups.filter((g) => g.to > now && !(g.cut && g.to - Math.max(g.from, now) < SUN_SLOT_MIN * 60000))
+    .map(({ cut, ...g }) => g).sort((a, b) => rank(a) - rank(b) || a.from - b.from).slice(0, max);
 }
 
 // Barre violette = neige (14/12/2026, maquette maquettes/neige-ecrans.html ; violet = neige du radar de la carte) : une heure, un moment
@@ -417,7 +426,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   if (maxLvl > 0 && kind === "snow") facts.push(`${W.fact} : ${peak < 10 ? fr1(peak) : Math.round(peak)} ${W.unit} (${LEVEL_WORD[maxLvl]}).`);
   // cumul de pluie : à droite du titre de la frise depuis le 09/12/2026 (« total 0,4 mm », stepsTotal) ; la neige en cm reste ici, s'il y en a.
   // Somme des quarts d'heure de la frise (souvent 5, soit 1 h 15 : tous ceux qui touchent l'heure suivant le départ), d'où « approximatif ».
-  if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif pendant la balade : ${fr1(snowSum)} cm.`);
+  if (kind === "snow" && snowSum > 0) facts.push(`Cumul de neige approximatif dans l'heure qui suit le départ : ${fr1(snowSum)} cm.`);
   // probabilité : plus dans les faits depuis le 08/12/2026, elle est dans la tuile humidité | pluie (walkui.js, humProbTile)
   const danger = remarks.some((r) => r.sev === "danger");
   const out = (level, title, text) => ({ level, title, text: later ? `Départ ${departTomorrow ? "demain " : ""}à ${depart} : ${text}` : text, steps, facts, remarks, kind });

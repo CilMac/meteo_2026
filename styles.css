@@ -392,8 +392,8 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-bar { width: 100%; background: var(--rain); border-radius: 6px; }
 .walk-bar.is-over { background: var(--alert-red); }
 .walk-col.is-hour { grid-column: span 4; align-items: stretch; text-align: center; } .walk-col.is-hour .walk-bar-box { width: auto; margin: 0 3px; } /* heure en bloc (15/12/2026) */
-.walk-tl { container-type: inline-size; } .walk-span { position: relative; padding-top: 12px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; } /* trait bleu : l'heure de balade */
-.walk-span::before { content: ""; position: absolute; top: 4px; left: 0; width: var(--w); height: 5px; border-radius: 3px; background: var(--primary); }
+.walk-dep { position: relative; height: 27px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; } /* repère de départ, au milieu d'une heure en bloc (15/12/2026) */
+.walk-dep i { position: absolute; top: 2px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 8px solid var(--primary); } .walk-dep span { position: absolute; top: 12px; transform: translateX(-50%); }
 .walk-val { margin: 3px 0 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .walk-axis { position: relative; height: 24px; border-top: 1.5px solid var(--muted); }
 .walk-tick { position: absolute; top: 0; transform: translateX(-50%); padding-top: 6px; font-size: 12px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -581,7 +581,7 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-when { margin: 2px 110px 0 0; /* place des deux boutons du haut (2 × 50 + 10) */ font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .home-now { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 #home-now { display: flow-root; min-height: 82px; } .home-head { min-height: 27px; } .home-place:empty::before { content: "\00a0"; } /* place gardée pendant la recherche : le bandeau ne saute pas */
-.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 4px 6px; border: 1px solid transparent; border-radius: 16px; background: none; /* 12/12/2026 (demandé) : l'icône seule, sans cadre ni fond (la pastille du 06/12 retirée) ; toujours cliquable, mêmes dimensions */ font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
+.home-icon { font-size: 54px; line-height: 1; } button.home-icon { padding: 4px 6px; border: 1px solid var(--home-edge); border-radius: 14px; background: color-mix(in srgb, var(--surface) 55%, transparent); /* pastille de la pression et du vent : retirée le 12/12/2026, remise le 15/12/2026 (demandé : l'apparence du bouton qu'il est) */ font-family: inherit; color: inherit; cursor: pointer; } button.home-icon:active { transform: scale(.94); } .home-temp { font: 300 68px/1 var(--font-body); letter-spacing: -3px; }
 .home-desc { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; } .home-desc strong { font-size: 18px; font-weight: 600; line-height: 1.25; } .home-desc span { color: var(--muted); font-size: 17px; }
 .home-msg { margin: 10px calc(var(--side) + 6px) 0; color: var(--muted); font-size: 15px; } .home-msg:empty { display: none; }
 .home-body { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; padding: 8px var(--side) 8px; } /* espaces resserrés le 26/11/2026 : tout tient sur iPhone (402 × 874, zones réservées comprises) */
@@ -1067,3 +1067,15 @@ dialog.walk-modal { background: var(--paper); }
 @media (min-width: 700px) { .w12-snowbox { font-size: 17px; } .w12-snowbox small { font-size: 14.5px; } }
 /* Barre violette = neige sur tous les écrans (14/12/2026, maquette maquettes/neige-ecrans.html) ; rouge (échelle dépassée) l'emporte */
 .home-bar.is-snow, .home-wk-gauge > span.is-snow, .walk-bar.is-snow, .home-cap i.is-snow { background: var(--snow-bar); }
+
+/* Couleur de la zone de l'heure sur iPhone (15/12/2026, voir app.js) : bande fixe que WebKit lit sans qu'elle se voie (background-clip: text, sans texte).
+   Plus de 10 px de haut et toute la largeur, sinon WebKit l'ignore ; ni opacité ni display: none. */
+.status-tint { position: fixed; inset: 0 0 auto 0; z-index: 6; height: 12px; background-color: var(--home-top); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+.home.is-ask .status-tint { background-color: var(--paper); }
+.status-nudge { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Balade, température et ressenti sur une ligne (15/12/2026, constaté sur iPhone : « 12° ressenti 11° » passait dessous). */
+@media (max-width: 440px) {
+  .walk-wx-half.walk-wx-temp { flex-wrap: nowrap; gap: 4px; padding: 0; } .walk-wx-temp .walk-wx-t { font-size: 28px; } .walk-wx-temp .walk-wx-feel { font-size: 15px; } .walk-wx-temp .walk-wx-thermo { width: 20px; }
+  .walk-wx-temp.is-long { gap: 3px; } .walk-wx-temp.is-long .walk-wx-t { font-size: 24px; } .walk-wx-temp.is-long .walk-wx-feel { font-size: 14px; } .walk-wx-temp.is-long .walk-wx-thermo { width: 16px; }
+}

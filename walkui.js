@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=5066aa74";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4431297e";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=a1ac88f4";
 import { modelShort } from "./weather-provider.js?v=32c3cb60";
-import { ageText, barsTitle, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=5a683492";
+import { ageText, barsTitle, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=7edc1213";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=dc80ada6";
 
@@ -22,15 +22,17 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // Petite frise : un bâton par vrai quart d'heure, sinon un bloc pour l'heure entière (walkCells, 15/12/2026, maquette maquettes/heure-en-bloc.html) ;
 // même hauteur pour la même intensité (plein à 3 mm/h, rouge au-delà) ; le chiffre = mm tombés dans la case. Dessous, un axe avec les heures
-// placées ENTRE les cases ; dès qu'il y a un bloc, un trait bleu situe l'heure de balade, plus courte que les cases.
+// placées ENTRE les cases ; départ au milieu d'un bloc : une flèche bleue le marque.
 function timeline(cells, fmtTime, start) {
   const n = cells.reduce((a, c) => a + c.n, 0), from = cells[0].from;
   const pos = (t) => ((t - from) / (n * STEP_MS)) * 100; // échelle du temps régulière : une unité = un quart d'heure
   const mmText = (c) => (c.mm === null ? "—" : `${nf1.format(c.mm)}${c.block ? "\u00a0mm" : ""}`);
-  const wrap = el("div", "walk-tl"), blocks = cells.some((c) => c.block), end = start + HOUR_MS;
-  const walk = `balade de ${fmtTime(start)} à ${fmtTime(end)}`;
+  const wrap = el("div", "walk-tl");
+  // Repère de départ (15/12/2026, demandé) : seulement si l'on part au milieu d'une heure en bloc. Jamais de fin : l'appli ne sait pas
+  // combien de temps dure la balade (l'ancien trait « balade de 17:28 à 18:28 » l'affirmait).
+  const dep = cells[0].block && fmtTime(from) !== fmtTime(start) ? `départ ${fmtTime(start)}` : null;
   wrap.setAttribute("role", "img");
-  wrap.setAttribute("aria-label", `${barsTitle(cells).replace("Pluie", "Pluie prévue")} : ${cells.map((c) => `de ${fmtTime(c.from)} à ${fmtTime(c.to)}, ${nf1.format(c.mm)} mm`).join(" ; ")}${blocks ? ` ; ${walk}` : ""}`);
+  wrap.setAttribute("aria-label", `${barsTitle(cells).replace("Pluie", "Pluie prévue")} : ${cells.map((c) => `de ${fmtTime(c.from)} à ${fmtTime(c.to)}, ${nf1.format(c.mm)} mm`).join(" ; ")}${dep ? ` ; ${dep}` : ""}`);
   const cols = el("div", "walk-cols");
   cols.style.setProperty("--n", String(n));
   for (const c of cells) {
@@ -52,11 +54,11 @@ function timeline(cells, fmtTime, start) {
     axis.append(tick);
   }
   wrap.append(cols, axis);
-  if (blocks) {
-    const span = el("div", "walk-span", walk);
-    span.setAttribute("aria-hidden", "true");
-    span.style.marginLeft = `${pos(start)}%`; span.style.setProperty("--w", `${pos(from + HOUR_MS)}cqw`);
-    wrap.append(span);
+  if (dep) {
+    const mark = el("div", "walk-dep"), tip = el("i", ""), label = el("span", "", dep);
+    mark.setAttribute("aria-hidden", "true");
+    tip.style.left = `${pos(start)}%`; label.style.left = `max(24px, ${pos(start)}%)`; // le texte reste dans la tuile, la pointe reste juste
+    mark.append(tip, label); wrap.append(mark);
   }
   return wrap;
 }
@@ -85,6 +87,8 @@ function weatherLine(steps) {
   left.append(ico);
   if (sky) { const lab = el("span", "walk-wx-lab", sky.label); lab.setAttribute("aria-hidden", "true"); left.append(lab); }
   const thermo = el("span", "walk-wx-th"); thermo.innerHTML = THERMO; // texte fixe du code
+  right.classList.add("walk-wx-temp"); // une seule ligne à 402 px ; 7 caractères et plus (« -9° » et « -14° ») : un cran plus petit
+  right.classList.toggle("is-long", t.textContent.length + feel.querySelector("b").textContent.length >= 7);
   right.append(thermo, t, feel);
   r1.append(left, sep, right);
   // Deux moitiés comme la ligne du ciel (14/12/2026, demandé) : à gauche la girouette et « vent de SO » (abrégé : « vent du sud-ouest »
@@ -109,19 +113,19 @@ function weatherLine(steps) {
 // Fenêtre « Les 24 prochaines heures » (07/12/2026, 12 heures ; 24 depuis le 12/12/2026, comme l'écran et les réglettes) : ouverte par la pastille « 24 h » de l'écran.
 // Une ligne par heure (walkHours) : heure (pastille jaune de jour, bleutée de nuit, « demain » sur la première heure du lendemain), ciel,
 // température et ressenti, pluie (barre pleine à 3 mm, rouge au-delà ; neige en cm), probabilité, girouette + vent max + rafales max.
-// Lever ou coucher du soleil : une ligne à part, avant l'heure qui le contient (getSun). En bas : seuils et modèles.
+// Lever ou coucher du soleil : une ligne à part, après l'heure qui le contient (getSun). En bas : seuils et modèles.
 // « Meilleur moment » (13/12/2026, maquette maquettes/quand-sortir.html ; demandé : accordéon replié, première ligne = le verdict seul) :
 // bestSlots sur la couleur de chaque ligne ; dedans, la raison, la plage suivante, la légende des couleurs et la limite de fiabilité.
 const TONE_WORD = { green: "sec", yellow: "quelques gouttes ou pluie possible" }, capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-function bestBox(hours, { fmtTime, isTomorrow }) {
-  const best = bestSlots(hours.map((h) => ({ start: h.start, tone: h.tone, day: h.day })));
-  const hr = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
+function bestBox(hours, { fmtTime, isTomorrow, getSun }) {
+  const now = Date.now();
+  const best = bestSlots(hours.map((h) => ({ start: h.start, tone: h.tone, day: h.day, sun: getSun(h.end) })), 2, now);
+  const hr = (ms) => { const t = fmtTime(ms); return t.endsWith(":00") ? `${Number(t.slice(0, 2))}\u00a0h` : t; }; // « 15:27 » : vrai lever ou coucher du soleil
   // 13/12/2026 (constaté par l'utilisateur : « Ensuite : 17 h – 9 h » alors que cette plage commençait maintenant) : la première heure
   // s'écrit « maintenant », la fin prend « demain » si elle tombe le lendemain, et la seconde plage est dite « D'ici là » quand elle
   // vient avant la meilleure (le classement met le jour avant la nuit, pas l'ordre des heures).
-  const now0 = hours[0]?.start;
   const range = (g) => {
-    const a = g.from === now0 ? "maintenant" : `${isTomorrow(g.from) ? "demain " : ""}${hr(g.from)}`;
+    const a = g.from <= now ? "maintenant" : `${isTomorrow(g.from) ? "demain " : ""}${hr(g.from)}`;
     const b = `${isTomorrow(g.to) && !isTomorrow(g.from) ? "demain " : ""}${hr(g.to)}`;
     return `${a}\u00a0–\u2060\u00a0${b}`; // \u2060 : la plage ne se coupe pas après le tiret (« 9 h – » / « 17 h » à 402 px)
   };
@@ -205,20 +209,6 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
   grid.append(head);
   let prevTomorrow = false, n = 0, nextSun = true;
   for (const h of hours) {
-    const sun = getSun(h.end);
-    if (sun) {
-      const s = el("div", `w12-sun${sun.kind === "rise" ? " is-rise" : ""}`, `${sun.kind === "rise" ? "Lever" : "Coucher"} du soleil à ${sun.time}`);
-      // Prochain lever ou coucher (12/12/2026, demandé) : « - dans 38 min » (format de la tuile du soleil) ; coucher dans l'heure :
-      // gras orangé, même seuil et même couleur que la tuile du soleil de l'écran (DUSK_SOON_MIN)
-      const left = Number.isFinite(sun.ms) ? Math.ceil((sun.ms - Date.now()) / 60000) : NaN;
-      if (nextSun && left >= 1) {
-        nextSun = false;
-        s.append(`\u00a0-\u00a0dans ${durationText(left)}`);
-        if (sun.kind === "set" && left <= DUSK_SOON_MIN) s.classList.add("is-soon");
-      }
-      s.setAttribute("role", "row");
-      grid.append(s);
-    }
     // 12/12/2026 (demandé) : fond pâle une ligne sur deux ; toute la ligne ouvre Balade à cette heure (même règle que les heures
     // de l'écran : la première ligne = départ dans l'heure, les suivantes = départ à l'heure écrite)
     const first = n === 0, row = el("div", `w12-row w12-go${n++ % 2 === 0 ? " is-alt" : ""}`);
@@ -260,6 +250,21 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     c5.title = from ? `Vent ${from}` : "Direction inconnue";
     c5.setAttribute("aria-label", `Vent max ${num0(h.wind)} km/h, rafales ${num0(h.gust)} km/h, ${from ? `vent ${from}` : "direction inconnue"}`);
     grid.append(row);
+    // Lever ou coucher : après la ligne qui le contient (« 15 h » = de 15 h à 16 h : coucher à 15:27 dessous, 15/12/2026, demandé)
+    const sun = getSun(h.end);
+    if (sun) {
+      const s = el("div", `w12-sun${sun.kind === "rise" ? " is-rise" : ""}`, `${sun.kind === "rise" ? "Lever" : "Coucher"} du soleil à ${sun.time}`);
+      // Prochain lever ou coucher (12/12/2026, demandé) : « - dans 38 min » (format de la tuile du soleil) ; coucher dans l'heure :
+      // gras orangé, même seuil et même couleur que la tuile du soleil de l'écran (DUSK_SOON_MIN)
+      const left = Number.isFinite(sun.ms) ? Math.ceil((sun.ms - Date.now()) / 60000) : NaN;
+      if (nextSun && left >= 1) {
+        nextSun = false;
+        s.append(`\u00a0-\u00a0dans ${durationText(left)}`);
+        if (sun.kind === "set" && left <= DUSK_SOON_MIN) s.classList.add("is-soon");
+      }
+      s.setAttribute("role", "row");
+      grid.append(s);
+    }
   }
   return grid;
 }
@@ -347,50 +352,55 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   };
   const nowBtn = $("walk-now"), dlg = $("walk"), body = $("walk-body"), main = $("walk-main"), rest = $("walk-rest"), when = $("walk-when"), rt = $("walk-rtrack"), win = $("walk-rwin");
   let rlab = $("walk-rlab"); // heures au-dessus de la réglette, remplacées à chaque dessin
-  // Départ : « maintenant + offset heures », ou une heure fixe (anchor, ms) choisie en touchant une heure de « Lieu actuel ».
-  let cache = null, seq = 0, offset = 0, anchor = null, tlHelpOpen = false, moreOpen = false, verdictOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
-  const startMs = () => anchor ?? Date.now() + offset * HOUR_MS;
-  const latestMs = () => Date.now() + MAX_OFFSET_H * HOUR_MS;
+  // Départ : maintenant (anchor null) ou une heure pile du lieu (anchor, ms), choisie sur la réglette, en glissant ou en touchant une heure.
+  let cache = null, seq = 0, anchor = null, tlHelpOpen = false, moreOpen = false, verdictOpen = false, stormHelpOpen = false; // l'explication de la frise reste ouverte d'un départ à l'autre
+  const startMs = () => anchor ?? Date.now();
 
-  // Réglette des 24 heures de départ (07/12/2026, comme celle de l'écran) : 25 cases d'une heure à partir de l'ouverture
-  // (case 0 = « dans l'heure », case 24 = départ dans 24 h) ; la barre bleue = l'heure de départ, le trait = minuit.
+  // Réglette des départs : case 0 = maintenant, puis les 24 heures pile qui suivent (15/12/2026, demandé ; avant : maintenant + N heures,
+  // donc 17:28, 18:28…, et presque toujours deux heures en bloc sur la frise). Même dessin que celle d'Ici : une case par heure, l'heure
+  // écrite au début de sa case.
   const SLOTS = MAX_OFFSET_H + 1;
   let over12 = false; // Balade ouverte depuis une ligne du tableau des 24 heures (12/12/2026)
-  let t0 = Date.now(); // début de la réglette : l'ouverture de la fenêtre
-  const pos = (start) => Math.max(0, Math.min(MAX_OFFSET_H, (start - t0) / HOUR_MS)); // place du départ, en heures (fractionnaire pour une heure touchée)
-  const slot = () => (anchor === null ? offset : Math.floor(pos(anchor)));
+  let first = 0; // première heure pile (heure du lieu) après le dessin de la réglette = case 1
+  const nextHour = (ms) => { // par quarts d'heure : fuseaux à la demi-heure ou aux trois quarts d'heure
+    let t = (Math.floor(ms / 900000) + 1) * 900000;
+    for (let i = 0; i < 4 && !fmtTime(t).endsWith(":00"); i++) t += 900000;
+    return t;
+  };
+  const slotMs = (k) => first + (k - 1) * HOUR_MS; // k ≥ 1
+  const slot = () => (anchor === null ? 0 : Math.max(0, Math.min(MAX_OFFSET_H, Math.round((anchor - first) / HOUR_MS) + 1)));
   // 25 cases (12/12/2026, maquette maquettes/reglettes-harmonisees.html) : la case bleue = celle du départ (calée, même pendant le glissé).
   const placeWin = (f) => { win.style.left = `${(Math.max(0, Math.min(MAX_OFFSET_H, Math.round(f))) / SLOTS) * 100}%`; };
   function drawRuler() {
+    first = nextHour(Date.now());
     win.style.width = `${100 / SLOTS}%`;
     if (!win.firstChild) win.append(el("i"));
     rt.querySelector(".home-rcells")?.remove(); rt.prepend(rulerCells(SLOTS));
     rt.querySelectorAll(".home-rmid").forEach((m) => m.remove());
-    // minuit dans le fuseau du lieu : premier instant « demain » (isTomorrow est monotone), à la minute près
-    const end = t0 + SLOTS * HOUR_MS;
-    if (isTomorrow(end)) {
-      let lo = t0, hi = end;
-      while (hi - lo > 60000) { const m = (lo + hi) / 2; if (isTomorrow(m)) hi = m; else lo = m; }
-      const x = ((hi - t0) / (SLOTS * HOUR_MS)) * 100, line = el("div", "home-rmid");
-      line.style.left = `${x}%`; rt.append(line);
-    }
-    // une heure toutes les 3 h, à sa place exacte (la réglette part de l'ouverture, pas d'une heure pleine) ; quarts d'heure pour les fuseaux à la demi-heure
-    const marks = [];
-    for (let ms = Math.ceil(t0 / 900000) * 900000; ms < end; ms += 900000) {
-      const [hh, mm] = fmtTime(ms).split(":"), h = Number(hh);
-      if (mm === "00" && h % 3 === 0) marks.push({ x: (ms - t0) / (SLOTS * HOUR_MS), text: `${h} h`, mid: h === 0 });
+    const marks = []; // une heure toutes les 3 h ; trait à minuit
+    for (let k = 1; k < SLOTS; k++) {
+      const h = Number(fmtTime(slotMs(k)).slice(0, 2)), x = k / SLOTS;
+      if (h % 3 === 0) marks.push({ x, text: `${h} h`, mid: h === 0 });
+      if (h === 0) { const line = el("div", "home-rmid"); line.style.left = `${x * 100}%`; rt.append(line); }
     }
     rlab.replaceWith(rlab = Object.assign(rulerTicks(marks), { id: "walk-rlab" }));
   }
+  // Balade restée ouverte au passage d'une heure pile : la réglette repart de maintenant ; un départ prévu à cette heure devient « maintenant ».
+  function roll() {
+    if (rd || g || first > Date.now()) return false;
+    if (anchor !== null && anchor <= Date.now()) anchor = null;
+    drawRuler(); load();
+    return true;
+  }
 
   function syncStepper(start) {
-    const isNow = anchor === null && offset === 0;
+    const isNow = anchor === null;
     const day = isTomorrow(start) ? "demain " : "";
     // Sur la ligne du titre (07/12/2026) : « départ à 21:00 » ; le lieu est dans la pilule de retour, plus répété ici.
     when.textContent = isNow ? "départ dans l'heure" : `départ ${day}à ${fmtTime(start)}`;
     // Départ décalé (08/12/2026, demandé ; format de la tuile du soleil) : « départ à 19:04 - dans 1 h 02 min », en gris après l'heure.
-    // Réglette : départ = maintenant + N heures, donc « dans N h » rond ; heure touchée : départ fixe, compte qui baisse (minuteur ci-dessous).
-    const left = anchor === null ? offset * 60 : Math.ceil((anchor - Date.now()) / 60000);
+    // Le minuteur ci-dessous le fait baisser.
+    const left = isNow ? 0 : Math.ceil((anchor - Date.now()) / 60000);
     if (!isNow && left >= 1) when.append(el("span", "walk-left", `\u00a0-\u00a0dans ${durationText(left)}`));
     const place = getHere(), name = place?.name ?? "";
     // Ouverte depuis une ligne du tableau (12/12/2026, demandé) : il reste dessous, le retour y mène (« 24 h » + le lieu en petit) ;
@@ -405,9 +415,9 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   }
   // Compte à rebours d'un départ fixé (heure touchée) : en-tête relu juste après chaque changement de minute, tant que Balade est ouvert.
   let tick = null;
-  const tickLeft = () => { clearTimeout(tick); if (!dlg.open) return; tick = setTimeout(() => { if (dlg.open && anchor !== null && anchor > Date.now()) syncStepper(startMs()); tickLeft(); }, 60000 - (Date.now() % 60000) + 50); };
+  const tickLeft = () => { clearTimeout(tick); if (!dlg.open) return; tick = setTimeout(() => { if (dlg.open && !roll() && anchor !== null) syncStepper(startMs()); tickLeft(); }, 60000 - (Date.now() % 60000) + 50); };
   // Retour dans l'appli (13/12/2026) : le minuteur était suspendu pendant l'absence ; « dans 3 h 28 min » d'un départ fixé (heure touchée) est remis à l'heure tout de suite, comme le fait le minuteur.
-  document.addEventListener("visibilitychange", () => { if (document.hidden || !dlg.open) return; if (anchor !== null) syncStepper(startMs()); tickLeft(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden || !dlg.open) return; if (!roll() && anchor !== null) syncStepper(startMs()); tickLeft(); });
 
   // Alerte orage : « i » à côté du titre, qui ouvre une explication sur sa fiabilité. Aucun taux inventé : il n'a pas été mesuré.
   function stormHelp(storm, title, verdict) {
@@ -507,7 +517,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       help.hidden = !tlHelpOpen;
       const lines = [
         "Bâton étroit = un vrai quart d'heure ; bloc large = une heure entière, quand le modèle ne donne pas mieux ou qu'elle est sèche.",
-        "Le chiffre = les mm d'eau tombés entre les deux heures de l'axe. Trait bleu : votre balade, parfois plus courte que les heures en bloc.",
+        "Le chiffre = les mm d'eau tombés entre les deux heures de l'axe. Flèche bleue : votre départ, s'il tombe au milieu d'une heure en bloc.",
         `Plein = ${FULL_MMH} mm/h (${nf2.format(FULL_MMH / 4)} mm en 15 min, même échelle que l'écran) ; rouge = davantage.`,
       ];
       if (snowy) lines.push(`Neige comptée en eau : 1 mm d'eau ≈ ${nf1.format(SNOW_CM_PER_MM)} cm de neige.`);
@@ -558,12 +568,12 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     return { state: "loading", q: null };
   }
 
-  // Affiche le verdict de l'heure qui commence à « maintenant + offset heures », à partir des données en mémoire.
+  // Affiche le verdict de l'heure qui suit le départ, à partir des données en mémoire.
   function show() {
     const start = startMs();
     syncStepper(start);
     const at = hourlyAt(cache.hourly, start);
-    const ctx = { ...at, probModel: at.src?.prob ?? null, depart: anchor !== null || offset > 0 ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
+    const ctx = { ...at, probModel: at.src?.prob ?? null, depart: anchor !== null ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
     // pluie observée EN CE MOMENT par une station proche (pas « dans l'heure passée ») : ne vaut que pour un départ maintenant
     ctx.observedWet = ctx.depart === null && (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
     const advice = walkAdvice(cache.rows, { ...ctx, fmtTime }, start);
@@ -573,7 +583,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const pe = (cache.hourly ?? []).find((e) => e.t > start && e.t <= start + HOUR_MS);
     const hh = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
     const probHours = pe && at.prob !== null ? `${hh(pe.t - HOUR_MS)}\u00a0→\u00a0${hh(pe.t)}` : null;
-    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null && offset === 0, { prob: at.prob, probHours, norm: normAt(start) });
+    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null, { prob: at.prob, probHours, norm: normAt(start) });
   }
 
   const say = (p) => { main.replaceChildren(p); rest.replaceChildren(); };
@@ -597,32 +607,15 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     }
   }
 
-  // Avance ou recule le départ de d heures (borné : maintenant … 24 h). Renvoie false si rien ne change (bout atteint).
-  const step = (d) => {
-    if (!d) return false;
-    if (anchor === null) {
-      const o = Math.min(MAX_OFFSET_H, Math.max(0, offset + d));
-      if (o === offset) return false;
-      offset = o;
-    } else {
-      let t = anchor + d * HOUR_MS;
-      if (t <= Date.now()) { anchor = null; offset = 0; } // l'heure est déjà commencée : on part « maintenant »
-      else {
-        while (t > latestMs() + 60000) t -= HOUR_MS; // une minute de marge : la dernière heure reste atteignable
-        if (t === anchor) return false;
-        anchor = t;
-      }
-    }
+  // Va à la case k de la réglette (0 = maintenant). Renvoie false si rien ne change (bout atteint).
+  const goSlot = (k) => {
+    k = Math.max(0, Math.min(MAX_OFFSET_H, k));
+    if (k === slot()) return false;
+    anchor = k && slotMs(k) > Date.now() ? slotMs(k) : null;
     load();
     return true;
   };
-  // Va à la case k de la réglette (0 = dans l'heure).
-  const goSlot = (k) => {
-    if (k > 0) return step(Math.min(MAX_OFFSET_H, k) - slot());
-    if (anchor === null && offset === 0) return false;
-    anchor = null; offset = 0; load();
-    return true;
-  };
+  const step = (d) => goSlot(slot() + d);
 
   // Glisser le contenu (comme l'écran et le détail d'un jour) : il suit le doigt ; lâché au-delà d'un quart de la largeur,
   // ou d'un geste vif, il sort d'un côté et le départ suivant (ou précédent) entre de l'autre. Au bout, il revient en place.
@@ -642,7 +635,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       slideBack();
     }, 140);
   };
-  const canStep = (d) => (d < 0 ? anchor !== null || offset > 0 : startMs() + HOUR_MS <= latestMs() + 60000);
+  const canStep = (d) => (d < 0 ? slot() > 0 : slot() < MAX_OFFSET_H);
   let g = null;
   body.addEventListener("pointerdown", (e) => { if (e.button) return; g = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId, lx: e.clientX, lt: performance.now(), vx: 0 }; });
   body.addEventListener("pointermove", (e) => {
@@ -703,10 +696,10 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   // Bulle pendant le glissé (12/12/2026, demandé) : l'heure de départ de la case sous le doigt, disparaît au lâcher.
   const bubble = rulerBubble(rt.parentNode);
   const drag = (cx) => {
-    const f = fromX(cx), k = Math.round(f), dep = Date.now() + k * HOUR_MS;
+    const f = fromX(cx), k = Math.round(f), dep = slotMs(k);
     placeWin(f);
     if (k === 0) bubble.show("Maintenant", "départ dans l'heure", 0.5 / SLOTS);
-    else bubble.show(`départ à ${fmtTime(dep)}`, `${isTomorrow(dep) ? "demain · " : ""}dans ${k}\u00a0h`, (k + 0.5) / SLOTS);
+    else bubble.show(`départ à ${fmtTime(dep)}`, `${isTomorrow(dep) ? "demain · " : ""}dans ${durationText(Math.max(1, Math.ceil((dep - Date.now()) / 60000)))}`, (k + 0.5) / SLOTS);
   };
   rt.addEventListener("pointerdown", (e) => { if (e.button) return; rd = true; try { rt.setPointerCapture(e.pointerId); } catch { /* idem */ } drag(e.clientX); });
   rt.addEventListener("pointermove", (e) => { if (rd) drag(e.clientX); });
@@ -762,15 +755,14 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici
     const models = walkSources(steps, { prob: hours.find((h) => h.probSrc)?.probSrc ?? null });
     if (models) notes.append(el("li", "", models));
-    b12.replaceChildren(...[bestBox(hours, { fmtTime, isTomorrow }), snowBox(hours, { fmtTime, isTomorrow })].filter(Boolean), hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
+    b12.replaceChildren(...[bestBox(hours, { fmtTime, isTomorrow, getSun }), snowBox(hours, { fmtTime, isTomorrow })].filter(Boolean), hoursTable(hours, { fmtTime, isTomorrow, getSun }), notes);
   }
   $("walk12-close").addEventListener("click", () => d12.close());
   d12.addEventListener("close", () => { seq12++; clearInterval(tick12); if (from12) (from12.isConnected ? from12 : document.querySelector("#home .home-12h-btn"))?.focus(); }); // écran redessiné entre-temps : la nouvelle pastille
 
   let returnFocus = null;
   const start = (at) => { // départ à l'instant `at` (ms) ; passé ou déjà commencé : « dans l'heure »
-    t0 = Date.now();
-    anchor = Number.isFinite(at) && at > t0 ? Math.min(at, latestMs()) : null; offset = 0;
+    anchor = Number.isFinite(at) && at > Date.now() ? at : null;
     ++anim; paint("none", 0, "");
     drawRuler();
   };
@@ -789,7 +781,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   $("walk-close").addEventListener("click", () => dlg.close());
   // Carte depuis une tuile (09/12/2026) : à l'heure du départ (null = « dans l'heure » : maintenant). Le « i » de la frise garde son rôle ;
   // un toucher juste après un glissé est déjà avalé (écouteur en phase de capture plus haut).
-  const mapFrom = (z) => { if (openMap) openMap(z.dataset.map, anchor === null && offset === 0 ? null : startMs(), z); };
+  const mapFrom = (z) => { if (openMap) openMap(z.dataset.map, anchor === null ? null : startMs(), z); };
   body.addEventListener("click", (e) => { const z = e.target.closest("[data-map]"); if (z && !e.target.closest("button, a, summary")) mapFrom(z); });
   body.addEventListener("keydown", (e) => { const z = e.target.closest?.("[data-map]"); if (z && e.target === z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mapFrom(z); } });
   // « ↺ Maintenant » (08/12/2026) : retour d'un coup au départ dans l'heure ; le focus passe à la réglette (le bouton disparaît).
