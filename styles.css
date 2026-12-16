@@ -380,24 +380,19 @@ dialog.walk-modal { --side: max(18px, calc((100% - 480px) / 2)); width: 100vw; m
 .walk-storm-help { margin: 8px 0 4px; padding-left: 30px; }
 .walk-title .walk-storm-btn { vertical-align: middle; margin-left: 4px; }
 .walk-rain { margin: 0 0 10px; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); } /* frise de pluie dans le même cadre que la tuile météo (08/12/2026) */
-.walk-rain .walk-sub-row { margin-top: 0; }
-.walk-rain .walk-sub { flex-wrap: wrap; } .walk-rain .walk-sub-txt { white-space: nowrap; } /* titre jamais coupé : s'il ne reste pas la place, le total passe dessous (402 px) */
-.walk-rain .walk-sub.is-long { flex-wrap: nowrap; letter-spacing: -.01em; } .walk-sub.is-long .walk-sub-txt { white-space: normal; } @media (max-width: 440px) { .walk-rain .walk-sub.is-long { font-size: 14.5px; } } /* titre long (15/12/2026) : jamais sous le parapluie */
-.walk-total { align-self: center; margin-left: 4px; font-size: 14px; font-weight: 400; color: var(--muted); white-space: nowrap; } /* « total 0,4 mm » à droite du titre de la frise (09/12/2026) */
+.walk-rain .walk-sub-row { margin-top: 0; gap: 2px; } .walk-sub-txt { letter-spacing: -.015em; } /* « Pluie faible à modérée jusque vers 17 h » sur une ligne à 402 px (16/12/2026) */
 .walk-rain .walk-sub { display: inline-flex; align-items: flex-start; gap: 6px; line-height: 1.3; font-size: 15.5px; font-weight: 600; color: var(--ink); } .walk-sub-ico { width: 19px; height: 19px; margin-top: 0.5px; } /* titre plus lisible, parapluie (08/12/2026, demandé) */
-.walk-tl { padding: 6px 22px 0; } /* marges : place pour la première et la dernière heure de l'axe, centrées sur les bords */
-.walk-cols { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); align-items: end; }
-.walk-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.walk-bar-box { width: 22px; height: 64px; display: flex; align-items: flex-end; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 6px; overflow: hidden; }
 .walk-bar { width: 100%; background: var(--rain); border-radius: 6px; }
+/* Tuile de pluie (16/12/2026, C2) : l'heure du départ deux fois plus large, encadrée de bleu, puis 4 heures plus pâles */
+.walk-ahead { display: grid; grid-template-columns: 1.9fr repeat(4, minmax(0, 1fr)); margin: 6px -6px 0; text-align: center; font-variant-numeric: tabular-nums; }
+.walk-ah { min-width: 0; padding: 4px 0 5px; border: 1.5px solid transparent; border-radius: 10px; } .walk-ah.is-dep { border-color: var(--precip-border); background: var(--precip-sel); }
+.walk-ah-h { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--muted); white-space: nowrap; } .walk-ah-h.is-mid, .is-dep > .walk-ah-h { color: var(--primary); font-weight: 700; } .walk-ah-h b { color: var(--ink); }
+.walk-ah-box { position: relative; display: flex; gap: 2px; height: 44px; margin: 3px 4px 4px; } .is-dep .walk-ah-box { gap: 4px; }
+.walk-ah-box > i { flex: 1; display: flex; align-items: flex-end; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent); } .is-dep .walk-ah-box > i { background: var(--surface); }
+.walk-ah .walk-bar { border-radius: inherit; } .walk-ah:not(.is-dep) .walk-bar { opacity: .65; }
+.walk-ah-box > u { position: absolute; inset: 0 auto 0 0; background: var(--precip-sel); opacity: .7; } /* partie déjà écoulée de l'heure en cours */
+.walk-ah-q { display: flex; gap: 4px; margin: 0 4px; } .walk-ah-q b { flex: 1; } .walk-ah-q b, .walk-ah-mm { display: block; font-size: 13px; line-height: 1.35; letter-spacing: -.01em; white-space: nowrap; } .walk-ah b.is-dry { color: var(--muted); font-weight: 500; }
 .walk-bar.is-over { background: var(--alert-red); }
-.walk-col.is-hour { grid-column: span 4; align-items: stretch; text-align: center; } .walk-col.is-hour .walk-bar-box { width: auto; margin: 0 3px; } /* heure en bloc (15/12/2026) */
-.walk-dep { position: relative; height: 27px; color: var(--primary); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; } /* repère de départ, au milieu d'une heure en bloc (15/12/2026) */
-.walk-dep i { position: absolute; top: 2px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 8px solid var(--primary); } .walk-dep span { position: absolute; top: 12px; transform: translateX(-50%); }
-.walk-val { margin: 3px 0 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.walk-axis { position: relative; height: 24px; border-top: 1.5px solid var(--muted); }
-.walk-tick { position: absolute; top: 0; transform: translateX(-50%); padding-top: 6px; font-size: 12px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.walk-tick::before { content: ""; position: absolute; top: 0; left: 50%; width: 1.5px; height: 5px; margin-left: -0.75px; background: var(--muted); }
 .walk-facts { margin: 12px 0 0; padding-left: 20px; font-size: 14px; }
 .walk-h { margin: 16px 0 4px; font: 700 15px/1.3 var(--font-body); }
 .modal-body .walk-remarks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -941,8 +936,8 @@ span.pl-pick { cursor: default; }
   dialog.walk-modal .walk-wx { padding: 14px 18px; font-size: 18.5px; } dialog.walk-modal .walk-wx-ico { font-size: 38px; }
   dialog.walk-modal .walk-hp-t, dialog.walk-modal .walk-rain .walk-sub { font-size: 18.5px; } dialog.walk-modal .walk-hp-ico { width: 22px; height: 22px; }
   dialog.walk-modal .walk-hp-dial { width: min(150px, 100%); } dialog.walk-modal .walk-hp-v { font-size: 25px; }
-  dialog.walk-modal .walk-total { font-size: 16.5px; } dialog.walk-modal .walk-bar-box { width: 28px; height: 84px; }
-  dialog.walk-modal .walk-val { font-size: 15.5px; } dialog.walk-modal .walk-tick { font-size: 14px; } dialog.walk-modal .walk-axis { height: 28px; }
+  dialog.walk-modal .walk-ah-box { height: 64px; } dialog.walk-modal .walk-ah-h { font-size: 16.5px; }
+  dialog.walk-modal .walk-ah-q b, dialog.walk-modal .walk-ah-mm { font-size: 16px; }
   dialog.walk-modal .home-rticks { height: 21px; font-size: 14px; line-height: 17px; }
   dialog.walk-modal .walk-more > summary, dialog.walk-modal .walk-facts { font-size: 16.5px; }
   dialog.walk-modal .home-today .sun { font-size: 24px; } dialog.walk-modal .home-today .home-sun-w { font-size: 18px; } dialog.walk-modal .home-today .home-moon { width: 30px; height: 28px; }

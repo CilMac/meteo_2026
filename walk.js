@@ -11,6 +11,7 @@ const API = "https://api.open-meteo.com/v1/forecast";
 export const STEP_MS = 15 * 60 * 1000;
 export const WINDOW_MS = 60 * 60 * 1000;
 export const MAX_OFFSET_H = 24;   // on peut avancer le départ jusqu'à 24 h (les 24 heures de l'écran d'accueil, 06/12/2026 ; 12 h avant)
+export const AHEAD_HOURS = 5;     // heures montrées dans la tuile de pluie de Balade : celle du départ et les 4 suivantes (16/12/2026)
 export const MIN_STEPS = 3;       // en dessous, la fenêtre est trop pauvre pour conclure
 export const WET_MM = 0.1;        // pluie : cumul d'un pas de 15 min à partir duquel il « pleut » (0,4 mm/h)
 export const LIGHT_MMH = 1;       // pluie < 1 mm/h : faible ; < 4 mm/h : modérée ; au-delà : forte (seuils propres à l'application, pas des seuils officiels)
@@ -85,8 +86,8 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
     minutely_15: Object.values(MINUTELY).join(","),
     // 4 quarts d'heure passés (09/12/2026, était 1) : la ligne de l'heure en cours des « 12 h » additionne ses 4 quarts ; avec un seul,
     // elle restait à « — » dès 15 min passées. Les autres calculs (verdict, écran) ne lisent que les pas après maintenant.
-    past_minutely_15: "4", forecast_minutely_15: String((MAX_OFFSET_H + 2) * 4),
-    hourly: Object.values(HOURLY).join(","), forecast_hours: String(MAX_OFFSET_H + 2),
+    past_minutely_15: "4", forecast_minutely_15: String((MAX_OFFSET_H + AHEAD_HOURS + 1) * 4),
+    hourly: Object.values(HOURLY).join(","), forecast_hours: String(MAX_OFFSET_H + AHEAD_HOURS + 1),
     models: models.join(","),
     timezone: "GMT", wind_speed_unit: "kmh",
   });
@@ -327,6 +328,25 @@ export function walkCells(steps, rows, isHourEnd) {
     else out.push({ from: s.t - STEP_MS, to: s.t, block, n: 1, mm: s.mm, snow: s.snow });
   }
   return out;
+}
+// Tuile de pluie de Balade (16/12/2026, maquette maquettes/balade-pluie-compacte.html, choix C2) : l'heure du départ puis les suivantes,
+// en heures entières du lieu { from, to, quarters (4 pas), block, mm, snow, past }. block : l'heure n'est connue qu'en entier (ou sèche),
+// même règle que walkCells. past : part de la première heure déjà écoulée au départ (0 à 1). Pas manquant : mm null, jamais 0.
+export function walkAhead(rows, start, isHourEnd, count = AHEAD_HOURS) {
+  const HOUR = 4 * STEP_MS, split = splitHours(rows), byT = new Map((rows ?? []).map((r) => [r.t, r]));
+  const first = (Math.floor(start / STEP_MS) + 1) * STEP_MS; // fin du quart d'heure du départ
+  const end = [0, 1, 2, 3].map((k) => first + k * STEP_MS).find(isHourEnd);
+  if (!end) return [];
+  return Array.from({ length: count }, (_, i) => {
+    const to = end + i * HOUR, from = to - HOUR;
+    const quarters = [1, 2, 3, 4].map((k) => byT.get(from + k * STEP_MS) ?? { t: from + k * STEP_MS, mm: null });
+    const known = quarters.every((q) => isNum(q.mm));
+    return {
+      from, to, quarters, block: known && !quarters.some((q) => split.has(modelHour(q.t))), mm: stepsTotal(quarters),
+      snow: quarters.every((q) => isNum(q.snow)) ? quarters.reduce((a, q) => a + q.snow, 0) : null,
+      past: Math.max(0, (start - from) / HOUR),
+    };
+  });
 }
 // Cumuls à écrire : les quarts d'heure qui se suivent additionnés, chaque heure en bloc à part. Sans bloc pluvieux : un seul cumul (exact).
 export function walkSums(cells) {

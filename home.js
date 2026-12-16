@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours } from "./walk.js?v=fd220b1a";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours } from "./walk.js?v=46c5b326";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=bc58d4a4";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=1ce0973b";
@@ -146,6 +146,22 @@ export function rainPhrase(steps, fmtTime, nowCode = null, risk = null, later = 
   if (!start) return { tone: "wet", title: `Sec vers ${until}`, detail: `${cap(what)} ${later ? "jusque-là" : "d'ici là"} (${mm}), puis sec le reste des 4 heures.` };
   if (!until) return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `${dropsBefore ?? "Sec"} ${later ? "avant" : "d'ici là"}, ${dropsBefore ? `${mm} en tout` : sum}.` };
   return { tone: "wet", title: `${cap(what)} vers ${at(start)}`, detail: `Jusque vers ${until}, ${sum}.` };
+}
+
+// Titre de la tuile de pluie de Balade (16/12/2026, choix C2) : les heures montrées, à partir du départ, en une phrase courte. Mêmes mots et
+// mêmes règles que rainPhrase (« sec » = 0 mm et aucune goutte annoncée ; probabilité dès RISK_PCT). pct : la plus forte de ces heures.
+export function aheadPhrase(steps, fmtTime, pct = null) {
+  if (rainTotal(steps) === null) return "Pluie inconnue sur ces heures";
+  const hm = (t) => (fmtTime(t) === "00:00" ? "minuit" : fmtTime(t).replace(/^0/, "").replace(":00", "\u00a0h"));
+  const n = steps.length, at = (i) => hm(steps[i].t - STEP_MS), last = hm(steps[n - 1].t), runs = wetRuns(steps);
+  if (!runs.length) {
+    if (steps.some((x) => x.mm > 0 || x.code >= WET_CODE)) return DROPS_WORDS[stepsKind(steps)];
+    return isNum(pct) && pct >= RISK_PCT ? `Sec, mais pluie ${probWord(pct)} (${num0(pct)}\u00a0%)` : `Sec jusqu'à ${last} au moins`;
+  }
+  const what = cap(wetWords(steps)), start = runs[0][0], end = runs[runs.length - 1][1], until = end < n ? at(end) : null;
+  if (runs.length > 1) return `${what} par moments`;
+  if (!start) return until ? `${what} jusque vers ${until}` : `${what} jusqu'à ${last} au moins`;
+  return until ? `${what} de ${at(start)} à ${until}` : `${what} à partir de ${at(start)}`;
 }
 
 const num2 = (v) => v.toLocaleString("fr-FR"); // 0,75
