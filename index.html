@@ -405,7 +405,7 @@
             <li><code>weathermap.js</code> et <code>skymap.js</code> : calques de la carte (nuages, pluie, barbules du vent, radar, stations, réglette des heures).</li>
             <li><code>barometer.js</code> : cadran du baromètre (SVG : échelle, aiguilles) et sa fenêtre ; <code>cadran-laiton.webp</code> : image du boîtier en laiton, créée avec ChatGPT à la demande de l'auteur. <code>observation.js</code> : messages METAR (pression et sa tendance sur 3 h, pluie et orages observés, stations de la carte).</li>
             <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu. <code>places.js</code> : lieux proposés et recherche. <code>myplaces.js</code> : favoris et «&nbsp;Mes lieux&nbsp;». <code>warnings.js</code> : vigilances.</li>
-            <li><code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>loading.js</code> : fenêtre de chargement. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
+            <li><code>diag.js</code> : carnet de diagnostic, éteint par défaut (voir Stockage). <code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>loading.js</code> : fenêtre de chargement. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
             <li><code>info.js</code> : cette fenêtre (l'onglet Légende est rempli à chaque affichage, avec les modèles du moment). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
             <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
           </ul>
@@ -434,6 +434,7 @@
         <details class="howto help-fold">
           <summary>Stockage et sécurité</summary>
           <ul>
+            <li>Carnet de diagnostic (pour chercher une panne) : éteint par défaut. Allumé par <code>?diag</code> dans l'adresse ou par 5 touchers rapides sur la dernière ligne de cette aide, il note dans <code>meteo.diag.log</code> les 300 derniers touchers, pauses de l'appli, appels réseau lents (adresse sans paramètres) et erreurs, jamais la position ; un bouton en bas du Guide l'envoie. Les mêmes 5 touchers, ou <code>?diag=off</code>, l'éteignent et l'effacent.</li>
             <li>Le lieu d'Ailleurs est retenu dans <code>localStorage</code> (<code>meteo.lastPlace</code> et, pour une ville cherchée, <code>meteo.customPlace</code>), relu et revalidé à chaque fois ; un stockage absent ou corrompu retombe sur Bar-le-Duc. Le mode sombre suit le système : rien n'est stocké pour lui. Ni cookie, ni suivi.</li>
             <li>Favoris (dans leur ordre) et «&nbsp;Mes lieux&nbsp;» : <code>meteo.places</code> (nom, région, pays, coordonnées, fuseau, altitude et type de lieu des lieux ajoutés ; type et altitude viennent du géocodage d'Open-Meteo), case «&nbsp;Détail&nbsp;» (<code>meteo.placesDetail</code>), relu et revalidé à chaque ouverture ; un contenu illisible repart d'une liste sans favori. Carte : zoom et fond choisis (<code>meteo.map</code>). Humidité habituelle des lieux consultés dans Balade (<code>meteo.humnorm</code>, chiffres seulement). Écran Ici : seulement votre choix d'utiliser la position ou non (<code>meteo.home</code>).</li>
             <li>La position de l'appareil n'est pas gardée. Les données d'anciennes versions (dernière position de «&nbsp;Ma position&nbsp;», carnet de relevés de test, choix de vue) sont effacées de l'appareil au lancement.</li>
@@ -452,6 +453,8 @@
       </details>
       <!-- Plaquette (15/12/2026, avant : troisième bouton du haut) : partage du PDF ou téléchargement, jamais ouvert dans l'appli (info.js) -->
       <button type="button" class="m-share" id="m-pdf" data-src="plaquette.pdf" title="Plaquette de présentation de l'application, en PDF : à partager ou à enregistrer"><svg class="m-ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.5M3.5 4 6 1.5 8.5 4M2.5 6.5v3.5h7V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Partager la plaquette (PDF)</button>
+      <!-- 17/12/2026 : carnet de diagnostic, visible seulement s'il est allumé (?diag, voir diag.js) -->
+      <button type="button" class="m-share" id="diag-share" hidden title="Envoyer le carnet de diagnostic (touchers, pauses, erreurs ; sans position)">Envoyer le carnet de diagnostic</button>
     </section>
     <!-- Sources (15/12/2026, maquette maquettes/onglet-sources.html) : la météo seulement ; chiffres de scripts/verif-archives.mjs (un an, 6 lieux) -->
     <section id="m-panel-src" class="srcs" role="tabpanel" aria-labelledby="m-tab-src" tabindex="0" hidden>
@@ -516,7 +519,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T14:48Z" data-v="3c6ecb2a">17 décembre 2026 à 15:48</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T14:59Z" data-v="67c0826c">17 décembre 2026 à 15:59</time></span></p>
   </div>
 </dialog>
 
@@ -539,6 +542,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=3c2d658d"></script>
+<script type="module" src="app.js?v=6befcc74"></script>
 </body>
 </html>
