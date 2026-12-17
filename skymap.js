@@ -1,11 +1,12 @@
 // Commandes Leaflet des calques « Nuages », « Pluie », « Vent » (barbules) et « Radar » : interrupteurs ON/OFF (26-27/11/2026), légendes, et flèche du vent (masquée quand le calque Vent est allumé). Le calcul est dans weathermap.js.
 // Tout le texte affiché est écrit par textContent ; seules des valeurs numériques calculées ici sont injectées dans les styles.
-import { fetchSky, fetchHere, gridDims, skyImageUrl, windFromText, arrowAngle, cloudGradientCss, rainGradientCss, MAX_LAT, RAIN_STOPS, RAIN_MIN, isTap, isDoubleTap, fetchRadarFrames, RADAR, RADAR_COVERAGE_URL, RADAR_RAIN, radarTicks, radarGradientCss, snowGradientCss, filterRadarPixels, barbSvg, WIND_GRID } from "./weathermap.js?v=19cc2bd4";
+import { fetchSky, fetchHere, gridDims, skyImageUrl, windFromText, arrowAngle, cloudGradientCss, rainGradientCss, MAX_LAT, RAIN_STOPS, RAIN_MIN, isTap, isDoubleTap, fetchRadarFrames, RADAR, RADAR_COVERAGE_URL, RADAR_RAIN, radarTicks, radarGradientCss, snowGradientCss, filterRadarPixels, barbSvg, WIND_GRID } from "./weathermap.js?v=bfe7241b";
 
 import { rulerBubble, centerIn } from "./weather-render.js?v=2506e362";
 
 const REFETCH_MS = 700;
-const TIMELINE_HOURS = 12; // curseur de la carte plein écran : maintenant, puis les 12 heures suivantes (comme la vue des 12 heures)
+const TIMELINE_HOURS = 24; // curseur de la carte plein écran : maintenant, puis les 24 heures suivantes, comme Ici et Balade (17/12/2026 ; 12 avant)
+const HOUR = 3600000;
 const RADAR_INDEX_MAX_AGE_MS = 5 * 60 * 1000; // liste des images radar relue au-delà (une nouvelle image toutes les 10 min)
 const PLAY_MS = 1000;      // durée d'une heure pendant la lecture  // délai après un déplacement de la carte avant de relire la grille
 const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
@@ -48,6 +49,58 @@ function segRuler(label, title, pick, tell) {
       cur = k;
       [...node.children].forEach((c, j) => c.classList.toggle("is-on", j === k));
       node.setAttribute("aria-valuenow", String(k)); node.setAttribute("aria-valuetext", text);
+    },
+  };
+}
+
+// Réglette des heures de la carte (17/12/2026, maquette maquettes/carte-24h.html, variante A) : le dessin de celle d'Ici et de Balade
+// (une case par heure, case bleue = heure affichée, « maint. » puis une heure toutes les 3 h, trait à minuit). Les heures sont nommées
+// par leur début, comme partout. Toucher ou glisser ; clavier : flèches, Page (4 h), Début, Fin. pick(k), tell(k) : voir segRuler.
+// Renvoie { node, set(n, marques, minuits), mark(k, texte) } ; marques : [{ x (0 à 1), text, mid }].
+function hourRuler(label, title, pick, tell) {
+  const node = el("div", "home-ruler sky-hours");
+  let ticks = el("div", "home-rticks");
+  const track = el("div", "home-rtrack"), win = el("div", "home-rwin");
+  track.tabIndex = 0; track.setAttribute("role", "slider"); track.setAttribute("aria-label", label); track.title = title;
+  track.setAttribute("aria-valuemin", "0"); win.append(el("i"));
+  node.append(ticks, track);
+  let n = 1, cur = 0, cells = el("div", "home-rcells");
+  track.append(cells, win);
+  const at = (x) => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((x - r.left) / Math.max(1, r.width)) * n))); };
+  let bubble = null;
+  const show = (k) => { bubble ??= rulerBubble(node.parentNode); const t = tell(k); const c = cells.children[k]; if (c) bubble.show(t.main, t.sub, centerIn(node.parentNode, c)); };
+  const choose = (k) => { k = Math.max(0, Math.min(n - 1, k)); if (k !== cur) pick(k); };
+  let drag = null;
+  track.addEventListener("pointerdown", (e) => { if (e.button) return; drag = e.pointerId; try { track.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } const k = at(e.clientX); choose(k); show(k); });
+  track.addEventListener("pointermove", (e) => { if (drag === e.pointerId) { const k = at(e.clientX); choose(k); show(k); } });
+  const end = () => { drag = null; bubble?.hide(); };
+  track.addEventListener("pointerup", end); track.addEventListener("pointercancel", end);
+  track.addEventListener("keydown", (e) => {
+    const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4 }[e.key];
+    const to = d ? cur + d : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
+    if (to !== null) { e.preventDefault(); choose(to); }
+  });
+  return {
+    node,
+    set(count, marks, mids) {
+      n = Math.max(1, count);
+      const c = el("div", "home-rcells"); for (let k = 0; k < n; k++) c.append(el("i"));
+      cells.replaceWith(cells = c);
+      track.querySelectorAll(".home-rmid").forEach((m) => m.remove());
+      for (const x of mids) { const line = el("div", "home-rmid"); line.style.left = `${x * 100}%`; track.insertBefore(line, win); }
+      const t = el("div", "home-rticks"); t.append(el("span", "is-first", "maint.")); t.setAttribute("aria-hidden", "true");
+      for (const m of marks) {
+        if (m.x < 0.17 || m.x > 0.96) continue; // trop près de « maint. » (réglette plus courte que sur Ici : bouton ▶) ou du bout
+        const sp = el("span", m.mid ? "is-mid" : "", m.text), tick = el("i");
+        sp.style.left = tick.style.left = `${m.x * 100}%`; t.append(sp, tick);
+      }
+      ticks.replaceWith(ticks = t);
+      win.style.width = `${100 / n}%`;
+      track.setAttribute("aria-valuemax", String(n - 1));
+    },
+    mark(k, text) {
+      cur = k; win.style.left = `${(k / n) * 100}%`;
+      track.setAttribute("aria-valuenow", String(k)); track.setAttribute("aria-valuetext", text);
     },
   };
 }
@@ -178,25 +231,31 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
   // ---- curseur dans le temps (sous la carte, au-dessus de la ligne d'état)
   const bar = el("div", "sky-time"); bar.hidden = true;
   const play = el("button", "sky-play"); play.type = "button";
-  // Une case par heure : « maint. » (case double, pour que le mot tienne) puis l'heure de chaque pas ; l'heure n'est plus écrite à droite.
-  const ruler = segRuler("Heure affichée sur la carte", "Toucher ou faire glisser pour voir la pluie, les nuages et le vent prévus heure par heure", (k) => { stop(); goTo(k); },
-    (k) => { const s = k ? steps()[k - 1] : null; return s ? { main: fmtTime(s.at), sub: `dans ${gapText(s.at)}` } : { main: "Maintenant", sub: "à l'instant" }; });
-  bar.append(play, ruler.node);
+  // Une case par heure (17/12/2026 : 24 heures, dessin de la réglette d'Ici) ; au-dessus, une ligne dit ce que montre la carte.
+  const ruler = hourRuler("Heure affichée sur la carte", "Toucher ou faire glisser pour voir la pluie, les nuages et le vent prévus heure par heure", (k) => { stop(); goTo(k); },
+    (k) => { const s = k ? steps()[k - 1] : null; return s ? { main: `${isNext(k) ? "demain " : ""}${hourName(s.at)}`, sub: `dans ${gapText(s.at)}` } : { main: "Maintenant", sub: "à l'instant" }; });
+  const tline = el("p", "sky-tline"); tline.setAttribute("aria-live", "polite");
+  bar.append(tline, play, ruler.node);
   if (timeline) map.getContainer().insertAdjacentElement("afterend", bar);
   const setPlayButton = () => {
     play.textContent = playing ? "⏸\uFE0E" : "▶\uFE0E"; // \uFE0E : symbole texte, pas d'emoji (iOS)
-    const t = playing ? "Arrêter la lecture" : "Faire défiler les 12 prochaines heures";
+    const t = playing ? "Arrêter la lecture" : "Faire défiler les 24 prochaines heures";
     play.title = t; play.setAttribute("aria-label", t);
   };
   setPlayButton();
   const stop = () => { clearInterval(playing); playing = 0; setPlayButton(); };
   const steps = () => sky?.data?.steps ?? [];
+  // « 18 h » (« 5 h 30 » dans un fuseau à la demi-heure) ; minuit en fin d'heure = « minuit ».
+  const hourName = (ms, endOf = false) => { const t = fmtTime(ms), h = Number(t.slice(0, 2)), m = t.slice(3, 5); return endOf && t === "00:00" ? "minuit" : `${h}\u00a0h${m === "00" ? "" : `\u00a0${m}`}`; };
+  const isNext = (k) => steps().slice(0, k).some((x) => fmtTime(x.at) === "00:00"); // l'étape k ou une précédente commence à minuit : lendemain
+  const stepText = (k) => { const s = k ? steps()[k - 1] : null; if (!s) return "Maintenant"; const d = isNext(k) ? "demain " : ""; return `Pluie de ${d}${hourName(s.at)} à ${hourName(s.at + HOUR, true)} · nuages et vent à ${hourName(s.at)}`; };
+  const stepIndex = (ms) => { const k = steps().findIndex((x) => x.at <= ms && ms < x.at + HOUR); return k >= 0 ? k + 1 : 0; }; // heure qui contient l'instant, sinon maintenant
   let wantAt = null; // instant à montrer dès l'arrivée des données (Balade : l'heure du départ), voir goAt
   function goTo(k) {
     step = Math.max(0, Math.min(k, steps().length));
     const s = step ? steps()[step - 1] : null;
-    const txt = s ? fmtTime(s.at) : "Maintenant"; // l'heure exacte seulement : « +3 h » serait faux de quelques minutes à presque une heure
-    ruler.mark(step, txt);
+    const txt = stepText(step);
+    ruler.mark(step, txt); tline.textContent = txt;
     if (sky) { paint(); showWind(s ? s.here : sky.data.here, s ? `à ${fmtTime(s.at)}` : "à l'instant"); }
   }
   play.addEventListener("click", () => {
@@ -242,8 +301,10 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
       sky = { data: got, bounds: [[bounds.south, bounds.west], [bounds.north, bounds.east]], w, h, urls: new Map(), dense };
       last = { bounds: L.latLngBounds([bounds.south, bounds.west], [bounds.north, bounds.east]), zoom: z };
       bar.hidden = !timeline || got.steps.length === 0;
-      ruler.set(["maint.", ...got.steps.map((x) => fmtTime(x.at).replace(/^0?(\d+):00$/, "$1"))], `2fr repeat(${got.steps.length}, 1fr)`);
-      if (wantAt !== null) { const k = got.steps.findIndex((x) => x.at > wantAt); step = k >= 0 ? k + 1 : 0; wantAt = null; } // heure qui contient l'instant voulu
+      { const N = got.steps.length + 1, marks = [], mids = [];
+        got.steps.forEach((x, i) => { const t = fmtTime(x.at), h = Number(t.slice(0, 2)), k = i + 1; if (t.endsWith(":00") && h % 3 === 0) marks.push({ x: k / N, text: `${h}\u00a0h`, mid: h === 0 }); if (t === "00:00") mids.push(k / N); });
+        ruler.set(N, marks, mids); }
+      if (wantAt !== null) { step = stepIndex(wantAt); wantAt = null; } // heure qui contient l'instant voulu (Balade : son départ)
       goTo(step); // garde l'heure choisie après un déplacement de la carte (dessine, vent, texte)
     } catch (e) {
       if (id !== seq) return;
@@ -410,7 +471,7 @@ export function createSkyLayer(L, map, { getHere, fmtTime, show: start = { cloud
     turnOn: (key) => { if (!show[key]) setShow(key === "radar" ? { clouds: false, rain: false, wind: false, radar: true } : { ...show, [key]: true, radar: false }); }, // comme un toucher sur l'interrupteur
     pause: () => { stop(); wantAt = null; if (step) goTo(0); },
     // Montre l'heure qui contient l'instant `ms` (étape dont la fin suit ms : départ 21:05 → 22:00, pluie de 21:00 à 22:00) ; hors des 12 h : « Maintenant ».
-    goAt: (ms) => { wantAt = ms; if (sky) { const k = steps().findIndex((x) => x.at > ms); goTo(k >= 0 ? k + 1 : 0); } }, // relu à l'arrivée des données fraîches // fermeture de la carte : la lecture s'arrête, on rouvrira sur « Maintenant »
+    goAt: (ms) => { wantAt = ms; if (sky) goTo(stepIndex(ms)); }, // relu à l'arrivée des données fraîches // fermeture de la carte : la lecture s'arrête, on rouvrira sur « Maintenant »
   };
 }
 

@@ -4,7 +4,7 @@ import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSou
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=1170f0f9";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=ee3713f0";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=aab079a3";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
@@ -507,7 +507,11 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       const probs = hours.map((h) => hourlyAt(cache?.hourly, h.from).prob).filter((p) => p !== null);
       const sub = el("p", "walk-sub");
       sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
-      sub.append(el("span", "walk-sub-txt", aheadPhrase(ahead, fmtTime, probs.length ? Math.max(...probs) : null)));
+      // Gouttes avant / après l'épisode (17/12/2026, demandé) : sur une 2e ligne grise, le titre ne tenant pas sur une ligne à 402 px
+      const [main, more] = aheadPhrase(ahead, fmtTime, probs.length ? Math.max(...probs) : null).split(" · ");
+      const txt = el("span", "walk-sub-txt", main);
+      if (more) { txt.append(el("span", "sr-only", ", ")); txt.append(el("span", "walk-sub-more", more)); }
+      sub.append(txt);
       head.append(sub, info);
       const help = el("ul", "compact-help walk-tl-help");
       help.id = "walk-tl-help";

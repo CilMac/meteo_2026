@@ -160,8 +160,12 @@ export function aheadPhrase(steps, fmtTime, pct = null) {
   }
   const what = cap(wetWords(steps)), start = runs[0][0], end = runs[runs.length - 1][1], until = end < n ? at(end) : null;
   if (runs.length > 1) return `${what} par moments`;
-  if (!start) return until ? `${what} jusque vers ${until}` : `${what} jusqu'à ${last} au moins`;
-  return until ? `${what} de ${at(start)} à ${until}` : `${what} à partir de ${at(start)}`;
+  // Quelques gouttes avant ou après l'épisode (17/12/2026, demandé : « Sec » = 0 mm, comme sur Ici depuis le 15/12/2026)
+  const pre = steps.slice(0, start), post = steps.slice(end), before = dropsIn(pre, steps), after = dropsIn(post, steps);
+  const drops = before || after ? DROPS_WORDS[stepsKind([...(before ? pre : []), ...(after ? post : [])])].replace(/^Au plus /, "") : "";
+  const tail = before && after ? ` · ${drops} avant et après` : before ? ` · ${drops} avant` : after ? ` · puis ${drops}` : "";
+  if (!start) return (until ? `${what} jusque vers ${until}` : `${what} jusqu'à ${last} au moins`) + tail;
+  return (until ? `${what} de ${at(start)} à ${until}` : `${what} à partir de ${at(start)}`) + tail;
 }
 
 const num2 = (v) => v.toLocaleString("fr-FR"); // 0,75
@@ -561,7 +565,7 @@ export function rulerCells(n) { const c = el("div", "home-rcells"); for (let k =
 export function rulerTicks(marks) {
   const t = hidden(el("div", "home-rticks", el("span", "is-first", "maint.")));
   for (const m of marks) {
-    if (m.x < 0.12 || m.x > 0.96) continue; // trop près de « maint. » ou du bout
+    if (m.x < 0.17 || m.x > 0.96) continue; // trop près de « maint. » ou du bout (0,12 avant le 17/12/2026 : « maint. » et « 18 h » se touchaient, 3 cases plus loin)
     const s = el("span", m.mid ? "is-mid" : "", m.text), tick = el("i");
     s.style.left = tick.style.left = `${m.x * 100}%`; t.append(s, tick);
   }
@@ -846,7 +850,7 @@ export function homeLegend(data, steps) {
         { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Partie déjà passée de l'heure en cours\u00a0: pâlie. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
         { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Heure soulignée\u00a0: toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
-        { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
+        { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: au moins 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
         { sym: "gust", text: "Rafale maximale, en km/h" },
         { sym: "sun", text: "Heure du lever (fond jaune paille) ou du coucher du soleil (fond bleu ciel), à la place de l'heure de la colonne", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [
@@ -874,7 +878,7 @@ export function homeLegend(data, steps) {
       ...(data ? [["Modèles", homeSources(data, steps ?? [])]] : []),
       ["Quarts d'heure", "heures issues d'un modèle, non d'un radar, d'où «\u00a0vers\u00a0»."],
       ["«\u00a0Au plus quelques gouttes\u00a0»", "bruine ou gouttes prévues, cumul négligeable («\u00a0quelques flocons\u00a0» s'il neige)."],
-      ["Probabilité", "maille d'environ 27\u00a0km\u00a0; une bruine fine peut lui échapper. Indépendante du cumul, souvent issue d'un autre modèle."],
+      ["Probabilité", "maille d'environ 9\u00a0km\u00a0; une bruine fine peut lui échapper. Indépendante du cumul, souvent issue d'un autre modèle."],
     ],
   };
 }

@@ -64,9 +64,10 @@ export function parseCurrent(c) {
 }
 
 // Prévision heure par heure (curseur de la carte plein écran, 26/11/2026). Réponse « hourly » d'Open-Meteo, heures en UTC :
-// la série commence à l'heure en cours (vérifié : 10:00 à 10:51 UTC). On garde les `n` premières heures APRÈS `nowMs`.
-// Convention (doc Open-Meteo, la même que la vue des 12 heures) : pluie et rafales = cumul / maximum de l'heure qui se termine
-// à l'heure dite (déjà en mm par heure) ; nuages, vent et direction = valeur à l'heure dite.
+// la série commence à l'heure en cours (vérifié : 10:00 à 10:51 UTC). hourIndexes : les `n` premières heures APRÈS `nowMs`.
+// Open-Meteo (doc) : pluie et rafales = cumul / maximum de l'heure qui se termine à l'heure dite (déjà en mm par heure) ;
+// nuages, vent et direction = valeur à l'heure dite. Depuis le 17/12/2026, chaque étape est nommée par l'heure où elle COMMENCE,
+// comme partout dans l'appli (« 18 h » = pluie de 18 h à 19 h, nuages et vent à 18 h) : voir hourSteps.
 export function hourIndexes(times, nowMs, n) {
   const out = [];
   if (!Array.isArray(times)) return out;
@@ -80,11 +81,19 @@ export function parseHour(h, i) {
   return { cloud: cloud === null ? null : clamp(cloud, 0, 100), rain: rain === null || rain < 0 ? null : rain, wind: at("wind_speed_10m"), dir: at("wind_direction_10m"), gust: at("wind_gusts_10m") };
 }
 // Étapes horaires de toute la grille, à partir des réponses de chaque point (le 1er = l'appareil). Une heure absente
-// ou décalée chez un point donne null pour ce point (jamais « 0 »).
+// ou décalée chez un point donne null pour ce point (jamais « 0 »). Étape `at` = début de l'heure : nuages, vent, direction
+// de l'entrée `at`, pluie et rafales de l'entrée suivante (`at` + 1 h, qui couvre l'heure) ; sans elle, pluie et rafales inconnues.
 export function hourSteps(list, nowMs, n) {
-  const idx = hourIndexes(list[0]?.hourly?.time, nowMs, n);
+  const times = list[0]?.hourly?.time;
+  const idx = hourIndexes(times, nowMs, n);
+  const one = (x, i) => {
+    const same = (k) => x?.hourly?.time?.[k] !== undefined && x.hourly.time[k] === times[k];
+    const a = same(i) ? parseHour(x.hourly, i) : parseHour(null, 0);
+    const e = same(i + 1) && Date.parse(`${times[i + 1]}Z`) - Date.parse(`${times[i]}Z`) === 3600000 ? parseHour(x.hourly, i + 1) : parseHour(null, 0);
+    return { cloud: a.cloud, rain: e.rain, wind: a.wind, dir: a.dir, gust: e.gust };
+  };
   return idx.map(({ i, at }) => {
-    const vals = list.map((x) => (x?.hourly?.time?.[i] === list[0].hourly.time[i] ? parseHour(x.hourly, i) : parseHour(null, 0)));
+    const vals = list.map((x) => one(x, i));
     const g = vals.slice(1);
     return { at, here: vals[0], cloud: g.map((v) => v.cloud), rain: g.map((v) => v.rain), wind: g.map((v) => v.wind), dir: g.map((v) => v.dir) };
   });

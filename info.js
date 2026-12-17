@@ -94,5 +94,8 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
     const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     if (outside) dlg.close();
   });
-  return { openHome: (from) => { $("home-more").open = false; open(homeT, from); } }; // « Modèles et sources » toujours replié à l'ouverture
+  return {
+    openHome: (from) => { $("home-more").open = false; open(homeT, from); }, // « Modèles et sources » toujours replié à l'ouverture
+    openGuide: (from) => open($("m-tab-how"), from), // écran d'invitation (17/12/2026) : la Légende décrit un écran pas encore vu
+  };
 }

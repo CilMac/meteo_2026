@@ -3,13 +3,13 @@ import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, place
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=09861796";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=34bc15bf";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=f63dc921";
+import { initInfo } from "./info.js?v=4c3573e0";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=3c7b2a71";
-import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=19cc2bd4";
-import { initWalk } from "./walkui.js?v=6bbf953b";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=ee3713f0";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=9b4a057e";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
+import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
+import { initWalk } from "./walkui.js?v=773865cd";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=aab079a3";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=796e3975";
 import { localToMs, fetchNextHour } from "./walk.js?v=648f61a4";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=1170f0f9";
@@ -629,6 +629,7 @@ function fillHomeLegend() {
 }
 let info = null; // aide (info.js), créée au démarrage
 $("home-info").addEventListener("click", () => info?.openHome($("home-info")));
+$("ask-info").addEventListener("click", () => info?.openGuide($("ask-info"))); // écran d'invitation : le Guide (17/12/2026)
 
 // Détail d'un jour (28/11/2026) : le nom d'un jour de la page ouvre son écran plein écran (day.js) ; ‹ › passe au jour voisin.
 // Un seul écouteur (les lignes sont redessinées à chaque changement d'onglet). Le focus revient au nom touché à la fermeture.
