@@ -5,8 +5,8 @@
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
 import { modelShort } from "./weather-provider.js?v=bc58d4a4";
 import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=1ce0973b";
-import { isSnowCm, precipKind, DROPS_WORDS } from "./walk.js?v=46c5b326";
-import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL } from "./home.js?v=6c4a16d0";
+import { isSnowCm, precipKind, DROPS_WORDS, probOdd } from "./walk.js?v=bd2052f8";
+import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL, oddMark } from "./home.js?v=7107b84d";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },
@@ -30,6 +30,7 @@ export function daySeries(data, d, field) {
 export function dayMoments(data, i, now = null) {
   const d = data.daily[i], times = data.hourly.map((r) => r.time);
   const s = Object.fromEntries(Object.keys(SOURCE).map((f) => [f, daySeries(data, d, f)]));
+  const rainModel = d[SOURCE.precip]?.model ?? null, probModel = d[SOURCE.precipProb]?.model ?? null;
   return MOMENTS.map(({ name, from, to }) => {
     const a = stamp(d.date, from), b = stamp(d.date, to), ends = [], inst = [];
     times.forEach((t, k) => { if (t > a && t <= b) ends.push(k); if (t >= a && t < b) inst.push(k); });
@@ -42,6 +43,8 @@ export function dayMoments(data, i, now = null) {
     return {
       name, from, to, sum, snow: snows.length ? Math.round(snows.reduce((x, y) => x + y, 0) * 10) / 10 : null,
       prob: probs.length ? Math.max(...probs) : null,
+      // désaccord (17/12/2026, même règle qu'Ici et Balade) : mm d'un modèle, probabilité max < 30 % d'un autre
+      odd: probOdd(sum, rainModel, probs.length ? Math.max(...probs) : null, probModel) ? { prob: modelShort(probModel), rain: modelShort(rainModel) } : null,
       tmin: temps.length ? Math.min(...temps) : null, tmax: temps.length ? Math.max(...temps) : null,
       code: codes.length ? Math.max(...codes) : null, // le plus marqué du moment (comme le ciel du jour d'Open-Meteo)
       night: isNight(stamp(d.date, Math.floor((from + to) / 2)), data.daily),
@@ -75,13 +78,17 @@ export const blockNote = (d) => (d.precipSum?.model === "ecmwf_ifs" && d.dayInde
 const PART = ["la nuit", "le matin", "l'après-midi", "le soir"];
 // Quand la probabilité est la plus forte (mots de l'écran d'accueil) : première suite d'heures qui l'atteignent, « 69 % de 20 h
 // à 21 h », « de 23 h à minuit ». `hours` : dayHours. Sans heures ou à 0 % : pas d'heure (elle ne dirait rien).
-export function peakText(pct, hours = []) {
+// « Max : 90 % de 21 h à 22 h (ECMWF). » (17/12/2026, demandé : « Probabilité la plus forte » puis « Probabilité max »
+// avec « (ECMWF) » passaient sur deux lignes à 402 px ; le symbole % en tête de ligne dit déjà « probabilité »).
+// `model` (17/12/2026, demandé) : modèle de la probabilité, « (ECMWF) » en fin de ligne ; la pluie, juste dessous, peut venir d'un autre.
+export function peakText(pct, hours = [], model = null) {
   if (!isNum(pct)) return "Probabilité : —.";
+  const src = model ? ` (${modelShort(model)})` : "";
   const k = hours.findIndex((x) => x.prob === pct);
-  if (pct === 0 || k < 0) return `Probabilité la plus forte : ${num0(pct)} %.`;
+  if (pct === 0 || k < 0) return `Max : ${num0(pct)} %${src}.`;
   let e = k; while (e + 1 < hours.length && hours[e + 1].prob === pct) e++;
   const to = hours[e].to === 24 ? "minuit" : `${hours[e].to} h`;
-  return `Probabilité la plus forte\u00a0: ${num0(pct)}\u00a0% de ${hours[k].from} h à ${to}.`; // chiffre d'abord (audit du 09/12/2026 : « entre 15 h et 22 h (100 %) » se lisait mal)
+  return `Max\u00a0: ${num0(pct)}\u00a0% de ${hours[k].from} h à ${to}${src}.`; // chiffre d'abord (audit du 09/12/2026 : « entre 15 h et 22 h (100 %) » se lisait mal)
 }
 // Neige (28/11/2026, maquette maquettes/detail-jour-soleil.html, variante N1) : une ligne de plus, les jours où il en tombe.
 // « surtout … » seulement si ce n'est pas déjà dit pour la pluie (même moment).
@@ -113,7 +120,7 @@ export function dayRain(d, moments, hours = []) {
 }
 function rainCore(d, moments, hours) {
   const total = d.precipSum.value, pct = d.precipProbMax.value, drizzle = d.weatherCode.value >= 51;
-  const pctTxt = peakText(pct, hours);
+  const pctTxt = peakText(pct, hours, d.precipProbMax.model);
   const known = moments.filter((m) => isNum(m.sum));
   const top = known.reduce((best, m) => (m.sum > 0 && (!best || m.sum > best.sum) ? m : best), null);
   const rainWhen = top && known.length > 1 ? PART[moments.indexOf(top)] : null;
@@ -225,7 +232,7 @@ function momentCol(m) {
     el("span", `home-h-temp${tRed ? " is-extreme" : ""}`, tRed ? RED() : null, tempRange(m)),
     // Jauge des mm du moment (10/12/2026, demandé) : même échelle que le jour dans les 7 jours, pleine à 10 mm, rouge au-delà.
     el("span", "home-h-rain", mmGauge({ ...gaugeOf(m.sum, WEEK_MM_FULL), snowy: isSnowCm(m.snow) }), el("span", `home-h-mm${m.sum > 0 ? " is-wet" : ""}`, isNum(m.sum) ? `${num1(m.sum)} mm` : "—")),
-    el("span", "home-h-prob", said("Probabilité de pluie : "), isNum(m.prob) ? `${num0(m.prob)} %` : "—"), probBar(m.prob),
+    el("span", "home-h-prob", said("Probabilité de pluie : "), isNum(m.prob) ? `${num0(m.prob)} %` : "—"), m.odd ? oddMark(m.odd) : probBar(m.prob),
     el("span", `home-h-gust${gRed ? " is-extreme" : ""}`, vane(m.dir, true), m.dir === null ? null : said(`vent ${windFrom(m.dir)}, `), gRed ? RED() : null,
       "raf. ", isNum(m.gust) ? num0(m.gust) : "—"));
   return col;
@@ -268,7 +275,9 @@ function rainLine(kind, text, cls = "") {
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
   svg.setAttribute("class", `day-line-ico is-${kind}`);
   svg.innerHTML = LINE_ICONS[kind]; // texte fixe du code, jamais une donnée
-  return el("p", `day-line ${cls}`.trim(), svg, el("span", "", text));
+  // Ligne %, « Max : 90 % … » à l'écran : « Probabilité » lu par VoiceOver seulement (17/12/2026, demandé ; l'icône est cachée).
+  const lead = kind === "pct" && /^Max/.test(text) ? said("Probabilité ") : null;
+  return el("p", `day-line ${cls}`.trim(), svg, el("span", "", lead, text));
 }
 
 // Corps : encadré « hors du commun » s'il y a lieu, pluie (phrase, puis bâtons heure par heure), 4 moments, fiabilité (dès J+4), modèles. `official` : lien officiel du pays.

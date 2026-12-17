@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=46c5b326";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=bd2052f8";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=1170f0f9";
 import { modelShort } from "./weather-provider.js?v=bc58d4a4";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=6c4a16d0";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=7107b84d";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=1ce0973b";
 
@@ -229,6 +229,11 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     if (snowy) { const sn = el("small", "w12-snow"); sn.append(`dont ${nf1.format(h.snow)}\u00a0cm`, el("br"), "de neige"); mmTxt.append(sn); }
     c3.append(box, mmTxt);
     const c4 = cell(`w12-p${h.prob >= RISK_PCT ? " is-hi" : ""}`); c4.textContent = h.prob === null ? "—" : `${num0(h.prob)} %`;
+    if (h.odd) { // « selon ECMWF » sous le % (17/12/2026, même repère qu'Ici) ; phrase entière en infobulle et pour le lecteur d'écran
+      const p = modelShort(h.odd.prob), text = `Probabilité selon ${p}, qui ne voit pas la pluie de ${modelShort(h.odd.rain)}.`;
+      const m = el("small", "w12-odd", `selon ${p}`); m.setAttribute("aria-hidden", "true");
+      c4.classList.add("has-odd"); c4.title = text; c4.append(m, el("span", "sr-only", ` (${text})`));
+    }
     const c5 = cell("w12-w"), v = vane(h.dir, true);
     if (v) c5.append(v);
     c5.append(`${num0(h.wind)} `, el("span", `w12-g${h.gust >= GUST_WARN ? " is-hi" : ""}`, `raf. ${num0(h.gust)}`));
@@ -306,7 +311,7 @@ function obsLine(cls, icon, p) {
   return line;
 }
 const capWord = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-function humProbTile(hum, norm, prob, probHours) {
+function humProbTile(hum, norm, prob, probHours, odd = null) {
   const tile = el("div", "walk-hp");
   const half = (icon, name, v, svg, word, sub, hi) => {
     const h = el("div", "walk-hp-half"), t = el("span", "walk-hp-t");
@@ -326,6 +331,14 @@ function humProbTile(hum, norm, prob, probHours) {
   const pw = isPct(prob) ? (prob >= LIKELY_PCT ? "probable" : prob >= RISK_PCT ? "possible" : "peu probable") : null;
   const right = half(UMBRELLA, "Pluie\u00a0- probabilité", prob, dialSvg(prob, { rain: true }), pw, probHours ?? null, isPct(prob) && prob >= RISK_PCT);
   if (pw) right.title = `Probabilité de précipitations${probHours ? ` de ${probHours.replace("→", "à")}` : ""} : ${pw}.`;
+  // Désaccord (17/12/2026, choix A) : le chiffre reste, une ligne grise dit qu'il vient d'un autre modèle que la pluie annoncée.
+  if (odd) {
+    const p = modelShort(odd.probModel), r = modelShort(odd.rainModel), de = /^[aeiouyéèêàâîôûAEIOUYÉ]/.test(r) ? "d'" : "de ";
+    const why = el("span", "walk-hp-why", `${p} ne voit pas ${odd.word} ${de}`);
+    why.append(el("span", "nowrap", r));
+    right.append(why);
+    right.title = `${right.title ? `${right.title.slice(0, -1)}, selon ${p}. ` : ""}${r} annonce pourtant ${odd.word === "la pluie" ? "de la pluie" : "des précipitations"} dans l'heure.`; // pas de mm : la tuile de pluie compte l'heure pile, le verdict jusqu'au quart d'heure qui suit
+  }
   tile.append(left, el("i", "walk-hp-sep"), right);
   return tile;
 }
@@ -471,7 +484,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       verdict.append(know);
     }
     const kids = [verdict];
-    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours));
+    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours, probDisagree(advice.steps, hp.prob, hp.probModel)));
     // Observations des stations (orage, pluie) : sous la frise depuis le 09/12/2026 (d'abord la prévision, puis ce qui est observé à côté).
     // Seulement pour un départ dans l'heure (10/12/2026, demandé) : un relevé de 19:00 ne dit presque rien d'un départ à 22:18.
     const obs = [];
@@ -565,7 +578,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const pe = (cache.hourly ?? []).find((e) => e.t > start && e.t <= start + HOUR_MS);
     const hh = (ms) => `${Number(fmtTime(ms).slice(0, 2))}\u00a0h`;
     const probHours = pe && at.prob !== null ? `${hh(pe.t - HOUR_MS)}\u00a0→\u00a0${hh(pe.t)}` : null;
-    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null, { prob: at.prob, probHours, norm: normAt(start) });
+    render(advice, cache.at, advice.level === "unknown" ? null : walkSources(advice.steps, used), start, anchor === null, { prob: at.prob, probModel: at.src?.prob ?? null, probHours, norm: normAt(start) });
   }
 
   const say = (p) => { main.replaceChildren(p); rest.replaceChildren(); };

@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=b1a6172d">
+<link rel="stylesheet" href="styles.css?v=0245260d">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -269,7 +269,7 @@
           <li><strong>Départ</strong> : en bleu à côté du titre, avec le temps qui reste («&nbsp;dans 1 h&nbsp;»). La <strong>réglette des 24 heures</strong>, au-dessus du soleil comme sur Ici, le choisit (première case = maintenant, puis une case par heure pile, celle du départ en bleu, trait = minuit ; en glissant, une bulle montre l'heure de départ) ; <strong>glisser</strong> le contenu passe à l'heure pile suivante ou précédente ; <strong>↺ maint.</strong>, en haut à droite, revient au départ dans l'heure.</li>
           <li><strong>Tuile météo</strong> : ciel et température au départ, ressenti le plus bas de l'heure ; «&nbsp;vent de SO&nbsp;» (d'où il vient), max et rafales de l'heure. Toucher le ciel ou la tuile de pluie ouvre la carte de la pluie, le vent la carte des vents, à l'heure du départ.</li>
           <li><strong>Humidité</strong> (demi-cadran de gauche) au départ ; l'arc fin = ses valeurs habituelles ici, à cette date et à cette heure, le petit trait = la médiane (détail dans l'infobulle). Elle ne prévoit à elle seule ni bruine ni brouillard.</li>
-          <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible.</li>
+          <li><strong>Probabilité</strong> (à droite) de l'heure qui commence au départ : «&nbsp;possible&nbsp;» dès 30 %, «&nbsp;probable&nbsp;» dès 70 %. Elle et les mm sont deux informations distinctes : 89 % avec 0 mm, c'est possible. Elle vient d'ECMWF en France (Météo-France n'en publie pas) : quand Météo-France annonce de la pluie dans l'heure et qu'ECMWF reste sous 30 %, une ligne grise le dit sous le chiffre («&nbsp;ECMWF ne voit pas la pluie de Météo-France&nbsp;»).</li>
           <li><strong>Tuile de pluie</strong> : l'heure de votre départ, en large et encadrée de bleu, puis les 4 suivantes : ce qui vous attend si vous partez plus tard ou si la balade dure. En titre, ces heures en une phrase («&nbsp;Pluie faible jusque vers 13&nbsp;h&nbsp;», «&nbsp;Sec jusqu'à 16&nbsp;h au moins&nbsp;») ; le verdict, lui, ne juge que l'heure qui suit le départ. Un bâton étroit par vrai quart d'heure, sinon un bloc pour l'heure entière (comme sur Ici). Pour l'heure du départ, les mm de chaque vrai quart d'heure et leur total ; pour les autres, les mm de l'heure. Plein à 3&nbsp;mm/h, rouge au-delà, violet s'il neige. Départ maintenant : la partie déjà passée de l'heure est pâlie.</li>
           <li><strong>⚡ / 💧 sous la tuile de pluie</strong> : orage ou pluie observés par un aéroport à moins de 50 km, affichés seulement pour un départ dans l'heure. Une observation, pas une prévision ; rien d'affiché ne garantit pas qu'il fait sec.</li>
           <li><strong>Soleil</strong> au départ : lever, coucher, barre du jour ou de la nuit (compte à rebours seulement pour un départ dans l'heure).</li>
@@ -285,7 +285,7 @@
                   <li>blanc : verdict inconnu.</li>
                 </ul></li>
               <li><strong>Meilleur moment</strong>, en haut : les heures vertes (sinon jaunes) qui se suivent, de jour (jusqu'au vrai coucher du soleil) avant la nuit, la plus proche d'abord. Déplié : la raison, le moment suivant, la légende des couleurs.</li>
-              <li><strong>Heure de début</strong> : «&nbsp;10 h&nbsp;» = pluie, probabilité et rafales de 10 h à 11 h, température à 10 h (même règle pour les colonnes de l'écran). Probabilité en gras dès 30 %, rafales en rouge dès 50 km/h.</li>
+              <li><strong>Heure de début</strong> : «&nbsp;10 h&nbsp;» = pluie, probabilité et rafales de 10 h à 11 h, température à 10 h (même règle pour les colonnes de l'écran). Probabilité en gras dès 30 % ; «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie dans l'heure et qu'ECMWF reste sous 30 %. Rafales en rouge dès 50 km/h.</li>
               <li><strong>Toucher une ligne</strong> ouvre Balade avec un départ à cette heure (la première : départ dans l'heure).</li>
               <li><strong>Lever et coucher du soleil</strong> : une ligne à part ; la prochaine dit dans combien de temps («&nbsp;- dans 38 min&nbsp;»), en gras orangé si c'est le coucher et qu'il reste moins d'une heure.</li>
               <li><strong>Neige</strong>, dès 0,1 cm dans l'heure.
@@ -513,7 +513,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-16T10:27Z" data-v="94d1e7c4">16 décembre 2026 à 11:27</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T13:13Z" data-v="7f870322">17 décembre 2026 à 14:13</time></span></p>
   </div>
 </dialog>
 
@@ -536,6 +536,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=f9408d17"></script>
+<script type="module" src="app.js?v=178e5b13"></script>
 </body>
 </html>

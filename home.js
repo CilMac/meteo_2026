@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours } from "./walk.js?v=46c5b326";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=bd2052f8";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=bc58d4a4";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=1ce0973b";
@@ -222,6 +222,8 @@ export function homeHours(data, count = HOME_HOURS) {
       mm: isNum(x.precip.value) ? `${num1(x.precip.value)} mm` : "— mm", wet: isNum(x.precip.value) && x.precip.value > 0,
       snowy: isSnowCm(x.snow?.value), // jauge violette (14/12/2026)
       ...gaugeOf(x.precip.value, MINI_MM_FULL), // pleine à 3 mm dans l'heure, rouge au-delà (10/12/2026, demandé ; échelle du détail d'un jour et des 12 h)
+      // désaccord (17/12/2026, même règle que Balade) : mm d'un modèle, probabilité < 30 % d'un autre → nom du modèle de la probabilité
+      odd: probOdd(x.precip.value, x.precip.model, x.precipProb?.value, x.precipProb?.model) ? { prob: modelShort(x.precipProb.model), rain: modelShort(x.precip.model) } : null,
       pct: isNum(x.precipProb?.value) ? x.precipProb.value : null, prob: isNum(x.precipProb?.value) ? `${num0(x.precipProb.value)}\u00a0%` : "—\u00a0%",
       gust: isNum(x.gust.value) ? num0(x.gust.value) : "—", dir: isNum(s?.windDir?.value) ? s.windDir.value : null,
       tempRed: isExtremeTemp(s?.temp.value), gustRed: isExtremeGust(x.gust.value), sun: hourSun(x.time, data.daily),
@@ -495,12 +497,21 @@ function hourBtn(x, first) {
   b.setAttribute("aria-label", `${x.hour}${x.next ? " demain" : ""} : balade ? ${label.toLowerCase()}${x.sun ? `, ${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : ""}`);
   return b;
 }
+// Désaccord pluie / probabilité (17/12/2026, demandé après la version A de Balade : « à 11 h, 0,4 mm et 0 %, pas cohérent ») :
+// à la place de la barre (même hauteur, les lignes restent alignées), « selon ECMWF » en petit gris ; la phrase entière en infobulle
+// et pour le lecteur d'écran. Une phrase sous la tuile ne suivrait pas les heures affichées (défilement continu).
+export const oddMark = (o) => {
+  const text = `Probabilité selon ${o.prob}, qui ne voit pas la pluie de ${o.rain}.`;
+  const m = el("span", "home-h-odd", hidden(el("span", null, `selon ${o.prob}`)), said(` (${text})`));
+  m.title = text;
+  return m;
+};
 // Une heure du tableau (colonne).
 // Heures du lendemain (06/12/2026) : « demain » au-dessus de l'heure ; une page qui en contient réserve la ligne dans chaque colonne.
 const hourCol = (x, first) => el("div", "home-hour",
   hidden(el("span", "home-h-day", x.next ? "demain" : "")), hourBtn(x, first), hidden(el("span", "home-h-icon", x.icon)), el("span", "sr-only", x.sky), el("span", `home-h-temp${x.tempRed ? " is-extreme" : ""}`, x.tempRed ? RED() : null, x.temp),
   el("span", "home-h-rain", mmGauge(x), el("span", `home-h-mm${x.wet ? " is-wet" : ""}`, x.mm)),
-  el("span", "home-h-prob", said("Probabilité de pluie : "), x.prob), probBar(x.pct), el("span", `home-h-gust${x.gustRed ? " is-extreme" : ""}`, vane(x.dir, true), x.dir === null ? null : said(`vent ${windFrom(x.dir)}, `), x.gustRed ? RED() : null, "raf. ", x.gust));
+  el("span", "home-h-prob", said("Probabilité de pluie : "), x.prob), x.odd ? oddMark(x.odd) : probBar(x.pct), el("span", `home-h-gust${x.gustRed ? " is-extreme" : ""}`, vane(x.dir, true), x.dir === null ? null : said(`vent ${windFrom(x.dir)}, `), x.gustRed ? RED() : null, "raf. ", x.gust));
 const pageMark = (page, pages) => el("span", "home-page-n", said("Page "), `${page + 1}/${pages}`);
 // Pages côte à côte dans une piste ; seule la page affichée est lisible et atteignable (les autres sont inertes).
 export function pager(pages, page) {
@@ -835,7 +846,7 @@ export function homeLegend(data, steps) {
         { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Partie déjà passée de l'heure en cours\u00a0: pâlie. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
         { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Heure soulignée\u00a0: toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
-        { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure" },
+        { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: plus de 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
         { sym: "gust", text: "Rafale maximale, en km/h" },
         { sym: "sun", text: "Heure du lever (fond jaune paille) ou du coucher du soleil (fond bleu ciel), à la place de l'heure de la colonne", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [

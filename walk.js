@@ -116,6 +116,22 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
   return { rows, hourly, ...hourlyAt(hourly, now) };
 }
 
+// Désaccord pluie / probabilité (17/12/2026, maquette maquettes/balade-proba-desaccord.html, choix A) : à L'Isle-en-Rigault,
+// Météo-France annonçait 0,5 mm de bruine dans l'heure et ECMWF 2 % (1 scénario sur 51). Quand l'heure qui suit le départ a
+// au moins 0,1 mm, que la probabilité est sous RISK_PCT et qu'elle vient d'un autre modèle que la pluie :
+// { rainModel, probModel, mm (au dixième), word: "la pluie" | "les précipitations" (neige comprise) } ; sinon null.
+// Même règle pour une heure d'Ici / Ailleurs (17/12/2026) : probOdd(mm, modèle des mm, probabilité, modèle de la probabilité).
+export const probOdd = (mm, rainModel, prob, probModel) =>
+  isNum(mm) && Math.round(mm * 10) / 10 >= 0.1 && isNum(prob) && prob < RISK_PCT && !!rainModel && !!probModel && rainModel !== probModel;
+export function probDisagree(steps, prob, probModel) {
+  if (!Array.isArray(steps) || steps.some((s) => !isNum(s?.mm))) return null;
+  const mm = Math.round(steps.reduce((a, s) => a + s.mm, 0) * 10) / 10;
+  const rainModel = steps.find((s) => s.mm > 0)?.src?.mm ?? null;
+  if (!probOdd(mm, rainModel, prob, probModel)) return null;
+  const snow = steps.some((s) => isNum(s.snow) && s.snow >= 0.05);
+  return { rainModel, probModel, mm, word: snow ? "les précipitations" : "la pluie" };
+}
+
 // Probabilité, neige au sol et UV de l'heure qui contient l'instant `t`, par grandeur.
 // Open-Meteo : la probabilité et l'UV d'une entrée « 18:00 » portent sur l'heure PRÉCÉDENTE (17 h → 18 h) ; on prend donc
 // l'entrée qui se termine dans l'heure suivant `t` (jamais une autre heure à sa place). La neige au sol est une valeur instantanée :
@@ -264,6 +280,9 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
     const hi = (key) => { const v = max(steps.map((s) => s[key])); return Number.isFinite(v) ? v : null; };
     const at = (key) => (begin && isNum(begin[key]) ? begin[key] : null);
     out.push({ end, start: end - HOUR_MS, mm: sum("mm"), snow: sum("snow"), code: hi("code"), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
+    // désaccord (17/12/2026, même règle qu'Ici et Balade) : modèle de la probabilité si elle contredit la pluie de l'heure, sinon null
+    const o = out[out.length - 1], rainModel = steps.find((s) => s.mm > 0)?.src?.mm ?? null;
+    o.odd = probOdd(o.mm, rainModel, o.prob, o.probSrc) ? { prob: o.probSrc, rain: rainModel } : null;
   }
   return out;
 }
