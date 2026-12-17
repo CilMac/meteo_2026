@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=e87628b2">
+<link rel="stylesheet" href="styles.css?v=015c9257">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -250,7 +250,7 @@
                   <li>Dans les lignes : «&nbsp;dont 0,2 cm de neige&nbsp;» en bleu et la barre en violet, la couleur de la neige sur le radar de la carte.</li>
                 </ul></li>
             </ul></li>
-          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité, vent max et rafales max. <strong>Toucher une ligne</strong> (le nom du jour est souligné) ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
+          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité (avec «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie et qu'ECMWF reste sous 30 %), vent max et rafales max. <strong>Toucher une ligne</strong> (le nom du jour est souligné) ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). Pour revenir en haut depuis les 7 jours, la flèche ↑ en bas, à la place du calendrier «&nbsp;7&nbsp;».</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
           <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours, qui remplissent l'écran ; le même bouton devient alors une flèche ↑ et ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
@@ -519,7 +519,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T15:25Z" data-v="6edf8f8e">17 décembre 2026 à 16:25</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T15:40Z" data-v="93eef053">17 décembre 2026 à 16:40</time></span></p>
   </div>
 </dialog>
 
@@ -542,6 +542,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=7842d018"></script>
+<script type="module" src="app.js?v=7cfe65e8"></script>
 </body>
 </html>

@@ -253,6 +253,8 @@ export function weekRows(data) {
       snowy: isSnowCm(d.snowSum?.value), // jauge violette dès 0,1 cm de neige dans le jour (14/12/2026)
       ...gaugeOf(mm, WEEK_MM_FULL), prob: isNum(p) ? `${num0(p)}\u00a0%` : "—\u00a0%",
       wind: isNum(d.windMax.value) ? `${num0(d.windMax.value)}\u00a0km/h` : "—\u00a0km/h", gust: isNum(d.gustMax.value) ? num0(d.gustMax.value) : "—",
+      // pOdd (17/12/2026, maquette maquettes/sept-jours-proba.html, choix A) : même règle que les heures (probOdd) ; dès J+4, mm et % d'ECMWF : jamais
+      pOdd: probOdd(mm, d.precipSum.model, p, d.precipProbMax?.model) ? { prob: modelShort(d.precipProbMax.model), rain: modelShort(d.precipSum.model) } : null,
       gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
       alert: x ? x.title.replace(/^Hors du commun\u00a0: /, "") : null, sep: d.dayIndex === COMPACT_BLOCKS[1][0],
     };
@@ -504,9 +506,9 @@ function hourBtn(x, first) {
 // Désaccord pluie / probabilité (17/12/2026, demandé après la version A de Balade : « à 11 h, 0,4 mm et 0 %, pas cohérent ») :
 // à la place de la barre (même hauteur, les lignes restent alignées), « selon ECMWF » en petit gris ; la phrase entière en infobulle
 // et pour le lecteur d'écran. Une phrase sous la tuile ne suivrait pas les heures affichées (défilement continu).
-export const oddMark = (o) => {
+export const oddMark = (o, cls = "home-h-odd") => { // cls : « home-wk-odd » dans les 7 jours (sous le %)
   const text = `Probabilité selon ${o.prob}, qui ne voit pas la pluie de ${o.rain}.`;
-  const m = el("span", "home-h-odd", hidden(el("span", null, `selon ${o.prob}`)), said(` (${text})`));
+  const m = el("span", cls, hidden(el("span", null, `selon ${o.prob}`)), said(` (${text})`));
   m.title = text;
   return m;
 };
@@ -664,7 +666,7 @@ function buildWeek(data) {
       el("span", "home-wk-name", weekDayBtn(r)),
       el("span", "home-wk-icon", hidden(el("span", "", r.icon)), said(`${r.sky}, `)),
       el("span", "home-wk-t", said("minimale "), redIf(r.minRed, r.tmin), " / ", said("maximale "), redIf(r.maxRed, r.tmax)),
-      el("span", "home-wk-r", mmGauge(r), el("span", "", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob)),
+      el("span", "home-wk-r", mmGauge(r), el("span", "", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob, r.pOdd ? oddMark(r.pOdd, "home-wk-odd") : null)),
       el("span", "home-wk-w", el("span", "nw", vane(r.dir, true), r.dir === null ? null : said(`vent ${windFrom(r.dir)}, `), said("vent max "), r.wind), el("br"),
         el("span", `nw${r.gustRed ? " is-extreme" : ""}`, r.gustRed ? RED() : null, "raf.\u00a0", r.gust,
           r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
@@ -860,7 +862,7 @@ export function homeLegend(data, steps) {
       { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
         { sym: "dayname", text: "Nom du jour souligné\u00a0: toucher la ligne ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
-        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à côté du titre).` },
+        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. «\u00a0selon ECMWF\u00a0» sous le %\u00a0: Météo-France annonce de la pluie ce jour-là, mais la probabilité, d'ECMWF, reste sous 30\u00a0%. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à côté du titre).` },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
       { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },

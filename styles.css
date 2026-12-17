@@ -711,6 +711,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-t { font-weight: 700; white-space: nowrap; } .home-wk-t .is-extreme, .home-wk-w .is-extreme { color: var(--extreme-text); font-weight: 700; }
 .home-wk-r, .home-wk-w { font-size: 14px; line-height: 1.25; } .home-wk-r b { color: var(--muted); font-weight: 600; white-space: nowrap; } .home-wk-r b.is-wet { color: var(--ink); font-weight: 700; }
 .home-wk-r { display: flex; align-items: center; gap: 4px; } /* jauge des mm à gauche (09/12/2026) */
+.home-wk-odd { display: block; font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--muted); white-space: nowrap; } /* « selon ECMWF » sous le % (17/12/2026) */
 .home-h-rain { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; } .home-h-rain .home-wk-gauge { height: calc(24px + var(--lift)); margin-block: .5px; } /* jauge des mm de l'heure (10/12/2026) */
 /* Tuile des heures (10/12/2026, demandé) : le contenu remonte de --lift (+ 3 px pris à la ligne « demain ») dans le vide du haut et la ligne des mm
    grandit d'autant : hauteur de la tuile et autres lignes inchangées. Traits entre colonnes en fond, pour qu'ils ne remontent pas. */
