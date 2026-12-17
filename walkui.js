@@ -1,12 +1,12 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=bd2052f8";
+import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=648f61a4";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=1170f0f9";
-import { modelShort } from "./weather-provider.js?v=bc58d4a4";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN } from "./home.js?v=7107b84d";
+import { modelShort } from "./weather-provider.js?v=34bc15bf";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=ee3713f0";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
-import { MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=1ce0973b";
+import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
 // Échelle de la frise : la même que la barre de pluie du tableau « Lieu actuel » (pleine à 3 mm dans l'heure),
 // soit 0,75 mm par quart d'heure ; au-delà, bâton plein et rouge (choix de l'utilisateur, 22/11/2026).
@@ -236,10 +236,12 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     }
     const c5 = cell("w12-w"), v = vane(h.dir, true);
     if (v) c5.append(v);
-    c5.append(`${num0(h.wind)} `, el("span", `w12-g${h.gust >= GUST_WARN ? " is-hi" : ""}`, `raf. ${num0(h.gust)}`));
+    // 17/12/2026 (demandé) : rouge = « hors du commun » partout (≥ 90 km/h, comme l'écran et les 7 jours) ; dès 50 km/h, seulement en gras
+    const gRed = isExtremeGust(h.gust), gHi = !gRed && h.gust >= GUST_WARN;
+    c5.append(`${num0(h.wind)} `, el("span", `w12-g${gRed ? " is-extreme" : gHi ? " is-hi" : ""}`, `raf. ${num0(h.gust)}`));
     const from = windFrom(h.dir);
     c5.title = from ? `Vent ${from}` : "Direction inconnue";
-    c5.setAttribute("aria-label", `Vent max ${num0(h.wind)} km/h, rafales ${num0(h.gust)} km/h, ${from ? `vent ${from}` : "direction inconnue"}`);
+    c5.setAttribute("aria-label", `Vent max ${num0(h.wind)} km/h, rafales ${num0(h.gust)} km/h${gRed ? " (hors du commun)" : ""}, ${from ? `vent ${from}` : "direction inconnue"}`);
     grid.append(row);
     // Lever ou coucher : après la ligne qui le contient (« 15 h » = de 15 h à 16 h : coucher à 15:27 dessous, 15/12/2026, demandé)
     const sun = getSun(h.end);
@@ -746,7 +748,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       h.tone = LEVEL_TONE[a.level] ?? null; h.verdict = h.tone ? a.title : null;
     });
     const notes = el("ul", "w12-notes");
-    notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en rouge dès ${GUST_WARN} km/h.`));
+    notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en gras dès ${GUST_WARN} km/h, en rouge dès ${EXTREME.gust} (hors du commun).`));
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici
     const models = walkSources(steps, { prob: hours.find((h) => h.probSrc)?.probSrc ?? null });
     if (models) notes.append(el("li", "", models));

@@ -3,10 +3,10 @@
 // La journée est résumée en 4 moments : au-delà de J+1, ECMWF donne la pluie par blocs de 3 à 6 h (vérifié le 28/11/2026 :
 // six heures de suite à 1,0 mm). Les bâtons heure par heure (maquette maquettes/detail-jour-v2.html, tuile à part, choisie le
 // 28/11/2026) montrent ces blocs tels quels : bâtons égaux qui se suivent.
-import { modelShort } from "./weather-provider.js?v=bc58d4a4";
-import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=1ce0973b";
-import { isSnowCm, precipKind, DROPS_WORDS, probOdd } from "./walk.js?v=bd2052f8";
-import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL, oddMark } from "./home.js?v=7107b84d";
+import { modelShort } from "./weather-provider.js?v=34bc15bf";
+import { isNum, num0, num1, deg, MINI_MM_FULL, weatherInfo, isNight, sunTimes, vane, windFrom, minVisible, RISK_PCT, probWord, dayLabel, extremeDay, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=2506e362";
+import { isSnowCm, precipKind, DROPS_WORDS, probOdd } from "./walk.js?v=648f61a4";
+import { isExtremeTemp, isExtremeGust, gaugeOf, mmGauge, WEEK_MM_FULL, oddMark } from "./home.js?v=ee3713f0";
 
 export const MOMENTS = [
   { name: "Nuit", from: 0, to: 6 }, { name: "Matin", from: 6, to: 12 },

@@ -4,8 +4,8 @@
 // Sans dépendance au DOM (tests Node).
 
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
-import { RISK_PCT, probWord } from "./weather-render.js?v=1ce0973b";
-import { modelShort } from "./weather-provider.js?v=bc58d4a4";
+import { RISK_PCT, probWord } from "./weather-render.js?v=2506e362";
+import { modelShort } from "./weather-provider.js?v=34bc15bf";
 
 const API = "https://api.open-meteo.com/v1/forecast";
 export const STEP_MS = 15 * 60 * 1000;
@@ -74,8 +74,12 @@ export function stormAt(block, i, mainModel, models) {
   for (const mod of voices) { const c = column(block, "weather_code", mod, models)?.[i]; if (STORM_CODES.includes(c)) { by.push(mod); codes.push(c); } }
   return by.length ? { by, hail: codes.some((c) => HAIL_CODES.includes(c)) } : null;
 }
-const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", gust: "wind_gusts_10m", wind: "wind_speed_10m", dir: "wind_direction_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility", hum: "relative_humidity_2m" }; // hum : humidité relative (08/12/2026, tuile de Balade)
-const HOURLY = { prob: "precipitation_probability", depth: "snow_depth", uv: "uv_index" };
+const MINUTELY = { mm: "precipitation", snow: "snowfall", code: "weather_code", wind: "wind_speed_10m", dir: "wind_direction_10m", feels: "apparent_temperature", temp: "temperature_2m", day: "is_day", vis: "visibility", hum: "relative_humidity_2m" }; // hum : humidité relative (08/12/2026, tuile de Balade)
+// Rafales (17/12/2026, choix de l'utilisateur, règle « A ») : la valeur HORAIRE (pointe de l'heure écoulée, définition d'Open-Meteo),
+// comme l'écran Ici / Ailleurs, et non plus le maximum des quarts d'heure : au-delà des vrais quarts d'heure d'AROME (environ 5 h),
+// Open-Meteo les interpole en courbe entre deux valeurs horaires, et leur maximum reprenait la pointe de l'heure voisine (mesuré à
+// Brest : 80 km/h au lieu de 45). Chaque quart d'heure reçoit la rafale de l'heure qui le contient : tableau, Balade et verdict suivent.
+const HOURLY = { prob: "precipitation_probability", depth: "snow_depth", uv: "uv_index", gust: "wind_gusts_10m" };
 
 // Lecture : { rows, hourly, prob (%), depth (m de neige au sol), uv } ; rows = [{ t (fin du pas, ms UTC), mm, snow (cm), code, gust, wind, dir, feels, temp, day, vis, src }],
 // src = modèle de chaque valeur ({ mm: "meteofrance_seamless", … }).
@@ -87,7 +91,7 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
     // 4 quarts d'heure passés (09/12/2026, était 1) : la ligne de l'heure en cours des « 12 h » additionne ses 4 quarts ; avec un seul,
     // elle restait à « — » dès 15 min passées. Les autres calculs (verdict, écran) ne lisent que les pas après maintenant.
     past_minutely_15: "4", forecast_minutely_15: String((MAX_OFFSET_H + AHEAD_HOURS + 1) * 4),
-    hourly: Object.values(HOURLY).join(","), forecast_hours: String(MAX_OFFSET_H + AHEAD_HOURS + 1),
+    hourly: Object.values(HOURLY).join(","), forecast_hours: String(MAX_OFFSET_H + AHEAD_HOURS + 2), // + 1 : rafale de la dernière heure des quarts d'heure
     models: models.join(","),
     timezone: "GMT", wind_speed_unit: "kmh",
   });
@@ -99,13 +103,6 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
   }, () => new WalkError("timeout", `Open-Meteo ne répond pas (aucune réponse en ${seconds(timeoutMs)})`));
   const m = body?.minutely_15;
   if (!m || !Array.isArray(m.time) || !models.some((x) => Array.isArray(column(m, "precipitation", x, models)))) throw new WalkError("format", "réponse inattendue (pas de données à 15 minutes)");
-  const OK = { mm: (v) => isNum(v) && v >= 0, day: (v) => v === 0 || v === 1, hum: (v) => isNum(v) && v >= 0 && v <= 100 };
-  const rows = m.time.map((s, i) => {
-    const r = { t: Date.parse(`${s}Z`), src: {} }; // fuseau GMT demandé
-    for (const [k, variable] of Object.entries(MINUTELY)) { const { v, m: mod } = pickAt(m, variable, i, models, OK[k]); r[k] = v; r.src[k] = mod; }
-    r.storm = stormAt(m, i, r.src.code, models);
-    return r;
-  }).filter((r) => Number.isFinite(r.t));
   // valeurs horaires : une entrée par heure ; on prend celle de l'heure qui contient l'instant voulu (hourlyAt)
   const h = body?.hourly;
   const hourly = h && Array.isArray(h.time) ? h.time.map((s, i) => {
@@ -113,6 +110,16 @@ export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl
     for (const [k, variable] of Object.entries(HOURLY)) { const { v, m: mod } = pickAt(h, variable, i, models); x[k] = v; x.src[k] = mod; }
     return x;
   }).filter((x) => Number.isFinite(x.t)) : [];
+  const gustOf = new Map(hourly.filter((x) => isNum(x.gust)).map((x) => [x.t, { v: x.gust, m: x.src.gust }]));
+  const OK = { mm: (v) => isNum(v) && v >= 0, day: (v) => v === 0 || v === 1, hum: (v) => isNum(v) && v >= 0 && v <= 100 };
+  const rows = m.time.map((s, i) => {
+    const r = { t: Date.parse(`${s}Z`), src: {} }; // fuseau GMT demandé
+    for (const [k, variable] of Object.entries(MINUTELY)) { const { v, m: mod } = pickAt(m, variable, i, models, OK[k]); r[k] = v; r.src[k] = mod; }
+    r.storm = stormAt(m, i, r.src.code, models);
+    const hg = gustOf.get(Math.ceil(r.t / HOUR_MS) * HOUR_MS); // heure qui contient le pas (pas de 17:45 → ligne 18:00)
+    r.gust = hg?.v ?? null; r.src.gust = hg?.m ?? null;
+    return r;
+  }).filter((r) => Number.isFinite(r.t));
   return { rows, hourly, ...hourlyAt(hourly, now) };
 }
 

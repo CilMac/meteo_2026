@@ -1,7 +1,7 @@
 // Rendu commun (mots, nombres, ciel, vent, modèles, jours hors du commun, vigilances, sources). Les helpers purs sont testables sous Node ;
 // `document` n'est utilisé que dans les builders. Ce qui ne servait qu'à la page « Toutes les prévisions » est retiré (06/12/2026, lot 4b).
 import { ECCC_ATTRIBUTION, ECCC_LICENCE_URL } from "./warnings.js?v=79a17bd6";
-import { modelShort, modelLabel, next24h } from "./weather-provider.js?v=bc58d4a4";
+import { modelShort, modelLabel, next24h } from "./weather-provider.js?v=34bc15bf";
 
 // ---------- helpers purs ----------
 const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
@@ -211,9 +211,9 @@ export function buildSources(data, warnings = null) {
   const gaps = [["probabilité de pluie", "precipProbMax"], ["rafales max", "gustMax"], ["vent max", "windMax"], ["pluie (mm)", "precipSum"]]
     .map(([l, k]) => [l, week.filter((d) => d[k].value === null).length]).filter(([, n]) => n > 0);
   items.push(h("li", { text: gaps.length ? `Données manquantes sur les 7 jours : ${gaps.map(([l, n]) => `${l} (${n} j)`).join(", ")}.` : "Aucune donnée manquante sur les 7 jours." }));
-  items.push(h("li", { text: `Dès J+${COMPACT_BLOCKS[1][0]} (trait épais des 7 jours) : fiabilité en baisse ; un modèle plus grossier prend le relais et les mm sont peu fiables.` }));
+  items.push(h("li", { text: `Dès J+${COMPACT_BLOCKS[1][0]} (trait épais des 7 jours) : fiabilité en baisse, surtout pour les mm.` }));
   items.push(h("li", { text: "Le modèle est choisi pour chaque valeur : le premier de la liste de priorité qui fournit une donnée, sans moyenne de modèles." }));
-  items.push(h("li", { text: "La résolution du modèle (1,5 à 25 km selon les cas) ne rend pas compte des microclimats locaux, notamment sur le littoral." }));
+  items.push(h("li", { text: "La résolution du modèle (1,5 à 15 km selon les cas) ne rend pas compte des microclimats locaux, notamment sur le littoral." }));
 
   return h("div", { class: "sources" }, h("ul", {}, items));
 }

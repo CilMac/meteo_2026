@@ -1,9 +1,9 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=bd2052f8";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=648f61a4";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
-import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=bc58d4a4";
-import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=1ce0973b";
+import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=34bc15bf";
+import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=2506e362";
 
 export const HOME_HOURS = 4;
 export const HOME_STEPS = HOME_HOURS * 4; // pas de 15 minutes
@@ -673,7 +673,7 @@ function buildWeek(data) {
   if (later) {
     const info = el("button", "mini-info-btn home-wk-i", "i");
     info.type = "button"; info.title = "Pourquoi un trait épais ?"; info.setAttribute("aria-expanded", "false"); info.setAttribute("aria-label", "Explication du trait épais");
-    help = el("p", "home-wk-help", `Trait épais : à partir de ${later.label} (J+${COMPACT_BLOCKS[1][0]}), fiabilité en baisse ; un modèle plus grossier prend le relais et les mm sont peu fiables. Rappelé dans «\u00a0Vigilances, sources et limites\u00a0», en bas.`);
+    help = el("p", "home-wk-help", `Trait épais : à partir de ${later.label} (J+${COMPACT_BLOCKS[1][0]}), fiabilité en baisse, surtout pour la pluie : à 5 jours, les mm ne font pas mieux que d'annoncer « sec » chaque jour. Gardez la tendance des températures. Rappelé dans «\u00a0Vigilances, sources et limites\u00a0», en bas.`);
     help.hidden = true;
     info.addEventListener("click", () => { help.hidden = !help.hidden; info.setAttribute("aria-expanded", String(!help.hidden)); });
     title.append(info);

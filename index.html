@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=0245260d">
+<link rel="stylesheet" href="styles.css?v=5a246618">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -285,7 +285,7 @@
                   <li>blanc : verdict inconnu.</li>
                 </ul></li>
               <li><strong>Meilleur moment</strong>, en haut : les heures vertes (sinon jaunes) qui se suivent, de jour (jusqu'au vrai coucher du soleil) avant la nuit, la plus proche d'abord. Déplié : la raison, le moment suivant, la légende des couleurs.</li>
-              <li><strong>Heure de début</strong> : «&nbsp;10 h&nbsp;» = pluie, probabilité et rafales de 10 h à 11 h, température à 10 h (même règle pour les colonnes de l'écran). Probabilité en gras dès 30 % ; «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie dans l'heure et qu'ECMWF reste sous 30 %. Rafales en rouge dès 50 km/h.</li>
+              <li><strong>Heure de début</strong> : «&nbsp;10 h&nbsp;» = pluie, probabilité et rafales de 10 h à 11 h, température à 10 h (même règle pour les colonnes de l'écran). Probabilité en gras dès 30 % ; «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie dans l'heure et qu'ECMWF reste sous 30 %. Rafales en gras dès 50 km/h, en rouge dès 90 km/h (hors du commun, comme partout).</li>
               <li><strong>Toucher une ligne</strong> ouvre Balade avec un départ à cette heure (la première : départ dans l'heure).</li>
               <li><strong>Lever et coucher du soleil</strong> : une ligne à part ; la prochaine dit dans combien de temps («&nbsp;- dans 38 min&nbsp;»), en gras orangé si c'est le coucher et qu'il reste moins d'une heure.</li>
               <li><strong>Neige</strong>, dès 0,1 cm dans l'heure.
@@ -330,7 +330,7 @@
           <li><strong>Violette = neige</strong> : toute barre de pluie (bâtons, jauges) passe en violet quand il neige, comme sur le radar de la carte : dès 0,1&nbsp;cm dans l'heure, le moment ou le jour (un quart d'heure : au même rythme ramené à l'heure). Pluie et neige mêlées : violet, c'est la neige qui change la sortie. La barre mesure toujours l'eau en mm (la neige comptée fondue) ; rouge (échelle dépassée) l'emporte.</li>
           <li>Barre <strong>verticale</strong>, bleue = mm ; barre <strong>horizontale</strong>, grise = probabilité. La petite jauge à gauche des mm est pleine à 3 mm pour une heure, à 10 mm pour un jour ou un moment du jour (nuit, matin…) ; rouge au-delà.</li>
           <li><strong>«&nbsp;12 km/h raf. 25&nbsp;»</strong> : pour un jour, des maxima, jamais des moyennes. <strong>⚠</strong> : rafales annoncées plus faibles que le vent, laissées telles quelles.</li>
-          <li><strong>Trait épais</strong> dans «&nbsp;Sur 7 jours&nbsp;», <strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> dans le détail d'un jour : un modèle plus grossier prend le relais (J+4 en France, J+5 au plus tard ailleurs) ; les mm y sont peu fiables.</li>
+          <li><strong>Trait épais</strong> dans «&nbsp;Sur 7 jours&nbsp;», <strong>«&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;»</strong> dans le détail d'un jour : plus l'échéance est lointaine, moins la prévision est sûre ; dès J+4, les mm sont peu fiables.</li>
           <li>Valeur en <strong>rouge</strong> : hors du commun. <strong>Nom du jour sur fond rouge</strong> : 50 mm ou plus (jusqu'à J+3), rafales de 90 km/h ou plus, 35 °C ou plus, −10 °C ou moins. Ce n'est pas une vigilance officielle.</li>
         </ul>
       </details>
@@ -340,7 +340,7 @@
         <summary><span class="help-under-ico" aria-hidden="true">⚙︎</span><span class="help-under-t">Sous le capot<span class="help-under-s">Pour les curieux : fiabilité, limites, technique</span></span></summary>
         <details class="howto help-fold">
           <summary>Pourquoi 7 jours seulement</summary>
-          <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4 (J+5 au plus tard selon le pays), un trait épais dans «&nbsp;Sur 7 jours&nbsp;» (et «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» dans le détail d'un jour) signale que le modèle à maille fine s'arrête et qu'un modèle plus grossier prend le relais. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
+          <p>Une prévision jour par jour perd son sens au-delà d'une semaine : l'appli s'arrête à J+6. Déjà, à partir de J+4, un trait épais dans «&nbsp;Sur 7 jours&nbsp;» (et «&nbsp;Dès J+4 : fiabilité en baisse.&nbsp;» dans le détail d'un jour) signale que la fiabilité baisse nettement, surtout pour la pluie. Mesuré sur 2,5 ans : à 7 jours, la température maximale garde un intérêt (erreur moyenne d'environ 2 °C, contre 3 °C pour la température habituelle de la saison), mais pas la quantité de pluie.</p>
         </details>
         <details class="howto help-fold">
           <summary>Pluie, vent, températures</summary>
@@ -411,7 +411,7 @@
           <summary>Appels réseau (tous depuis le navigateur)</summary>
           <ul>
             <li><strong>Prévision</strong> : un appel à Open-Meteo pour Ici, un pour le lieu d'Ailleurs, 8 jours demandés pour 7 affichés (aujourd'hui à J+6 ; le 8e ne sert qu'à l'heure de minuit qui termine J+6), plusieurs modèles en une requête, avec la liste de priorité du pays. Variables horaires, quotidiennes et «&nbsp;current&nbsp;», fuseau du lieu.</li>
-            <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, rafales, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol et l'indice UV de chaque heure, jusqu'à 30 heures à l'avance. Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir le tableau des 24 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
+            <li><strong>Pluie par quart d'heure</strong> : un appel à Open-Meteo pour les 24 heures de l'écran (Ici ou Ailleurs, une fois sa prévision arrivée), et un à l'ouverture de «&nbsp;Balade ?&nbsp;» : pluie et neige par pas de 15 minutes, code météo (orage, verglas), vent, direction, températures, visibilité, jour ou nuit, plus la probabilité, la neige au sol, l'indice UV et les rafales de chaque heure, jusqu'à 30 heures à l'avance. Rafales : la pointe de l'heure, comme sur l'écran, jamais le maximum des quarts d'heure (au-delà des vrais quarts d'heure, ceux-ci ne sont qu'une courbe tirée entre deux heures et reprendraient la pointe de l'heure voisine). Mêmes modèles que l'écran, puis le choix automatique d'Open-Meteo pour ce qu'ils ne fournissent pas (visibilité, UV). Dans «&nbsp;Balade ?&nbsp;», changer l'heure de départ ou ouvrir le tableau des 24 heures ne fait pas de nouvel appel (données gardées 5 minutes).</li>
             <li><strong>Humidité habituelle</strong> (Balade) : 10 petits appels aux archives d'Open-Meteo (réanalyse ERA5 d'ECMWF, maille d'environ 25&nbsp;km : ce n'est pas une station), un par année des 10 dernières années complètes, de 15 jours avant à 15 jours après la même date ; pour chaque heure locale, le quart, la moitié et les trois quarts des valeurs (25e, 50e et 75e centiles). Gardée dans ce navigateur (<code>meteo.humnorm</code>, 12 lieux au plus, lieu arrondi à 0,1°) et réutilisée à 3 jours près : une normale ne change pas.</li>
             <li><strong>Recherche d'un lieu</strong> : à chaque recherche, jusqu'à 10 résultats.</li>
             <li><strong>Position réelle</strong> (Ici) : la géolocalisation du navigateur donne les coordonnées de l'appareil. Seules des coordonnées arrondies à 0,01° (environ 1 km) quittent l'appareil, vers Open-Meteo et vers le service de noms de lieux OpenStreetMap Nominatim (un appel par position, <a href="https://operations.osmfoundation.org/policies/nominatim/" rel="noopener">conditions d'utilisation</a>). Sans nom trouvé, l'écran affiche «&nbsp;Position GPS&nbsp;». Le fuseau est celui de l'appareil. La position n'est pas gardée.</li>
@@ -422,7 +422,7 @@
         </details>
         <details class="howto help-fold">
           <summary>Choix du modèle, valeur par valeur</summary>
-          <p>Pour chaque heure et chaque variable, on retient le premier modèle de la liste qui fournit une valeur, et le modèle est mémorisé dans la donnée. Pour un jour, pluie, températures, ressenti, vent, rafales et probabilité viennent des heures d'un seul modèle (le premier qui les a toutes) ; ciel, direction dominante, lever et coucher viennent des valeurs quotidiennes, avec la même règle. Aucune moyenne n'est faite. La frontière «&nbsp;fiabilité en baisse&nbsp;» est le premier jour où le modèle court n'a plus de température, plafonnée à J+5. Une donnée absente reste <code>null</code>, jamais 0.</p>
+          <p>Pour chaque heure et chaque variable, on retient le premier modèle de la liste qui fournit une valeur, et le modèle est mémorisé dans la donnée. Pour un jour, pluie, températures, ressenti, vent, rafales et probabilité viennent des heures d'un seul modèle (le premier qui les a toutes) ; ciel, direction dominante, lever et coucher viennent des valeurs quotidiennes, avec la même règle. Aucune moyenne n'est faite. Une donnée absente reste <code>null</code>, jamais 0.</p>
         </details>
         <details class="howto help-fold">
           <summary>Dates et fuseaux</summary>
@@ -513,7 +513,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T13:13Z" data-v="7f870322">17 décembre 2026 à 14:13</time></span></p>
+    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-17T14:12Z" data-v="b4b75564">17 décembre 2026 à 15:12</time></span></p>
   </div>
 </dialog>
 
@@ -536,6 +536,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=178e5b13"></script>
+<script type="module" src="app.js?v=e09a4f6e"></script>
 </body>
 </html>

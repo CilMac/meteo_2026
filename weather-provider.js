@@ -6,7 +6,6 @@ const API_URL = "https://api.open-meteo.com/v1/forecast";
 export const FORECAST_DAYS = 8; // page coupée à 7 jours (J..J+6) le 28/11/2026 ; un jour de plus est demandé pour la seule heure de minuit
 // qui clôt J+6 (pluie et rafales de 23 h à 0 h, voir dayFromHours) : le 8e jour n'est jamais affiché (KEPT_DAYS)
 export const KEPT_DAYS = 7;
-export const TREND_LATEST_DAY = 5; // « tendance » au plus tard à partir de J+5 (cahier 8)
 
 // Liste de priorité des modèles par pays (hypothèses confirmées au lot 0).
 // ECMWF à 9 km (14/12/2026, choix de l'utilisateur) : la même prévision qu'« ecmwf_ifs025 » (ECMWF ne fait tourner qu'un modèle, à
@@ -48,9 +47,10 @@ export const modelLabel = (m) => (m ? MODEL_INFO[m]?.label ?? `${m}, via Open-Me
 
 const DAILY_VARS = [
   // Pluie, températures, ressenti, vent et rafales du jour sont calculés depuis les heures (dayFromHours, 28/11/2026) ;
-  // temperature_2m_max ne sert plus qu'à trouver où s'arrête le modèle court (frontière « fiabilité en baisse »).
+  // temperature_2m_max n'est plus demandé (17/12/2026) : il ne servait qu'à une frontière « fiabilité en baisse » calculée,
+  // remplacée depuis longtemps par le trait fixe à J+4 (COMPACT_BLOCKS, weather-render.js).
   // La probabilité aussi (28/11/2026) : la journalière d'Open-Meteo prend les lignes 00:00 → 23:00, pas celles du jour.
-  "weather_code", "temperature_2m_max",
+  "weather_code",
   "wind_direction_10m_dominant", "sunrise", "sunset",
 ];
 const HOURLY_VARS = [
@@ -117,14 +117,6 @@ export function rainClass(mm) {
   return "fort";
 }
 
-// Étiquette d'horizon fixe, non calibrée (cahier 9). dayIndex : 0 = aujourd'hui.
-export function horizonConfidence(dayIndex) {
-  if (dayIndex < TREND_LATEST_DAY) return null;
-  if (dayIndex <= 7) return "moyenne";
-  if (dayIndex <= 10) return "faible";
-  return "très faible";
-}
-
 // Date locale (YYYY-MM-DD) d'un instant dans un fuseau IANA.
 export function localDateISO(instant, timeZone) {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(instant);
@@ -133,7 +125,6 @@ export function localDateISO(instant, timeZone) {
 export function normalize(raw, place, { now = new Date() } = {}) {
   if (!raw?.daily?.time || !raw?.hourly?.time) throw new ForecastError("format", "Réponse Open-Meteo incomplète");
   const models = modelPlan(place.countryCode);
-  const primary = models[0];
 
   const days = raw.daily.time.slice(0, KEPT_DAYS);
   const daily = days.map((date, i) => {
@@ -154,16 +145,6 @@ export function normalize(raw, place, { now = new Date() } = {}) {
   });
 
   // (valeurs du jour tirées des heures : plus bas, une fois les séries horaires lues)
-
-  // Frontière « tendance » : premier jour où le modèle court n'a plus de température, plafonnée à J+5.
-  const primaryTemp = column(raw.daily, "temperature_2m_max", primary, models);
-  let boundary = days.findIndex((_, i) => !(primaryTemp && isValue(primaryTemp[i])));
-  if (boundary < 0) boundary = days.length;
-  const trendFrom = Math.min(boundary, TREND_LATEST_DAY);
-  daily.forEach((d) => {
-    d.trend = d.dayIndex >= trendFrom;
-    d.confidence = horizonConfidence(d.dayIndex);
-  });
 
   const hourly = raw.hourly.time.map((time, i) => {
     const f = (v) => pick(raw.hourly, v, i, models);
@@ -227,7 +208,6 @@ export function normalize(raw, place, { now = new Date() } = {}) {
       license: "Open-Meteo, usage non commercial — Weather data by Open-Meteo.com",
       localToday,
       firstDayIsToday: days[0] === localToday,
-      trendFromDay: trendFrom,
       modelsUsed: usedModels(daily, hourly),
     },
     current, hourly, hourlyByModel, daily,
