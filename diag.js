@@ -62,7 +62,7 @@ export function initDiag({ shareButton, foot } = {}) {
     foot.addEventListener("click", () => {
       if (!hit(Date.now())) return;
       const on = store.getItem(DIAG_KEY) === "1";
-      if (!confirm(on ? "Éteindre le carnet de diagnostic et l'effacer ?" : "Allumer le carnet de diagnostic ? Il note vos touchers (sans position) jusqu'à ce que vous l'éteigniez. L'appli va se recharger.")) return;
+      if (!confirm(on ? "Éteindre le carnet de diagnostic et l'effacer ?\n\nPour l'envoyer plutôt : Annuler, puis bouton « Envoyer le carnet de diagnostic », tout en bas du Guide." : "Allumer le carnet de diagnostic ? Il note vos touchers (sans position) jusqu'à ce que vous l'éteigniez. L'appli va se recharger.")) return;
       if (on) { store.removeItem(DIAG_KEY); store.removeItem(DIAG_LOG_KEY); } else store.setItem(DIAG_KEY, "1");
       location.replace(location.pathname); // sans « ?diag », qui le rallumerait
     });

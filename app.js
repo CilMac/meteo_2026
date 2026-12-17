@@ -18,7 +18,7 @@ import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
-import { initDiag } from "./diag.js?v=39faf3d9";
+import { initDiag } from "./diag.js?v=88f363ec";
 initDiag({ shareButton: document.getElementById("diag-share"), foot: document.querySelector("#info .modal-foot") }); // carnet de diagnostic, éteint sauf « ?diag » (17/12/2026)
 
 const $ = (id) => {
