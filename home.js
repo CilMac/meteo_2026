@@ -257,7 +257,7 @@ export function weekRows(data) {
       pOdd: probOdd(mm, d.precipSum.model, p, d.precipProbMax?.model) ? { prob: modelShort(d.precipProbMax.model), rain: modelShort(d.precipSum.model) } : null,
       gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
       alert: x ? x.title.replace(/^Hors du commun\u00a0: /, "") : null, sep: d.dayIndex === COMPACT_BLOCKS[1][0],
-      look: dayLook(data, d),
+      look: dayLook(data, d), night: x ? null : nightWet(data, d), // jour hors du commun : le fond rouge l'emporte, pas de « pluie la nuit »
     };
   });
 }
@@ -296,6 +296,27 @@ export function dayLook(data, d) {
     : mm >= 1 || wet > n / 2 || gust >= 75 ? "orange"
     : mm > 0 || bright < codes / 2 ? "yellow" : "green";
   return { tone, word: DAY_LOOK[tone] };
+}
+// « ☾ pluie la nuit » sous la pastille du jour (22/12/2026, demandé ; maquette maquettes/pluie-nuit.html, choix A) : seulement si les mm du
+// jour entier, avec les seuils de mm de dayLook (plus de 0, 1, 5), auraient donné une couleur moins bonne. Mêmes heures de jour que dayLook.
+// « la nuit » = soleil couché, avant le lever comme après le coucher (« le soir » refusé : 18 h à minuit dans le détail d'un jour, parfois en plein
+// jour). Une nuit de pluie peut donc marquer deux jours, de part et d'autre de minuit. « neige » dès 0,1 cm de nuit.
+const LOOK_RANK = ["green", "yellow", "orange", "red"];
+export function nightWet(data, d) {
+  const look = dayLook(data, d), total = d.precipSum?.value, ser = data.hourlyByModel?.[d.precipSum?.model];
+  if (!look || !isNum(total)) return null;
+  if ((total >= 5 ? 3 : total >= 1 ? 2 : total > 0 ? 1 : 0) <= LOOK_RANK.indexOf(look.tone)) return null;
+  const at = (iso) => Date.parse(`${iso.slice(0, 16)}:00Z`), H = 3600000, S = at(d.sunrise.value), E = at(d.sunset.value), D = at(`${d.date}T00:00`);
+  let mm = 0, snow = 0;
+  data.hourly.forEach((h, i) => {
+    const end = at(h.time);
+    if (end <= D || end > D + 24 * H || (end > S && end - H < E)) return; // autre jour, ou heure de jour
+    const p = ser.precip?.[i], s = ser.snow?.[i];
+    if (isNum(p)) mm += p;
+    if (isNum(s)) snow += s;
+  });
+  if (Math.round(mm * 10) < 1) return null;
+  return { snow: isSnowCm(snow), text: `${isSnowCm(snow) ? "neige" : "pluie"} la nuit` };
 }
 // Ligne « Modèles » des 7 jours : chaque valeur garde son modèle ; champs regroupés quand leur suite de modèles est la même
 // (« Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF »).
@@ -698,6 +719,11 @@ function weekDayBtn(r) {
   b.title = `Détail du ${LONG_DAY.format(new Date(`${r.date}T12:00:00Z`))}${r.look ? ` : ${r.look.word.toLowerCase()}` : ""}${r.alert ? ` (${r.alert})` : ""}`;
   return b;
 }
+function nightMark(n) { // croissant bleu = pluie, violet = neige
+  const s = el("span", `home-wk-night${n.snow ? " is-snow" : ""}`), moon = hidden(el("span", ""));
+  moon.innerHTML = MOON; s.append(moon, n.text); s.title = "Quand le soleil est couché : ne compte pas dans la couleur du jour";
+  return s;
+}
 const redIf = (red, text) => el("span", red ? "is-extreme" : "", red ? RED() : null, text);
 export function mmGauge(r) { // 7 jours, heures et 4 moments du détail d'un jour
   const g = el("span", "home-wk-gauge");
@@ -713,7 +739,7 @@ function buildWeek(data) {
   grid.append(hidden(el("div", "home-wk-row is-hd", el("span", ""), el("span", ""), ...["Temp.", "Pluie", "Vent max"].map((t) => el("span", "", t)))));
   for (const r of rows) {
     grid.append(el("div", `home-wk-row${r.sep ? " is-later" : ""}`, // is-later : trait épais au-dessus (12/12/2026, remplace le bandeau « Dès J+4 »)
-      el("span", "home-wk-name", weekDayBtn(r)),
+      el("span", "home-wk-name", weekDayBtn(r), r.night ? nightMark(r.night) : null),
       el("span", "home-wk-icon", hidden(el("span", "", r.icon)), said(`${r.sky}, `)),
       el("span", "home-wk-t", said("minimale "), redIf(r.minRed, r.tmin), " / ", said("maximale "), redIf(r.maxRed, r.tmax)),
       el("span", "home-wk-r", mmGauge(r), el("span", "", el("b", r.wet ? "is-wet" : "", r.mm), el("br"), said("probabilité de pluie "), r.prob, r.pOdd ? oddMark(r.pOdd, "home-wk-odd") : null)),
@@ -907,6 +933,7 @@ export function homeLegend(data, steps) {
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
       { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
         { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou bruine plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures, ou orage, ou ressenti hors limites. La pluie de la nuit ne compte pas\u00a0: le «\u00a0i\u00a0» à droite du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
+        { sym: "night", text: "Sous la pastille\u00a0: pluie (croissant bleu) ou neige (croissant violet) quand le soleil est couché", sub: "Une même nuit peut apparaître sur deux jours, avant et après minuit. Affiché seulement si, une fois comptés, ces mm auraient donné une couleur moins bonne." },
         { sym: "dayred", text: "Fond rouge plein\u00a0: jour hors du commun, qui l'emporte sur la couleur de la journée", sub: `Seuils\u00a0: ≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h\u00a0; expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
         { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. «\u00a0selon ECMWF\u00a0» sous le %\u00a0: Météo-France annonce de la pluie ce jour-là, mais la probabilité, d'ECMWF, reste sous 30\u00a0%. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à droite du titre).` },
@@ -953,6 +980,7 @@ const SYMBOLS = {
   map: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg>'; return s; },
   red: () => { const s = text("105"); s.classList.add("is-red"); s.prepend(said("En rouge, comme ")); return s; },
   dayname: () => { const s = draw(...["green", "yellow", "orange", "red"].map((t) => el("span", `home-h-pill tone-${t}`, "lun"))); s.classList.add("is-tones"); return s; },
+  night: () => { const s = draw(nightMark({ snow: false, text: "pluie" }), nightMark({ snow: true, text: "neige" })); s.classList.add("is-stack"); return s; },
   dayred: () => draw(el("span", "day-open day-alert", "lun 07/12")), minmax: () => text("2°\u00a0/\u00a06°"),
   mmday: () => { const s = text("1\u00a0mm"); s.append(el("span", "", "44\u00a0%")); return s; },
   alert: () => { const s = el("span", "hl-sym", el("span", "hl-frame", said("Encadré jaune"))); return s; },
