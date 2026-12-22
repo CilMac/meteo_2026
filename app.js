@@ -3,7 +3,7 @@ import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, place
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=09861796";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=34bc15bf";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=4c3573e0";
+import { initInfo } from "./info.js?v=c2e6f133";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
@@ -18,7 +18,7 @@ import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
-import { initDiag } from "./diag.js?v=88f363ec";
+import { initDiag } from "./diag.js?v=e161198a";
 initDiag({ shareButton: document.getElementById("diag-share"), foot: document.querySelector("#info .modal-foot") }); // carnet de diagnostic, éteint sauf « ?diag » (17/12/2026)
 
 const $ = (id) => {

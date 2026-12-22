@@ -70,7 +70,7 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
     try {
       const file = pdfFile ?? await loadPdf();
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Météo — présentation" });
+        await navigator.share({ files: [file] }); // pas de titre : iOS en fait un second fichier, « texte.txt »
         return;
       }
       const url = URL.createObjectURL(file);
