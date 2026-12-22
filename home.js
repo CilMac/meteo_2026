@@ -722,28 +722,14 @@ function buildWeek(data) {
           r.odd ? el("span", "gust-warn", "\u00a0⚠") : null))));
   }
   const odd = rows.filter((r) => r.odd);
-  // Titre « Sur 7 jours » et « i » (12/12/2026, demandé, maquette maquettes/sept-jours-lignes.html) : le bandeau « Dès J+4 » est devenu
-  // un trait épais ; le « i » l'explique, et « Vigilances, sources et limites » le redit.
-  const later = rows.find((r) => r.sep), title = el("h2", "", "Sur 7 jours");
-  let help = null;
-  if (later) {
-    const info = el("button", "mini-info-btn home-wk-i", "i");
-    info.type = "button"; info.title = "Pourquoi un trait épais ?"; info.setAttribute("aria-expanded", "false"); info.setAttribute("aria-label", "Explication du trait épais");
-    help = el("p", "home-wk-help", `Trait épais : à partir de ${later.label} (J+${COMPACT_BLOCKS[1][0]}), fiabilité en baisse, surtout pour la pluie : à 5 jours, les mm ne font pas mieux que d'annoncer « sec » chaque jour. Gardez la tendance des températures. Rappelé dans «\u00a0Vigilances, sources et limites\u00a0», en bas.`);
-    help.hidden = true;
-    info.addEventListener("click", () => { help.hidden = !help.hidden; info.setAttribute("aria-expanded", String(!help.hidden)); });
-    title.append(info);
-  }
-  // Avertissement « couleur des jours » (22/12/2026, demandé) : la couleur ne juge que les heures de jour, la pluie de la nuit n'y
-  // compte pas (un jour vert peut avoir des mm). Ouvre la fenêtre #week-look (écouteur délégué dans app.js).
-  if (rows.some((r) => r.look)) {
-    const warn = el("button", "home-wk-warn");
-    warn.type = "button"; warn.title = "Couleur des jours : ce qu'elle juge"; warn.setAttribute("aria-haspopup", "dialog");
-    warn.setAttribute("aria-label", "Couleur des jours : ce qu'elle juge, et pourquoi un jour vert peut avoir de la pluie");
-    warn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 22 20.5H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.25" fill="currentColor"/></svg>';
-    title.append(warn);
-  }
-  return el("section", "home-zone home-week", title, help, grid,
+  // Titre « Sur 7 jours » et « i » : ouvre la fenêtre #week-look (couleur des jours, trait épais ; écouteur délégué dans app.js).
+  // 22/12/2026, demandé : remplace le triangle orange et le texte déplié sous le titre. data-later : jour du trait épais, écrit dans la fenêtre.
+  const later = rows.find((r) => r.sep), title = el("h2", "", "Sur 7 jours"), info = el("button", "mini-info-btn home-wk-i", "i");
+  info.type = "button"; info.title = "Couleur des jours et trait épais"; info.setAttribute("aria-haspopup", "dialog");
+  info.setAttribute("aria-label", "Explications : couleur des jours et trait épais");
+  if (later) info.dataset.later = `${later.label} (J+${COMPACT_BLOCKS[1][0]})`;
+  title.append(info);
+  return el("section", "home-zone home-week", title, grid,
     el("p", "muted small models-line", weekModels(data)),
     odd.length ? el("p", "muted small gust-note", `⚠ ${odd.map((r) => r.label).join(", ")} : rafales max inférieures au vent max (écart de la source, non corrigé).`) : null);
 }
@@ -920,10 +906,10 @@ export function homeLegend(data, steps) {
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
       { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
-        { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou bruine plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures, ou orage, ou ressenti hors limites. La pluie de la nuit ne compte pas\u00a0: le triangle orange à côté du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
+        { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou bruine plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures, ou orage, ou ressenti hors limites. La pluie de la nuit ne compte pas\u00a0: le «\u00a0i\u00a0» à droite du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
         { sym: "dayred", text: "Fond rouge plein\u00a0: jour hors du commun, qui l'emporte sur la couleur de la journée", sub: `Seuils\u00a0: ≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h\u00a0; expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
-        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. «\u00a0selon ECMWF\u00a0» sous le %\u00a0: Météo-France annonce de la pluie ce jour-là, mais la probabilité, d'ECMWF, reste sous 30\u00a0%. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à côté du titre).` },
+        { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. «\u00a0selon ECMWF\u00a0» sous le %\u00a0: Météo-France annonce de la pluie ce jour-là, mais la probabilité, d'ECMWF, reste sous 30\u00a0%. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à droite du titre).` },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
       { title: "Boutons", note: "détails dans le mode d'emploi", rows: [
         { sym: "refresh", text: "Actualiser\u00a0: relire la météo (et, sur Ici, la position)" },

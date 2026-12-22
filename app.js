@@ -7,9 +7,9 @@ import { initInfo } from "./info.js?v=4c3573e0";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
-import { initWalk } from "./walkui.js?v=4ae41a43";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=c96350f5";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=cd8a8f14";
+import { initWalk } from "./walkui.js?v=5b50efd2";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=05fbaf7d";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=b09f7b4d";
 import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=2dee29df";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=1170f0f9";
@@ -777,14 +777,18 @@ $("day-days").addEventListener("click", (e) => { const b = e.target.closest("but
 $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
 // l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.
-// Fenêtre « Couleur des jours » (22/12/2026) : ouverte par le triangle des 7 jours ; le focus revient au triangle (redessiné : au nouveau).
+// Explications des 7 jours (22/12/2026) : ouvertes par le « i » du titre, replis toujours fermés à l'ouverture ; le focus revient au « i » (redessiné : au nouveau).
 const lookDlg = $("week-look");
 $("home-body").addEventListener("click", (e) => {
-  if (!e.target.closest(".home-wk-warn")) return;
+  const info = e.target.closest(".home-wk-i");
+  if (!info) return;
+  lookDlg.querySelectorAll("details").forEach((d) => { d.open = false; });
+  $("week-look-later").hidden = !info.dataset.later; // pas de trait épais affiché : rien à expliquer
+  $("week-look-from").textContent = info.dataset.later ?? "";
   lookDlg.showModal();
 });
 $("week-look-close").addEventListener("click", () => lookDlg.close());
-lookDlg.addEventListener("close", () => $("home-body").querySelector(".home-wk-warn")?.focus());
+lookDlg.addEventListener("close", () => $("home-body").querySelector(".home-wk-i")?.focus());
 lookDlg.addEventListener("click", (e) => {
   if (e.target !== lookDlg) return;
   const r = lookDlg.getBoundingClientRect();
@@ -885,6 +889,7 @@ function choose(place) {
   load(place);
 }
 foldTip($("baro-more"), "les explications");
+foldTip($("week-look-color"), "la couleur des jours"); foldTip($("week-look-later"), "le trait épais");
 foldTip($("home-more"), "les modèles et les sources");
 
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>';

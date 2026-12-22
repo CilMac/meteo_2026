@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=2dc0987f">
+<link rel="stylesheet" href="styles.css?v=0728329a">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -42,24 +42,32 @@
   </div>
 </dialog>
 
-<!-- Couleur des jours des 7 jours (22/12/2026) : ouverte par le triangle à droite du « i » de « Sur 7 jours ». Seuils : dayLook (home.js), à tenir ensemble. -->
+<!-- Explications des 7 jours (22/12/2026) : ouverte par le « i » de « Sur 7 jours », deux replis fermés à l'ouverture (app.js). Seuils des couleurs : dayLook (home.js), à tenir ensemble. -->
 <dialog id="week-look" class="modal week-look-modal" aria-labelledby="week-look-title">
   <div class="modal-head">
-    <h2 id="week-look-title">Couleur des jours</h2>
+    <h2 id="week-look-title">Sur 7 jours</h2>
     <button type="button" id="week-look-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
   </div>
   <div class="modal-body">
-    <p>La couleur du nom de chaque jour dit si la journée sera belle, <strong>d'après les heures de jour seulement</strong>, du lever au coucher du soleil.</p>
-    <p class="week-look-warn"><strong>La pluie ou la neige de la nuit ne compte pas.</strong> La colonne Pluie, elle, compte la journée entière, de 0&nbsp;h à 24&nbsp;h : un jour vert peut donc afficher des mm, tombés avant le lever ou après le coucher.</p>
-    <ul class="week-look-list">
-      <li><span class="home-h-pill tone-green">Beau</span> aucune pluie de jour, et ciel dégagé ou peu nuageux au moins la moitié des heures.</li>
-      <li><span class="home-h-pill tone-yellow">Mitigé</span> ciel gris (couvert ou brouillard) plus de la moitié des heures, ou un peu de pluie, moins de 1&nbsp;mm.</li>
-      <li><span class="home-h-pill tone-orange">Médiocre</span> 1 à 5&nbsp;mm de jour, ou de la pluie (même faible) plus de la moitié des heures, ou rafales d'au moins 75&nbsp;km/h.</li>
-      <li><span class="home-h-pill tone-red">Moche</span> 5&nbsp;mm ou plus de jour, ou de la pluie plus de la moitié des heures avec au moins 1&nbsp;mm, ou de l'orage, ou un ressenti de 35° et plus, ou de −10° et moins (un jour presque sec peut donc être rouge par grand froid).</li>
-      <li><span class="day-open day-alert">Fond rouge plein</span> jour hors du commun : il l'emporte sur la couleur de la journée.</li>
-      <li><span class="home-h-pill tone-none">Blanc</span> pas de couleur : il manque des données (lever, coucher ou pluie).</li>
-    </ul>
-    <p class="muted small">La neige compte comme la pluie (en eau). Seuils propres à l'appli, fiabilité jamais mesurée. Après le trait épais (J+4), la couleur n'est qu'une tendance.</p>
+    <details class="howto help-fold" id="week-look-color">
+      <summary><svg class="week-look-tri" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 22 20.5H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.25" fill="currentColor"/></svg>Couleur des jours</summary>
+      <p>La couleur du nom de chaque jour dit si la journée sera belle, <strong>d'après les heures de jour seulement</strong>, du lever au coucher du soleil.</p>
+      <p class="week-look-warn"><strong>La pluie ou la neige de la nuit ne compte pas.</strong> La colonne Pluie, elle, compte la journée entière, de 0&nbsp;h à 24&nbsp;h : un jour vert peut donc afficher des mm, tombés avant le lever ou après le coucher.</p>
+      <ul class="week-look-list">
+        <li><span class="home-h-pill tone-green">Beau</span> aucune pluie de jour, et ciel dégagé ou peu nuageux au moins la moitié des heures.</li>
+        <li><span class="home-h-pill tone-yellow">Mitigé</span> ciel gris (couvert ou brouillard) plus de la moitié des heures, ou un peu de pluie, moins de 1&nbsp;mm.</li>
+        <li><span class="home-h-pill tone-orange">Médiocre</span> 1 à 5&nbsp;mm de jour, ou de la pluie (même faible) plus de la moitié des heures, ou rafales d'au moins 75&nbsp;km/h.</li>
+        <li><span class="home-h-pill tone-red">Moche</span> 5&nbsp;mm ou plus de jour, ou de la pluie plus de la moitié des heures avec au moins 1&nbsp;mm, ou de l'orage, ou un ressenti de 35° et plus, ou de −10° et moins (un jour presque sec peut donc être rouge par grand froid).</li>
+        <li><span class="day-open day-alert">Fond rouge plein</span> jour hors du commun : il l'emporte sur la couleur de la journée.</li>
+        <li><span class="home-h-pill tone-none">Blanc</span> pas de couleur : il manque des données (lever, coucher ou pluie).</li>
+      </ul>
+      <p class="muted small">La neige compte comme la pluie (en eau). Seuils propres à l'appli, fiabilité jamais mesurée. Après le trait épais (J+4), la couleur n'est qu'une tendance.</p>
+    </details>
+    <details class="howto help-fold" id="week-look-later">
+      <summary>Trait épais : fiabilité en baisse</summary>
+      <p>À partir de <strong id="week-look-from">J+4</strong>, la fiabilité baisse, surtout pour la pluie : à 5&nbsp;jours, les mm ne font pas mieux que d'annoncer «&nbsp;sec&nbsp;» chaque jour. Gardez la tendance des températures.</p>
+      <p class="muted small">Rappelé dans «&nbsp;Vigilances, sources et limites&nbsp;», en bas de l'écran.</p>
+    </details>
   </div>
 </dialog>
 
@@ -271,7 +279,7 @@
                   <li>Dans les lignes : «&nbsp;dont 0,2 cm de neige&nbsp;» en bleu et la barre en violet, la couleur de la neige sur le radar de la carte.</li>
                 </ul></li>
             </ul></li>
-          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité (avec «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie et qu'ECMWF reste sous 30 %), vent max et rafales max. La <strong>couleur du nom du jour</strong> dit si la journée sera belle, d'après les heures de jour seulement : vert, beau (sec et plutôt dégagé) ; jaune, mitigé (gris, ou moins de 1 mm) ; orange, médiocre (1 à 5 mm, bruine presque toute la journée, ou rafales fortes) ; rouge, moche (5 mm ou plus, pluie presque toute la journée, orage). La pluie de la nuit n'y compte pas (le triangle orange à côté du titre l'explique). Fond rouge plein : jour hors du commun. <strong>Toucher une ligne</strong> ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (le «&nbsp;i&nbsp;» du titre l'explique).</li>
+          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité (avec «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie et qu'ECMWF reste sous 30 %), vent max et rafales max. La <strong>couleur du nom du jour</strong> dit si la journée sera belle, d'après les heures de jour seulement : vert, beau (sec et plutôt dégagé) ; jaune, mitigé (gris, ou moins de 1 mm) ; orange, médiocre (1 à 5 mm, bruine presque toute la journée, ou rafales fortes) ; rouge, moche (5 mm ou plus, pluie presque toute la journée, orage). La pluie de la nuit n'y compte pas (le «&nbsp;i&nbsp;» à droite du titre l'explique). Fond rouge plein : jour hors du commun. <strong>Toucher une ligne</strong> ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (expliqué par le même «&nbsp;i&nbsp;»).</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). Pour revenir en haut depuis les 7 jours, la flèche ↑ en bas, à la place du calendrier «&nbsp;7&nbsp;».</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
           <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours, qui remplissent l'écran ; le même bouton devient alors une flèche ↑ et ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
@@ -540,7 +548,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.5 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-22T08:41Z" data-v="426e62f6">22 décembre 2026 à 09:41</time></span></p>
+    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-22T11:07Z" data-v="7a511d88">22 décembre 2026 à 12:07</time></span></p>
   </div>
 </dialog>
 
@@ -563,6 +571,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=198e7bac"></script>
+<script type="module" src="app.js?v=e49a1a4c"></script>
 </body>
 </html>

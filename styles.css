@@ -703,8 +703,6 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .home-wk-row:not(.is-hd):nth-child(even of .home-wk-row) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
 .home-wk-row:not(.is-hd):active { filter: brightness(.95); }
 .home-wk-row.is-later { border-top: 3px solid color-mix(in srgb, var(--ink) 45%, transparent); }
-.home-week h2 .home-wk-i { margin-left: 8px; vertical-align: 3px; }
-.home-wk-help { margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--precip-sel); color: var(--ink); font-size: 14px; line-height: 1.35; } .home-wk-help[hidden] { display: none; }
 .home-wk-name .day-open { white-space: nowrap; font-weight: 600; }
 .home-wk-icon { font-size: 20px; text-align: center; }
 .home-wk-t { font-weight: 700; white-space: nowrap; } .home-wk-t .is-extreme, .home-wk-w .is-extreme { color: var(--extreme-text); font-weight: 700; }
@@ -1117,19 +1115,17 @@ dialog.walk-modal { background: var(--paper); }
 .home-wk-name .day-open { text-decoration: none; }
 .home-wk-name .day-open.home-h-pill { padding: 3px 7px; }
 .home-wk-name .day-open.day-alert { margin: 0; padding: 3px 7px; }
-/* Triangle « Couleur des jours » à droite du « i » des 7 jours, et sa fenêtre (22/12/2026) */
-.home-week h2 .home-wk-warn { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 28px; height: 28px; margin-left: 4px; padding: 0; vertical-align: 1px; border: 0; background: none; color: var(--alert-orange); cursor: pointer; }
-.home-wk-warn::after { content: ""; position: absolute; inset: -8px -6px; }
-.home-wk-warn:active { transform: scale(.92); }
+/* Fenêtre du « i » des 7 jours (22/12/2026) : deux replis, triangle orange devant « Couleur des jours » */
+.week-look-tri { flex: none; color: var(--alert-orange); }
 dialog.week-look-modal { width: min(560px, calc(100vw - 24px)); }
 .week-look-warn { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--alert-orange) 14%, var(--surface)); }
 .week-look-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
 .modal-body .week-look-list { padding: 0; } .week-look-list li { display: grid; grid-template-columns: 7.4em 1fr; align-items: start; column-gap: 10px; line-height: 1.4; }
 .week-look-list .home-h-pill, .week-look-list .day-alert { display: inline-block; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 2px 6px; white-space: normal; line-height: 1.25; text-align: center; text-decoration: none; cursor: default; }
-/* Titre des 7 jours (22/12/2026, demandé) : « i » à droite de la carte, triangle collé au titre et centré sur sa ligne */
+/* Titre des 7 jours (22/12/2026, demandé) : « i » à droite de la carte, zone de toucher agrandie à 44 px */
 .home-week h2 { display: flex; align-items: center; }
-.home-week h2 .home-wk-warn { order: 1; margin-left: 6px; vertical-align: 0; }
-.home-week h2 .home-wk-i { order: 2; margin-left: auto; vertical-align: 0; }
+.home-week h2 .home-wk-i { position: relative; margin-left: auto; vertical-align: 0; }
+.home-wk-i::after { content: ""; position: absolute; inset: -10px; }
 /* Flèche du lever / coucher dans la pastille d'heure (22/12/2026, maquette maquettes/soleil-fleches.html, choix A) : rond blanc, orange foncé au lever, bleu foncé au coucher. */
 .home-h-sun { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .14); } /* blanc dans les deux modes : même contraste partout */
 .home-h-sun svg { width: .95em; height: .95em; } .home-h-sun.is-rise { color: #c2560c; } .home-h-sun.is-set { color: #1f4e8c; }
