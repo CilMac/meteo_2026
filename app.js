@@ -777,15 +777,16 @@ $("day-days").addEventListener("click", (e) => { const b = e.target.closest("but
 $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
 // l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.
-// Explications des 7 jours (22/12/2026) : ouvertes par le « i » du titre, replis toujours fermés à l'ouverture ; le focus revient au « i » (redessiné : au nouveau).
+// Explications des 7 jours (22/12/2026) : ouvertes par le « i » du titre, « Couleur des jours » toujours déplié à l'ouverture, « Trait épais » replié ; le focus revient au « i » (redessiné : au nouveau).
 const lookDlg = $("week-look");
 $("home-body").addEventListener("click", (e) => {
   const info = e.target.closest(".home-wk-i");
   if (!info) return;
-  lookDlg.querySelectorAll("details").forEach((d) => { d.open = false; });
+  $("week-look-color").open = true; $("week-look-later").open = false;
   $("week-look-later").hidden = !info.dataset.later; // pas de trait épais affiché : rien à expliquer
   $("week-look-from").textContent = info.dataset.later ?? "";
   lookDlg.showModal();
+  lookDlg.querySelector(".modal-body").scrollTop = 0; // toujours depuis le haut
 });
 $("week-look-close").addEventListener("click", () => lookDlg.close());
 lookDlg.addEventListener("close", () => $("home-body").querySelector(".home-wk-i")?.focus());
