@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=4c3573e0";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
-import { initWalk } from "./walkui.js?v=4973f745";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=2018d2e7";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=e03906e9";
-import { localToMs, fetchNextHour } from "./walk.js?v=648f61a4";
+import { initWalk } from "./walkui.js?v=5bacdceb";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=c88e0a6d";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=90756c3d";
+import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=2dee29df";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=1170f0f9";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
@@ -73,12 +73,12 @@ const geo = { at: 0, data: null, coords: null, named: true, pressure: null, stor
 // Écran affiché (06/12/2026, lot 4a de la refonte « Ici / Ailleurs ») : « Ici » = position de l'appareil (`geo`) ; « Ailleurs » = lieu
 // choisi dans la liste (`state`, chargé par load), plus ses quarts d'heure et ses observations (`there`). Même écran, mêmes blocs.
 const view = { there: false };
-const there = { steps: undefined, of: null, storms: null, precip: null }; // of : prévision à laquelle se rapportent steps, storms et precip
+const there = { steps: undefined, walk: null, of: null, storms: null, precip: null }; // of : prévision à laquelle se rapportent steps, storms et precip
 function src() {
-  if (!view.there) return { here: true, data: geo.data, at: geo.at, coords: geo.coords, place: geo.place, pressure: geo.pressure, storms: geo.storms, precip: geo.precip, warnings: geo.warnings, steps: geo.data && home.data === geo.data ? home.steps : undefined };
+  if (!view.there) return { here: true, data: geo.data, at: geo.at, coords: geo.coords, place: geo.place, pressure: geo.pressure, storms: geo.storms, precip: geo.precip, warnings: geo.warnings, steps: geo.data && home.data === geo.data ? home.steps : undefined, walk: geo.data && home.data === geo.data ? home.walk : null };
   const p = state.place, d = state.data, mine = d !== null && there.of === d;
   return { here: false, data: d, at: d ? Date.parse(d.metadata.fetchedAt) : 0, coords: p && d ? { latitude: p.latitude, longitude: p.longitude, accuracy: null } : null, place: p, pressure: state.pressure,
-    storms: mine ? there.storms : null, precip: mine ? there.precip : null, warnings: state.warnings, steps: mine ? there.steps : undefined };
+    storms: mine ? there.storms : null, precip: mine ? there.precip : null, warnings: state.warnings, steps: mine ? there.steps : undefined, walk: mine ? there.walk : null };
 }
 // Carte : Leaflet est chargé au premier clic seulement (aucun appel réseau tant qu'on ne l'ouvre pas).
 const LEAFLET = {
@@ -354,7 +354,7 @@ function retint() {
   homeDlg.append(n); setTimeout(() => n.remove(), 300);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retint);
-const home = { steps: undefined, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : décalage en heures des 4 heures affichées, 0 = maintenant (pageOf : pour quelle prévision)
+const home = { steps: undefined, walk: null, data: null, page: 0, pageOf: null }; // steps : undefined = en cours de lecture, null = illisible ; data : prévision à laquelle ils se rapportent ; page : décalage en heures des 4 heures affichées, 0 = maintenant (pageOf : pour quelle prévision)
 const homeTime = (ms) => formatLocal(new Date(ms), src().data.location.timezone, { hour: "2-digit", minute: "2-digit" });
 // Haut de l'écran selon l'écran affiché : Ici, épingle et nom de la position ; Ailleurs, le bouton du lieu tient lieu de nom
 // (le nom n'est pas écrit deux fois ; il ouvre « Choisir un lieu »).
@@ -406,7 +406,11 @@ function renderHome() {
   fillHomeBar(s);
   if (home.pageOf !== data) Object.assign(home, { page: 0, pageOf: data }); // nouvelles valeurs : retour aux 4 premières heures
   // Avertissements : les 4 premières heures seulement (leurs textes disent « dans les 4 heures »).
-  $("home-body").replaceChildren(buildHome({ data, steps, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
+  // Pastille de chaque heure teintée par le verdict de Balade pour un départ au début de l'heure (22/12/2026, comme le tableau des 24 h ;
+  // première colonne = départ maintenant, avec la pluie observée près d'ici). Quarts d'heure pas encore lus : pastilles neutres.
+  const tz = data.location.timezone, wetNow = (s.precip ?? []).some((p) => !p.code.startsWith("RE"));
+  const verdicts = s.walk ? (starts) => hourVerdicts(s.walk.rows, s.walk.hourly, starts.map((t) => (t ? localToMs(t, tz) ?? NaN : NaN)), { wetNow }) : null;
+  $("home-body").replaceChildren(buildHome({ data, steps, verdicts, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
   wireHomeStrip($("home-body"), home.page, (n) => { home.page = n; });
   renderHomeInfo();
   if (baroHadFocus) homeBaroBtn.focus();
@@ -484,13 +488,13 @@ async function fillHome({ force = true, asked = false } = {}) {
     msg.textContent = "";
     renderHome(); preloadDial();
     if (home.data === data && home.steps) return; // pluie par quart d'heure déjà lue pour ces valeurs
-    let steps = null;
+    let steps = null, walkData = null;
     try {
-      const { rows } = await fetchNextHour({ lat: coords.latitude, lon: coords.longitude, models: data.metadata.modelsRequested });
-      steps = homeSteps(rows, at, HOME_STEPS * HOME_PAGES);
+      const { rows, hourly } = await fetchNextHour({ lat: coords.latitude, lon: coords.longitude, models: data.metadata.modelsRequested });
+      steps = homeSteps(rows, at, HOME_STEPS * HOME_PAGES); walkData = { rows, hourly }; // rows, hourly : couleur des heures (verdict de Balade)
     } catch { /* « indisponible » affiché */ }
     if (geo.data !== data) return;
-    Object.assign(home, { data, steps });
+    Object.assign(home, { data, steps, walk: walkData });
     if (!view.there) renderHome();
   } catch (e) {
     if (id !== geo.loadId || !homeDlg.open || view.there) return;
@@ -522,17 +526,17 @@ function setView(toThere) {
 }
 // Ailleurs : quarts d'heure (pour la pluie et les avertissements) et observations des stations au lieu choisi, après sa prévision.
 async function loadThere(place, data, id) {
-  there.of = data; there.steps = undefined; there.storms = null; there.precip = null;
+  there.of = data; there.steps = undefined; there.walk = null; there.storms = null; there.precip = null;
   const where = { latitude: place.latitude, longitude: place.longitude, countryCode: place.countryCode };
   const obs = Promise.all([fetchObservedStorms(where).catch(() => null), fetchObservedPrecip(where).catch(() => null)])
     .then(([storms, precip]) => { if (there.of !== data) return; Object.assign(there, { storms, precip }); if (view.there && id === state.loadId) renderHome(); });
-  let steps = null;
+  let steps = null, walkData = null;
   try {
-    const { rows } = await fetchNextHour({ lat: place.latitude, lon: place.longitude, models: data.metadata.modelsRequested });
-    steps = homeSteps(rows, Date.parse(data.metadata.fetchedAt), HOME_STEPS * HOME_PAGES);
+    const { rows, hourly } = await fetchNextHour({ lat: place.latitude, lon: place.longitude, models: data.metadata.modelsRequested });
+    steps = homeSteps(rows, Date.parse(data.metadata.fetchedAt), HOME_STEPS * HOME_PAGES); walkData = { rows, hourly };
   } catch { /* « indisponible » affiché */ }
   if (there.of !== data) return;
-  there.steps = steps;
+  there.steps = steps; there.walk = walkData;
   if (view.there && id === state.loadId) renderHome();
   await obs;
 }
@@ -773,6 +777,19 @@ $("day-days").addEventListener("click", (e) => { const b = e.target.closest("but
 $("day-close").addEventListener("click", () => dayDlg.close());
 // 7 jours de l'écran d'accueil (06/12/2026, lot 3 ; remplace le calendrier) : le nom d'un jour ouvre son détail, à la position de
 // l'appareil (geo.data : la prévision de l'écran d'accueil, aucun appel en plus). Réglette des jours et glissement.
+// Fenêtre « Couleur des jours » (22/12/2026) : ouverte par le triangle des 7 jours ; le focus revient au triangle (redessiné : au nouveau).
+const lookDlg = $("week-look");
+$("home-body").addEventListener("click", (e) => {
+  if (!e.target.closest(".home-wk-warn")) return;
+  lookDlg.showModal();
+});
+$("week-look-close").addEventListener("click", () => lookDlg.close());
+lookDlg.addEventListener("close", () => $("home-body").querySelector(".home-wk-warn")?.focus());
+lookDlg.addEventListener("click", (e) => {
+  if (e.target !== lookDlg) return;
+  const r = lookDlg.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lookDlg.close();
+});
 $("home-body").addEventListener("click", (e) => {
   // toute la ligne d'un jour ouvre son détail (12/12/2026, demandé) ; seul indice visible : le nom souligné
   const btn = e.target.closest(".day-open") ?? (e.target.closest("button, a") ? null : e.target.closest(".home-wk-row:not(.is-hd)")?.querySelector(".day-open"));

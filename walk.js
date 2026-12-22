@@ -298,6 +298,18 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
 // vert = feu vert (« Sec dans l'heure »), jaune = quelques gouttes ou pluie possible, orange = attendre ou averses, rouge = pluie, orage, verglas.
 // « unknown » : pas de couleur (rien de deviné).
 export const LEVEL_TONE = { go: "green", light: "yellow", short: "yellow", caution: "orange", wait: "orange", shower: "orange", mixed: "orange", no: "red", storm: "red", ice: "red" };
+// Verdict de Balade pour une liste de départs (tableau des 24 h, colonnes d'Ici / Ailleurs, 22/12/2026) : même calcul que Balade,
+// sur les données déjà lues (aucun appel en plus). Le premier départ vaut « maintenant » (now) et tient compte de la pluie observée
+// près d'ici (wetNow). { tone, title } ; tone null = pas de couleur (rien de deviné).
+export function hourVerdicts(rows, hourly, starts, { now = Date.now(), wetNow = false } = {}) {
+  return starts.map((t, i) => {
+    if (!Number.isFinite(t)) return { tone: null, title: null };
+    const start = i === 0 ? now : t, at = hourlyAt(hourly, start);
+    const a = walkAdvice(rows, { ...at, probModel: at.src?.prob ?? null, observedWet: i === 0 && wetNow }, start);
+    const tone = LEVEL_TONE[a.level] ?? null;
+    return { tone, title: tone ? a.title : null };
+  });
+}
 // Meilleurs moments pour sortir : heures vertes, sinon jaunes (jamais orange ni rouge) ; heures qui se suivent, de même couleur et
 // toutes de jour ou toutes de nuit, regroupées ; classées par couleur, puis jour avant nuit, puis la plus proche. Aucune note inventée.
 // rows : [{ start (ms), tone, day (1 jour, 0 nuit, null inconnu = jour) }] → au plus `max` plages { from, to (ms, fin = début + 1 h), tone, night }.

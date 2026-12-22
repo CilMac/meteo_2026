@@ -675,10 +675,9 @@ dialog.map-dlg[open] { display: flex; flex-direction: column; } dialog.map-dlg::
 .home-h-hour { color: var(--muted); font-size: 14px; }
 /* Heure = bouton « Balade ? » (27/11/2026) : seulement un trait fin dessous ; zone de toucher agrandie sans changer la mise en page. */
 .home-h-walk { display: flex; justify-content: center; margin: -8px -6px; padding: 8px 6px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.home-h-walk .home-h-hour, .home-h-walk .home-sun-pill, .hl-sym.is-walk { text-decoration: underline 1px; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 .home-h-walk:active .home-h-hour { color: var(--ink); }
 .home-h-day { min-height: 1.25em; margin-bottom: 1px; color: var(--primary); font-size: 12.5px; font-weight: 600; line-height: 1.25; } .home-hgrid:not(.has-next) .home-h-day { display: none; } /* heures du lendemain (06/12/2026) : « demain » au-dessus de l'heure ; ligne réservée dans toute la page qui en contient */
-.home-sun-pill { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; background: var(--sun-pill); box-shadow: inset 0 0 0 1px var(--sun-pill-edge); color: var(--ink); font-size: 13.5px; line-height: 19px; white-space: nowrap; font-variant-numeric: tabular-nums; } .home-sun-pill.is-rise { background: var(--rise-pill); box-shadow: inset 0 0 0 1px var(--rise-pill-edge); } .home-h-icon { margin: 3px 0; font-size: 27px; line-height: 1.2; } .home-h-temp { font-size: 21px; font-weight: 500; line-height: 1.25; }
+.home-h-icon { margin: 3px 0; font-size: 27px; line-height: 1.2; } .home-h-temp { font-size: 21px; font-weight: 500; line-height: 1.25; }
 .home-h-mm { margin-top: 2px; color: var(--muted); font-size: 14px; } .home-h-mm.is-wet { color: var(--ink); font-weight: 600; } .home-h-gust { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .home-h-temp.is-extreme, .home-h-gust.is-extreme { color: var(--extreme-text); font-weight: 700; } .home-temp.is-extreme { color: var(--extreme-text); } @media (max-width: 699px) { .home-h-gust.is-extreme { font-size: 14px; } }
 .home-h-prob { margin-top: 5px; font-size: 15px; font-weight: 600; line-height: 1.25; } .hbar-box.home-h-bar { width: min(52px, 74%); height: 6px; margin: 3px 0 5px; } .home-h-odd { display: block; height: 14px; font-size: 11.5px; line-height: 14px; color: var(--muted); white-space: nowrap; } /* « selon ECMWF » à la place de la barre (17/12/2026) */ .home-h-bar .hbar { background: var(--prob); }
@@ -1099,3 +1098,37 @@ dialog.walk-modal { background: var(--paper); }
 .srcs h4{margin:14px 0 4px!important}.srcs .src-note{font-size:13.5px!important;color:var(--muted);line-height:1.45!important}
 
 .srcs .src-fr{table-layout:fixed}.src-fr th:first-child{width:104px}.srcs .src-fr th{text-align:center;font-size:12.5px;padding:6px 2px}.srcs .src-fr td{padding:7px 2px}.srcs .src-fr td:first-child{padding-left:0}.src-fr .src-chip{display:flex;align-items:center;justify-content:center;min-height:38px;padding:3px 4px;white-space:normal;text-align:center}@media(min-width:700px){.src-fr th:first-child{width:170px}.srcs .src-fr th,.src-fr .src-chip{font-size:15px}}
+
+/* Ici / Ailleurs : heure de chaque colonne dans la pastille du tableau des 24 h, teintée par le verdict de Balade, sans soulignement
+   (22/12/2026, demandé ; maquette maquettes/ici-pastilles.html, choix A). Teintes : --tone-* et .tone-* plus haut (tableau des 24 h). */
+.home-h-pill { --tone: var(--tone-green); display: inline-block; box-sizing: border-box; min-width: 2.9em; padding: 2px 6px; border-radius: 8px; text-align: center; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: color-mix(in srgb, var(--tone) 30%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--tone); }
+.home-h-pill.tone-yellow { background: color-mix(in srgb, var(--tone) 22%, var(--surface)); } /* jaune plus léger, comme le tableau */
+.home-h-pill.tone-none { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.home-h-walk:active .home-h-pill { transform: scale(.95); }
+/* Lever / coucher dans la pastille (choix B) : icône de la tuile du soleil en petit + heure exacte, à la place de l'heure ronde */
+/* Rond blanc derrière l'icône (22/12/2026, maquette maquettes/soleil-pastille.html, choix 2 parmi 1 actuel, 2, 3 icône couleur du texte) :
+   les couleurs fixes du dessin se lisaient mal sur certaines pastilles (lever sur le rouge en clair, coucher sur toutes en sombre). */
+.home-h-sunp { display: inline-flex; align-items: center; gap: 3px; vertical-align: top; } /* vertical-align : même hauteur de pastille que les autres heures */
+.home-h-sun { display: inline-grid; place-items: center; flex: none; width: 1.35em; height: 1.35em; margin: -2px 0 -2px -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
+.home-h-sun::before { width: 1em; height: .87em; margin: 0; vertical-align: 0; }
+.hl-sym .home-h-sun::before { width: 1em; height: .87em; margin: 0; }
+.hl-sym.is-tones { display: grid; grid-template-columns: auto auto; gap: 4px; } .hl-sym .home-h-pill { font-size: 13px; }
+/* 7 jours : nom du jour dans une pastille teintée par dayLook (22/12/2026, maquette maquettes/sept-jours-bulletin.html, choix B) ;
+   plus de soulignement, même pour le jour hors du commun (fond rouge plein gardé, il l'emporte sur la pastille). */
+.home-wk-name .day-open { text-decoration: none; }
+.home-wk-name .day-open.home-h-pill { padding: 3px 7px; }
+.home-wk-name .day-open.day-alert { margin: 0; padding: 3px 7px; }
+/* Triangle « Couleur des jours » à droite du « i » des 7 jours, et sa fenêtre (22/12/2026) */
+.home-week h2 .home-wk-warn { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 28px; height: 28px; margin-left: 4px; padding: 0; vertical-align: 1px; border: 0; background: none; color: var(--alert-orange); cursor: pointer; }
+.home-wk-warn::after { content: ""; position: absolute; inset: -8px -6px; }
+.home-wk-warn:active { transform: scale(.92); }
+dialog.week-look-modal { width: min(560px, calc(100vw - 24px)); }
+.week-look-warn { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--alert-orange) 14%, var(--surface)); }
+.week-look-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.modal-body .week-look-list { padding: 0; } .week-look-list li { display: grid; grid-template-columns: 7.4em 1fr; align-items: start; column-gap: 10px; line-height: 1.4; }
+.week-look-list .home-h-pill, .week-look-list .day-alert { display: inline-block; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 2px 6px; white-space: normal; line-height: 1.25; text-align: center; text-decoration: none; cursor: default; }
+/* Titre des 7 jours (22/12/2026, demandé) : « i » à droite de la carte, triangle collé au titre et centré sur sa ligne */
+.home-week h2 { display: flex; align-items: center; }
+.home-week h2 .home-wk-warn { order: 1; margin-left: 6px; vertical-align: 0; }
+.home-week h2 .home-wk-i { order: 2; margin-left: auto; vertical-align: 0; }

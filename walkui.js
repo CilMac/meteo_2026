@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=648f61a4";
+import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=2dee29df";
 import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
 import { formatCoords } from "./geo.js?v=1170f0f9";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=2018d2e7";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=c88e0a6d";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
@@ -746,11 +746,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     // Verdict de Balade pour chaque départ (13/12/2026) : même calcul que Balade, sur les données déjà lues (aucun appel en plus) ;
     // première ligne = départ maintenant (avec la pluie observée près d'ici), les suivantes = départ au début de l'heure.
     const t0 = Date.now(), wetNow = (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
-    hours.forEach((h, i) => {
-      const start = i === 0 ? t0 : h.start, at = hourlyAt(cache.hourly, start);
-      const a = walkAdvice(cache.rows, { ...at, probModel: at.src?.prob ?? null, observedWet: i === 0 && wetNow }, start);
-      h.tone = LEVEL_TONE[a.level] ?? null; h.verdict = h.tone ? a.title : null;
-    });
+    hourVerdicts(cache.rows, cache.hourly, hours.map((h) => h.start), { now: t0, wetNow }).forEach((v, i) => { hours[i].tone = v.tone; hours[i].verdict = v.title; });
     const notes = el("ul", "w12-notes");
     notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en gras dès ${GUST_WARN} km/h, en rouge dès ${EXTREME.gust} (hors du commun).`));
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici

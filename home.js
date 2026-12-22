@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=648f61a4";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=2dee29df";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=34bc15bf";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=2506e362";
@@ -257,8 +257,45 @@ export function weekRows(data) {
       pOdd: probOdd(mm, d.precipSum.model, p, d.precipProbMax?.model) ? { prob: modelShort(d.precipProbMax.model), rain: modelShort(d.precipSum.model) } : null,
       gustRed: isExtremeGust(d.gustMax.value), odd: gustBelowWind(d), dir: isNum(d.windDirDominant?.value) ? d.windDirDominant.value : null,
       alert: x ? x.title.replace(/^Hors du commun\u00a0: /, "") : null, sep: d.dayIndex === COMPACT_BLOCKS[1][0],
+      look: dayLook(data, d),
     };
   });
+}
+
+// La journée sera-t-elle belle ? (22/12/2026, demandé ; maquette maquettes/sept-jours-bulletin.html, choix B : le nom du jour dans une
+// pastille colorée). Bulletin de la journée, pas un conseil de balade : seules les heures de jour comptent (créneau qui touche la
+// période lever → coucher), avec le modèle des mm du jour (pluie et type de temps de ce modèle, rafales des heures retenues).
+//   Moche (rouge)     : 5 mm ou plus de jour, ou pluie (≥ 0,1 mm) plus de la moitié des heures de jour avec au moins 1 mm,
+//                       ou orage (type de temps ≥ 95), ou ressenti de 35° et plus ou de −10° et moins sur la journée ;
+//   Médiocre (orange) : 1 mm ou plus de jour, ou pluie plus de la moitié des heures de jour même sous 1 mm (bruine, demandé le
+//                       22/12/2026), ou rafales d'au moins 75 km/h ;
+//   Mitigé (jaune)    : un peu de pluie (moins de 1 mm), ou ciel dégagé à peu nuageux (types 0 à 2) moins de la moitié des heures ;
+//   Beau (vert)       : 0 mm de jour et ciel dégagé à peu nuageux au moins la moitié des heures.
+// Données manquantes (lever, coucher, modèle des mm, aucune pluie lue) : null, pas de couleur. Seuils propres à l'appli, sans source.
+export const DAY_LOOK = { green: "Beau", yellow: "Mitigé", orange: "Médiocre", red: "Moche" };
+export const DAY_LOOK_SAID = { green: "belle journée", yellow: "journée mitigée", orange: "journée médiocre", red: "journée moche" };
+export function dayLook(data, d) {
+  const m = d.precipSum?.model, rise = d.sunrise?.value, set = d.sunset?.value, ser = m ? data.hourlyByModel?.[m] : null;
+  if (!ser || typeof rise !== "string" || typeof set !== "string") return null;
+  const at = (iso) => Date.parse(`${iso.slice(0, 16)}:00Z`), H = 3600000, S = at(rise), E = at(set); // repères dans le même fuseau
+  if (!(E > S)) return null; // nuit polaire, soleil de minuit : pas de jugement
+  let n = 0, read = 0, mm = 0, wet = 0, codes = 0, bright = 0, storm = false, gust = 0;
+  data.hourly.forEach((h, i) => {
+    const end = at(h.time);
+    if (!(end > S && end - H < E)) return;
+    n++;
+    const p = ser.precip?.[i], c = ser.weatherCode?.[i], g = h.gust?.value;
+    if (isNum(p)) { read++; mm += p; if (p >= 0.1) wet++; }
+    if (isNum(c)) { codes++; if (c <= 2) bright++; if (c >= 95) storm = true; }
+    if (isNum(g)) gust = Math.max(gust, g);
+  });
+  if (!read) return null;
+  mm = Math.round(mm * 10) / 10;
+  const feels = (isNum(d.apparentMax?.value) && d.apparentMax.value >= EXTREME.hot) || (isNum(d.apparentMin?.value) && d.apparentMin.value <= EXTREME.cold);
+  const tone = mm >= 5 || (wet > n / 2 && mm >= 1) || storm || feels ? "red"
+    : mm >= 1 || wet > n / 2 || gust >= 75 ? "orange"
+    : mm > 0 || bright < codes / 2 ? "yellow" : "green";
+  return { tone, word: DAY_LOOK[tone] };
 }
 // Ligne « Modèles » des 7 jours : chaque valeur garde son modèle ; champs regroupés quand leur suite de modèles est la même
 // (« Modèles : températures, mm, vent Météo-France jusqu'au mar 08/12, puis ECMWF · % ECMWF »).
@@ -486,23 +523,28 @@ export function buildSunBand(data, nowMs, { countdown = true, bar: withBar = tru
   return out;
 }
 
-// Pastille de la colonne où tombe le lever (fond jaune paille) ou le coucher (fond bleu ciel), à la place de l'heure de la colonne ; sans icône (27/11/2026).
-function sunPill(sun, hour) {
-  const word = sun.kind === "rise" ? "Lever" : "Coucher", p = el("span", `home-h-hour home-sun-pill is-${sun.kind}`, said(`${hour}, `), said(`${word} du soleil à `), sun.time);
-  p.title = `${word} du soleil à ${sun.time}`;
-  return p;
+// Lever ou coucher du soleil (22/12/2026, maquette maquettes/ici-pastilles.html, choix B ; A, « soleil au-dessus », codé puis jugé
+// « pas terrible » à l'affichage) : dans la pastille teintée de la colonne qui le contient, l'icône du lever ou du coucher (celle de la
+// tuile du soleil, en petit) + l'heure exacte, à la place de l'heure ronde. Remplace la pastille jaune paille / bleu ciel.
+export function sunMark(sun) {
+  const m = el("span", "home-h-sunp", hidden(el("span", `home-h-sun sun sun-${sun.kind}`)), sun.time);
+  m.title = `${sun.kind === "rise" ? "Lever" : "Coucher"} du soleil à ${sun.time}`;
+  return m;
 }
 
-// L'heure en tête de colonne, bouton souligné d'un trait fin (27/11/2026) : même action que dans la vue 🥾, « Balade ? » pour un départ
-// à cette heure-là ; la toute première colonne (heure en cours) = « Dans l'heure ». Le clic est traité dans app.js (data-time, data-now).
+// L'heure en tête de colonne (22/12/2026, demandé) : pastille du tableau des 24 h, teintée par le verdict de Balade pour un départ au
+// début de l'heure (vert, jaune, orange, rouge ; sans verdict : neutre), sans soulignement. Toucher = « Balade ? » pour ce départ ;
+// la toute première colonne (heure en cours) = « Dans l'heure ». Le clic est traité dans app.js (data-time, data-now).
 function hourBtn(x, first) {
-  const label = first ? "Départ maintenant" : `Départ ${x.next ? "demain " : ""}à ${x.hour}`;
-  const b = el("button", "home-h-walk", x.sun ? sunPill(x.sun, x.hour) : el("span", "home-h-hour", x.hour));
+  const label = first ? "Départ maintenant" : `Départ ${x.next ? "demain " : ""}à ${x.hour}`, v = x.verdict?.title ?? null;
+  const sunTxt = x.sun ? `${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : "";
+  const b = el("button", "home-h-walk", el("span", `home-h-hour home-h-pill tone-${x.verdict?.tone ?? "none"}`, x.sun ? sunMark(x.sun) : x.hour));
   b.type = "button"; b.dataset.time = x.start ?? ""; if (first) b.dataset.now = "1"; // départ au début du créneau (13/12/2026)
-  b.title = `Balade ? ${label}${x.sun ? ` (${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time})` : ""}`;
-  b.setAttribute("aria-label", `${x.hour}${x.next ? " demain" : ""} : balade ? ${label.toLowerCase()}${x.sun ? `, ${x.sun.kind === "rise" ? "lever" : "coucher"} du soleil à ${x.sun.time}` : ""}`);
+  b.title = `Balade ? ${label}${v ? ` : ${v}` : ""}${sunTxt ? ` (${sunTxt})` : ""}`;
+  b.setAttribute("aria-label", `${x.hour}${x.next ? " demain" : ""}${v ? `, ${v}` : ""} : balade ? ${label.toLowerCase()}${sunTxt ? `, ${sunTxt}` : ""}`);
   return b;
 }
+
 // Désaccord pluie / probabilité (17/12/2026, demandé après la version A de Balade : « à 11 h, 0,4 mm et 0 %, pas cohérent ») :
 // à la place de la barre (même hauteur, les lignes restent alignées), « selon ECMWF » en petit gris ; la phrase entière en infobulle
 // et pour le lecteur d'écran. Une phrase sous la tuile ne suivrait pas les heures affichées (défilement continu).
@@ -593,8 +635,11 @@ function ruler(hours) {
 
 // Zones : avertissements s'il y en a, pluie, heures (24 heures qui défilent ensemble, 07/12/2026), réglette, soleil du jour, 7 jours.
 // steps : undefined = en cours de lecture, null = illisibles. off : décalage en heures des 4 heures affichées (0 = maintenant).
-export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.now() }) {
+export function buildHome({ data, steps, alerts, fmtTime, verdicts = null, off = 0, now = Date.now() }) {
   const hours = homeHours(data, HOME_HOURS * HOME_PAGES), out = document.createDocumentFragment();
+  // verdicts(débuts des heures) → [{ tone, title }] : couleur de la pastille de chaque heure (app.js, verdict de Balade)
+  const vs = verdicts ? verdicts(hours.map((x) => x.start)) : [];
+  hours.forEach((x, i) => { x.verdict = vs[i] ?? null; });
   const max = Math.max(0, hours.length - HOME_HOURS);
   off = Math.max(0, Math.min(max, off));
   if (alerts.length) out.append(alertsZone(alerts));
@@ -639,13 +684,15 @@ export function buildHome({ data, steps, alerts, fmtTime, off = 0, now = Date.no
 }
 
 // Carte des 7 jours (06/12/2026, lot 3) : le nom de chaque jour ouvre son détail, à la position (écouteur délégué dans app.js),
-// souligné comme sur la page, sur fond rouge si le jour est hors du commun. Séparateur « fiabilité en baisse » avant J+4,
+// dans une pastille teintée par dayLook (22/12/2026), sur fond rouge plein si le jour est hors du commun. Séparateur « fiabilité en baisse » avant J+4,
 // puis la ligne Modèles, l'écart des rafales (⚠, jamais corrigé). Plus de résumé de la semaine (07/12/2026 : il répétait les lignes).
 const LONG_DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+// Nom du jour dans une pastille teintée par dayLook (22/12/2026, choix B), sans soulignement ; jour hors du commun : fond rouge plein, qui l'emporte.
 function weekDayBtn(r) {
-  const b = el("button", `day-open${r.alert ? " day-alert" : ""}`, r.label, said(`, détail du jour${r.alert ? `, hors du commun : ${r.alert}` : ""}`));
+  const look = r.look ? `, ${DAY_LOOK_SAID[r.look.tone]}` : "";
+  const b = el("button", `day-open ${r.alert ? "day-alert" : `home-h-pill tone-${r.look?.tone ?? "none"}`}`, r.label, said(`${look}, détail du jour${r.alert ? `, hors du commun : ${r.alert}` : ""}`));
   b.type = "button"; b.dataset.day = r.i; b.setAttribute("aria-haspopup", "dialog");
-  b.title = `Détail du ${LONG_DAY.format(new Date(`${r.date}T12:00:00Z`))}${r.alert ? ` (${r.alert})` : ""}`;
+  b.title = `Détail du ${LONG_DAY.format(new Date(`${r.date}T12:00:00Z`))}${r.look ? ` : ${r.look.word.toLowerCase()}` : ""}${r.alert ? ` (${r.alert})` : ""}`;
   return b;
 }
 const redIf = (red, text) => el("span", red ? "is-extreme" : "", red ? RED() : null, text);
@@ -683,6 +730,15 @@ function buildWeek(data) {
     help.hidden = true;
     info.addEventListener("click", () => { help.hidden = !help.hidden; info.setAttribute("aria-expanded", String(!help.hidden)); });
     title.append(info);
+  }
+  // Avertissement « couleur des jours » (22/12/2026, demandé) : la couleur ne juge que les heures de jour, la pluie de la nuit n'y
+  // compte pas (un jour vert peut avoir des mm). Ouvre la fenêtre #week-look (écouteur délégué dans app.js).
+  if (rows.some((r) => r.look)) {
+    const warn = el("button", "home-wk-warn");
+    warn.type = "button"; warn.title = "Couleur des jours : ce qu'elle juge"; warn.setAttribute("aria-haspopup", "dialog");
+    warn.setAttribute("aria-label", "Couleur des jours : ce qu'elle juge, et pourquoi un jour vert peut avoir de la pluie");
+    warn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 22 20.5H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.25" fill="currentColor"/></svg>';
+    title.append(warn);
   }
   return el("section", "home-zone home-week", title, help, grid,
     el("p", "muted small models-line", weekModels(data)),
@@ -850,17 +906,19 @@ export function homeLegend(data, steps) {
         { sym: "risk", text: `«\u00a0Sec, mais pluie possible\u00a0»\u00a0: cumul prévu nul, probabilité d'au moins ${RISK_PCT}\u00a0% dans l'une des 4\u00a0heures affichées`, sub: `«\u00a0probable\u00a0» à partir de ${LIKELY_PCT}\u00a0%. «\u00a0Sec\u00a0» seulement avec 0\u00a0mm à chaque quart d'heure et aucune bruine annoncée\u00a0; sinon «\u00a0Au plus quelques gouttes\u00a0».` }] },
       { title: "Prévision horaire", note: "24 prochaines heures, 4 à la fois", rows: [
         { sym: "swipe", text: "Réglette des 24\u00a0heures, sous les heures\u00a0: une case par heure, les 4\u00a0heures affichées en bleu, une heure écrite toutes les 3\u00a0h, le trait = minuit", sub: "Balayer la pluie ou les heures les fait défiler ensemble, heure par heure\u00a0; toucher ou faire glisser la réglette aussi. Le début de l'heure suivante dépasse à droite. Au-dessus du titre de la pluie, en bleu, la place de ces 4\u00a0heures\u00a0: «\u00a0Maintenant, jusqu'à 15:00\u00a0», «\u00a0Dans 3\u00a0h\u00a0: de 14:00 à 18:00\u00a0», «\u00a0Dans 15\u00a0h\u00a0: demain de 02:00 à 06:00\u00a0»\u00a0; «\u00a0↺ Maintenant\u00a0» y revient. Partie déjà passée de l'heure en cours\u00a0: pâlie. Heures du lendemain\u00a0: «\u00a0demain\u00a0» au-dessus de l'heure." },
-        { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Heure soulignée\u00a0: toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
+        { sym: "hour", text: "Colonne «\u00a016\u00a0h\u00a0»\u00a0: de 16\u00a0h à\u00a017\u00a0h. Température et direction du vent à 16\u00a0h\u00a0; ciel, précipitations, probabilité et rafales de 16\u00a0h à\u00a017\u00a0h", sub: "Toucher la colonne (n'importe où) ouvre «\u00a0Balade\u00a0?\u00a0» pour un départ à cette heure-là, qui montre donc les mêmes valeurs (première colonne\u00a0: départ maintenant)." },
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: au moins 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
         { sym: "gust", text: "Rafale maximale, en km/h" },
-        { sym: "sun", text: "Heure du lever (fond jaune paille) ou du coucher du soleil (fond bleu ciel), à la place de l'heure de la colonne", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
+        { sym: "tone", text: "Couleur de la pastille de l'heure\u00a0: verdict de «\u00a0Balade\u00a0?\u00a0» pour un départ au début de l'heure (première colonne\u00a0: maintenant), comme dans le tableau des 24\u00a0heures", sub: "Vert\u00a0: sec. Jaune\u00a0: quelques gouttes ou pluie possible. Orange\u00a0: attendre, averses, conditions difficiles. Rouge\u00a0: pluie, orage, verglas. Blanche\u00a0: pas de verdict (quarts d'heure pas encore lus ou données manquantes)." },
+        { sym: "sun", text: "Lever ou coucher du soleil\u00a0: son icône et son heure exacte dans la pastille, à la place de l'heure de la colonne qui le contient", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
       { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
-        { sym: "dayname", text: "Nom du jour souligné\u00a0: toucher la ligne ouvre son détail (nuit, matin, après-midi, soir)", sub: `Fond rouge\u00a0: jour hors du commun (≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h), expliqué en tête du détail.` },
+        { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou bruine plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures, ou orage, ou ressenti hors limites. La pluie de la nuit ne compte pas\u00a0: le triangle orange à côté du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
+        { sym: "dayred", text: "Fond rouge plein\u00a0: jour hors du commun, qui l'emporte sur la couleur de la journée", sub: `Seuils\u00a0: ≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h\u00a0; expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
         { sym: "mmday", text: "Cumul du jour (de 0\u00a0h à minuit), puis probabilité horaire maximale du jour", sub: `Jauge à gauche\u00a0: pleine à ${WEEK_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm. «\u00a0selon ECMWF\u00a0» sous le %\u00a0: Météo-France annonce de la pluie ce jour-là, mais la probabilité, d'ECMWF, reste sous 30\u00a0%. Trait épais entre deux jours\u00a0: dès J+4, fiabilité en baisse, mm peu fiables («\u00a0i\u00a0» à côté du titre).` },
         { sym: "wind", text: "Vent max et rafales max du jour, en km/h", sub: "Girouette\u00a0: direction dominante du jour\u00a0; la pointe va où va le vent. ⚠\u00a0: rafales inférieures au vent, écart de la source, non corrigé." }] },
@@ -892,9 +950,10 @@ const SYMBOLS = {
   temp: () => { const s = text("4°"); s.classList.add("is-big"); return s; },
   bars: () => draw(track(0), track(45), track(60, false, true), track(100, true)),
   risk: () => { const s = draw("?"); s.classList.add("is-big"); return s; },
-  hour: () => { const s = text("16\u00a0h"); s.classList.add("is-walk"); return s; }, mm: () => text("1,1\u00a0mm"), gust: () => text("raf.\u00a035"),
+  hour: () => draw(el("span", "home-h-pill tone-green", "16\u00a0h")), mm: () => text("1,1\u00a0mm"), gust: () => text("raf.\u00a035"),
   prob: () => { const s = text("88\u00a0%"); s.append(probBar(88)); return s; },
-  sun: () => { const s = draw(sunPill({ kind: "rise", time: "08:05" }, "9\u00a0h"), sunPill({ kind: "set", time: "16:48" }, "17\u00a0h")); s.classList.add("is-stack"); return s; },
+  sun: () => { const s = draw(...[["rise", "08:05", "yellow"], ["set", "16:48", "green"]].map(([kind, time, t]) => el("span", `home-h-pill tone-${t}`, sunMark({ kind, time })))); s.classList.add("is-stack"); return s; },
+  tone: () => { const s = draw(...["green", "yellow", "orange", "red"].map((t) => el("span", `home-h-pill tone-${t}`, "9\u00a0h"))); s.classList.add("is-tones"); return s; },
   baro: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><use href="#ico-baro"/></svg>'; return s; },
   trend: () => draw(trendSign("up"), trendSign("steady"), trendSign("down")),
   wind: () => draw(vane(250)),
@@ -904,7 +963,8 @@ const SYMBOLS = {
   moon: () => { const s = draw(); s.innerHTML = MOON; s.classList.add("is-moon"); return s; },
   map: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4zM9 4v14M15 6v14"/></svg>'; return s; },
   red: () => { const s = text("105"); s.classList.add("is-red"); s.prepend(said("En rouge, comme ")); return s; },
-  dayname: () => { const s = text("lun 07/12"); s.classList.add("is-walk"); return s; }, minmax: () => text("2°\u00a0/\u00a06°"),
+  dayname: () => { const s = draw(...["green", "yellow", "orange", "red"].map((t) => el("span", `home-h-pill tone-${t}`, "lun"))); s.classList.add("is-tones"); return s; },
+  dayred: () => draw(el("span", "day-open day-alert", "lun 07/12")), minmax: () => text("2°\u00a0/\u00a06°"),
   mmday: () => { const s = text("1\u00a0mm"); s.append(el("span", "", "44\u00a0%")); return s; },
   alert: () => { const s = el("span", "hl-sym", el("span", "hl-frame", said("Encadré jaune"))); return s; },
   refresh: () => { const s = draw(); s.innerHTML = '<svg class="mini-svg hl-baro" viewBox="0 0 24 24" focusable="false"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>'; return s; },
