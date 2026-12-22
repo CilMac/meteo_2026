@@ -1111,8 +1111,6 @@ dialog.walk-modal { background: var(--paper); }
    les couleurs fixes du dessin se lisaient mal sur certaines pastilles (lever sur le rouge en clair, coucher sur toutes en sombre). */
 .home-h-sunp { display: inline-flex; align-items: center; gap: 3px; vertical-align: top; } /* vertical-align : même hauteur de pastille que les autres heures */
 .home-h-sun { display: inline-grid; place-items: center; flex: none; width: 1.35em; height: 1.35em; margin: -2px 0 -2px -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
-.home-h-sun::before { width: 1em; height: .87em; margin: 0; vertical-align: 0; }
-.hl-sym .home-h-sun::before { width: 1em; height: .87em; margin: 0; }
 .hl-sym.is-tones { display: grid; grid-template-columns: auto auto; gap: 4px; } .hl-sym .home-h-pill { font-size: 13px; }
 /* 7 jours : nom du jour dans une pastille teintée par dayLook (22/12/2026, maquette maquettes/sept-jours-bulletin.html, choix B) ;
    plus de soulignement, même pour le jour hors du commun (fond rouge plein gardé, il l'emporte sur la pastille). */
@@ -1132,3 +1130,6 @@ dialog.week-look-modal { width: min(560px, calc(100vw - 24px)); }
 .home-week h2 { display: flex; align-items: center; }
 .home-week h2 .home-wk-warn { order: 1; margin-left: 6px; vertical-align: 0; }
 .home-week h2 .home-wk-i { order: 2; margin-left: auto; vertical-align: 0; }
+/* Flèche du lever / coucher dans la pastille d'heure (22/12/2026, maquette maquettes/soleil-fleches.html, choix A) : rond blanc, orange foncé au lever, bleu foncé au coucher. */
+.home-h-sun { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .14); } /* blanc dans les deux modes : même contraste partout */
+.home-h-sun svg { width: .95em; height: .95em; } .home-h-sun.is-rise { color: #c2560c; } .home-h-sun.is-set { color: #1f4e8c; }

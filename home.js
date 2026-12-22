@@ -527,7 +527,10 @@ export function buildSunBand(data, nowMs, { countdown = true, bar: withBar = tru
 // « pas terrible » à l'affichage) : dans la pastille teintée de la colonne qui le contient, l'icône du lever ou du coucher (celle de la
 // tuile du soleil, en petit) + l'heure exacte, à la place de l'heure ronde. Remplace la pastille jaune paille / bleu ciel.
 export function sunMark(sun) {
-  const m = el("span", "home-h-sunp", hidden(el("span", `home-h-sun sun sun-${sun.kind}`)), sun.time);
+  // Flèche dans un rond blanc (22/12/2026, maquette maquettes/soleil-fleches.html, choix A) : l'icône du soleil était illisible à cette taille.
+  const ico = hidden(el("span", `home-h-sun is-${sun.kind}`));
+  ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="${sun.kind === "rise" ? "M12 20V5M6 11l6-6 6 6" : "M12 4v15M6 13l6 6 6-6"}"/></svg>`;
+  const m = el("span", "home-h-sunp", ico, sun.time);
   m.title = `${sun.kind === "rise" ? "Lever" : "Coucher"} du soleil à ${sun.time}`;
   return m;
 }
@@ -911,7 +914,7 @@ export function homeLegend(data, steps) {
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: au moins 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
         { sym: "gust", text: "Rafale maximale, en km/h" },
         { sym: "tone", text: "Couleur de la pastille de l'heure\u00a0: verdict de «\u00a0Balade\u00a0?\u00a0» pour un départ au début de l'heure (première colonne\u00a0: maintenant), comme dans le tableau des 24\u00a0heures", sub: "Vert\u00a0: sec. Jaune\u00a0: quelques gouttes ou pluie possible. Orange\u00a0: attendre, averses, conditions difficiles. Rouge\u00a0: pluie, orage, verglas. Blanche\u00a0: pas de verdict (quarts d'heure pas encore lus ou données manquantes)." },
-        { sym: "sun", text: "Lever ou coucher du soleil\u00a0: son icône et son heure exacte dans la pastille, à la place de l'heure de la colonne qui le contient", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
+        { sym: "sun", text: "Lever ou coucher du soleil\u00a0: flèche montante orange au lever, descendante bleue au coucher, et son heure exacte dans la pastille, à la place de l'heure de la colonne qui le contient", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
