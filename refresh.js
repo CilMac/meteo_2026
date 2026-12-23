@@ -18,3 +18,18 @@ export function shouldRefresh({ hasData, busy, lastTryMs = null, now, ...rest })
   if (lastTryMs !== null && now >= lastTryMs && now - lastTryMs < TRY_GAP_MS) return false;
   return !hasData || isOutdated({ now, ...rest }); // rien d'affiché (premier chargement échoué) : nouvel essai
 }
+
+// Appli laissée ouverte à l'écran (23/12/2026) : relue dès que l'heure change (la colonne « Maintenant » serait fausse) ou après STALE_MS,
+// mais jamais sous le doigt (IDLE_MS sans geste), et pas plus d'une tentative toutes les OPEN_GAP_MS si le réseau manque.
+export const IDLE_MS = 60 * 1000;
+export const OPEN_GAP_MS = 5 * 60 * 1000;
+// hourAt, hourNow : « AAAA-MM-JJTHH » au lieu affiché, à la dernière lecture et maintenant.
+export function isPastHour({ atMs, hourAt, hourNow, now }) {
+  const age = now - atMs;
+  return !Number.isFinite(age) || age < 0 || age > STALE_MS || hourAt !== hourNow;
+}
+export function shouldKeepFresh({ busy, idleMs, lastTryMs = null, now, ...rest }) {
+  if (busy || idleMs < IDLE_MS) return false;
+  if (lastTryMs !== null && now >= lastTryMs && now - lastTryMs < OPEN_GAP_MS) return false;
+  return isPastHour({ now, ...rest });
+}
