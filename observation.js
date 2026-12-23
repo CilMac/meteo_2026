@@ -42,26 +42,40 @@ export function pickStation(rows, lat, lon, { now = Date.now(), maxKm = OBS_MAX_
   return found[0] ?? null;
 }
 
+// « de » devant un nom de station : d'Avignon, du Mans, des Éplatures, de La Rochelle, de Nancy (23/12/2026).
+// « h » : aspiré par défaut (de Hambourg), sauf Hyères ; « y » devant une voyelle : de Yakushima.
+export function ofStation(name) {
+  const n = String(name ?? "");
+  if (/^le\s/i.test(n)) return `du ${n.slice(3)}`;
+  if (/^les\s/i.test(n)) return `des ${n.slice(4)}`;
+  const bare = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /^([aeiou\u0153\u00e6]|y[^aeiouy]|hyeres)/i.test(bare) ? `d'${n}` : `de ${n}`;
+}
+
 const cache = new Map();
-// Dernières observations d'un pays (réseau « FR__ASOS » pour la France), gardées 10 minutes : une seule lecture sert à la pression
+// Dernières observations d'un pays (réseau « FR__ASOS » pour la France), gardées 10 minutes : une seule lecture, partagée même en cours, sert à la pression
 // et aux orages observés. Les pays à réseaux par région (Canada, États-Unis…) ne sont pas couverts.
 async function networkRows(countryCode, { fetchImpl, now, timeoutMs }) {
   if (!/^[A-Z]{2}$/.test(countryCode ?? "")) throw new ObsError("country", "Pays inconnu : pas de réseau de stations à interroger.");
   const network = `${countryCode}__ASOS`;
-  let rows = cache.get(network);
-  if (!rows || now - rows.at > OBS_CACHE_MS) {
+  let hit = cache.get(network);
+  if (!hit || now - hit.at > OBS_CACHE_MS) {
     // Délai court : la vue « Lieu actuel » attend cette mesure ; sans réponse à temps, elle garde la valeur du modèle (« ≈ »).
-    const body = await timed(timeoutMs, async (signal) => {
+    const read = timed(timeoutMs, async (signal) => {
       let res;
       try { res = await fetchImpl(`${IEM_URL}?${new URLSearchParams({ network })}`, { signal }); } catch (e) { throw new ObsError("network", `Stations indisponibles (réseau) : ${e.message}`); }
       if (!res.ok) throw new ObsError("http", `Le service des stations a répondu HTTP ${res.status}`);
       try { return await res.json(); } catch { throw new ObsError("format", "Réponse du service des stations illisible"); }
     }, () => new ObsError("timeout", `Le service des stations ne répond pas (aucune réponse en ${seconds(timeoutMs)})`));
-    if (!Array.isArray(body?.data)) throw new ObsError("format", "Réponse du service des stations inattendue");
-    rows = { at: now, data: body.data };
-    cache.set(network, rows);
+    const mine = { at: now, data: read.then((body) => {
+      if (!Array.isArray(body?.data)) throw new ObsError("format", "Réponse du service des stations inattendue");
+      return body.data;
+    }) };
+    hit = mine;
+    cache.set(network, mine);
+    mine.data.catch(() => { if (cache.get(network) === mine) cache.delete(network); }); // échec : rien n'est gardé
   }
-  return rows.data;
+  return hit.data;
 }
 export async function fetchObservedPressure({ latitude, longitude, countryCode }, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.pressure } = {}) {
   const data = await networkRows(countryCode, { fetchImpl, now, timeoutMs });
@@ -105,8 +119,16 @@ export function pressureTrend(observed, history) {
 }
 const historyCache = new Map();
 // L'IEM refuse (429) deux demandes d'historique dans la même seconde (vérifié le 25/11/2026) : à l'ouverture, l'écran d'accueil et la page
-// en font une chacun. Même station : lecture partagée, même en cours ; sinon une seule nouvelle tentative, un peu plus tard.
+// en font une chacun. Même station : lecture partagée, même en cours ; sinon chacune part à son tour (HISTORY_GAP_MS entre deux
+// départs, 23/12/2026) ; en cas d'échec, une seule nouvelle tentative, un peu plus tard.
 export const TREND_RETRY_MS = 2000;
+export const HISTORY_GAP_MS = 2200; // mesuré le 23/12/2026 entre deux départs : 1,2 s refusé, 1,6 s une fois sur deux, 2 s accepté
+let nextHistoryAt = 0;
+function historyTurn(gapMs) {
+  const t = Date.now(), at = gapMs ? Math.min(Math.max(t, nextHistoryAt), t + 5 * gapMs) : t; // borne : une horloge reculée ne bloque rien
+  nextHistoryAt = at + gapMs;
+  return at > t ? new Promise((r) => setTimeout(r, at - t)) : Promise.resolve();
+}
 async function readHistory(url, fetchImpl, timeoutMs) {
   return timed(timeoutMs, async (signal) => {
     let res;
@@ -116,7 +138,7 @@ async function readHistory(url, fetchImpl, timeoutMs) {
   }, () => new ObsError("timeout", `Le service des stations ne répond pas (aucune réponse en ${seconds(timeoutMs)})`));
 }
 // Tendance de la station déjà choisie, ou null (relevé absent) ; lève ObsError si le service est illisible.
-export async function fetchPressureTrend(observed, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.pressure, retryMs = TREND_RETRY_MS } = {}) {
+export async function fetchPressureTrend(observed, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.pressure, retryMs = TREND_RETRY_MS, gapMs = HISTORY_GAP_MS } = {}) {
   if (!observed || !/^[A-Z0-9]{3,8}$/.test(observed.station)) return null;
   const key = `${observed.station}|${observed.at}`;
   let hit = historyCache.get(key);
@@ -124,9 +146,10 @@ export async function fetchPressureTrend(observed, { fetchImpl = fetch, now = Da
     const hours = Math.min(12, Math.ceil((now - observed.at + TREND_MS + TREND_TOLERANCE_MS) / 3600000) + 1);
     const q = `station=${observed.station}&data=alti&data=metar&hours=${hours}&tz=Etc/UTC&format=onlycomma&latlon=no&missing=null&trace=null&direct=no&report_type=3&report_type=4`;
     const url = `${IEM_HISTORY_URL}?${q}`;
-    const read = readHistory(url, fetchImpl, timeoutMs).catch(async (e) => {
+    const read = historyTurn(gapMs).then(() => readHistory(url, fetchImpl, timeoutMs)).catch(async (e) => {
       if (e.kind === "timeout") throw e;
       await new Promise((r) => setTimeout(r, retryMs)); // un 429 sans en-tête CORS se présente comme une panne de réseau
+      await historyTurn(gapMs);
       return readHistory(url, fetchImpl, timeoutMs);
     });
     hit = { at: now, history: read.then((csv) => parseHistory(csv, observed.station)) };
@@ -153,7 +176,7 @@ function measuredPanel(observed, trend, fmtTime) {
     rows: [
       { key: "now", label: "Dernier relevé", time: fmtTime(observed.at), value: `${observed.hpa}\u00a0hPa` },
       ...(trend ? [{ key: "past", label: "Environ 3\u00a0h avant", time: fmtTime(trend.at), value: `${trend.hpa}\u00a0hPa` }] : []),
-      { key: "place", label: `Station de ${observed.name}`, time: "", value: `à ${Math.round(observed.km)}\u00a0km` },
+      { key: "place", label: `Station ${ofStation(observed.name)}`, time: "", value: `à ${Math.round(observed.km)}\u00a0km` },
     ],
     notes: [
       ...(trend ? [["Aiguilles", "noire, le dernier relevé ; dorée, environ 3 h plus tôt, à la même station."],
@@ -233,9 +256,9 @@ export async function fetchObservedStorms({ latitude, longitude, countryCode }, 
 export function stormText(storms, fmtTime) {
   if (!Array.isArray(storms) || !storms.length) return null;
   const s = storms[0];
-  const what = s.kind === "ts" ? "Orage observé à l'aéroport de" : s.kind === "vc" ? "Orage signalé près de l'aéroport de" : "Orage récent (dans l'heure passée) à l'aéroport de";
+  const what = s.kind === "ts" ? "Orage observé à l'aéroport" : s.kind === "vc" ? "Orage signalé près de l'aéroport" : "Orage récent (dans l'heure passée) à l'aéroport";
   const more = storms.length > 1 ? ` (et ${storms.length - 1} autre${storms.length > 2 ? "s" : ""} station${storms.length > 2 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "";
-  return `⚡ ${what} ${s.name} (${Math.round(s.km)} km), relevé de ${fmtTime(s.at)}${more}.`;
+  return `⚡ ${what} ${ofStation(s.name)} (${Math.round(s.km)} km), relevé de ${fmtTime(s.at)}${more}.`;
 }
 
 // ── Pluie, bruine, neige OBSERVÉES près de soi (26/11/2026) ──────────────────────────────────────────────────────────────────────
@@ -275,7 +298,7 @@ export function precipText(list, fmtTime) {
   if (!Array.isArray(list) || !list.length) return null;
   const s = list[0], n = list.length - 1;
   const more = n ? ` (et ${n} autre${n > 1 ? "s" : ""} station${n > 1 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "";
-  return `💧 Observé à l'aéroport de ${s.name} (${Math.round(s.km)} km), relevé de ${fmtTime(s.at)} — ${wxText(s.code)}${more}.`;
+  return `💧 Observé à l'aéroport ${ofStation(s.name)} (${Math.round(s.km)} km), relevé de ${fmtTime(s.at)} — ${wxText(s.code)}${more}.`;
 }
 // Version compacte pour « Balade ? » (09/12/2026, demandé : « compacte ne veut pas dire perte d'infos importantes ») : le phénomène
 // d'abord (what), puis la station (where). Mêmes informations que stormText / precipText (phénomène, intensité, à proximité ou récent,
@@ -291,7 +314,7 @@ export function stationName(name) {
 }
 const otherStations = (n) => (n ? ` (et ${n} autre${n > 1 ? "s" : ""} station${n > 1 ? "s" : ""} à moins de ${STORM_OBS_KM} km)` : "");
 // trait d'union insécable (U+2011) : « St.-dizier » ne se coupe pas en fin de ligne
-const obsWhere = (list, fmtTime) => `aéroport de ${list[0].name.replace(/-/g, "\u2011")} (${Math.round(list[0].km)} km), relevé de ${fmtTime(list[0].at)}${otherStations(list.length - 1)}`;
+const obsWhere = (list, fmtTime) => `aéroport ${ofStation(list[0].name).replace(/-/g, "\u2011")} (${Math.round(list[0].km)} km), relevé de ${fmtTime(list[0].at)}${otherStations(list.length - 1)}`;
 const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function stormParts(storms, fmtTime) {
   if (!Array.isArray(storms) || !storms.length) return null;

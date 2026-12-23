@@ -1,20 +1,19 @@
 // Orchestration : un seul écran, « Ici » (position de l'appareil) ou « Ailleurs » (lieu choisi) ; la page « Toutes les prévisions » a été retirée le 06/12/2026 (lot 4b).
-import { FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel, placeDetail, placeKind } from "./places.js?v=acc00783";
-import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=09861796";
+import { samePoint, loadFailText, FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPlaces, validatePlace, placeLabel, placeDetail, placeKind } from "./places.js?v=47240b8f";
+import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=b682f4c7";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=34bc15bf";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=c2e6f133";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
-import { initWalk } from "./walkui.js?v=0955b2cd";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=a39fbe46";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=050ffd24";
+import { initWalk } from "./walkui.js?v=9ab205d3";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=e615962e";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=6a4ce68c";
 import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=2dee29df";
-import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a2cd70d3";
-import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=1170f0f9";
+import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=6760dd78";
+import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=ba3e3b47";
 import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
-import { createLoader } from "./loading.js?v=72442cde";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
@@ -29,7 +28,6 @@ const $ = (id) => {
 };
 const PLACE_KEY = "meteo.lastPlace", CUSTOM_KEY = "meteo.customPlace", POSITION_KEY = "meteo.position";
 
-const loader = createLoader($("loader"));
 // Lieu choisi pour « Ailleurs » et sa prévision (chargée par load).
 const state = { place: null, data: null, warnings: null, pressure: null, loading: false, loadId: 0, my: null, customPlace: null };
 
@@ -482,7 +480,7 @@ async function fillHome({ force = true, asked = false } = {}) {
   if (!fresh && !geo.data) renderHome(); // Ici sans valeurs encore : en-tête de « Ici », corps vide
   btn.disabled = true;
   try {
-    if (!fresh && !await readHere(id, () => { if (!geo.data) msg.textContent = "Chargement de la météo…"; })) return;
+    if (!fresh && !await readHere(id, () => { if (!geo.data && !view.there) msg.textContent = "Chargement de la météo…"; })) return;
     const { data, coords, at } = geo;
     if (view.there) return; // passé à « Ailleurs » entre-temps : la position est gardée pour le retour
     msg.textContent = "";
@@ -519,6 +517,7 @@ function setView(toThere) {
   $("home-ask").hidden = true; homeDlg.classList.remove("is-ask");
   homeDlg.scrollTop = 0;
   if (!toThere) { renderHome(); fillHome({ force: false, asked: true }); return; } // anciennes valeurs de la position (ou rien) pendant la relecture
+  $("home-refresh").disabled = false; // la recherche de position l'avait désactivé : elle ne concerne qu'Ici
   $("home-msg").textContent = state.data ? state.status ?? "" : "Chargement…";
   renderHome();
   if (!state.data && !state.loading) load(wanted);
@@ -570,7 +569,7 @@ weekBtn.addEventListener("click", () => {
   else $("home-body").querySelector(".home-week")?.scrollIntoView({ behavior: smooth(), block: "start" });
 });
 $("home-mini").addEventListener("click", () => { const s = src(); if (s.coords && s.data) walk.openAt(null, $("home-mini")); });
-$("home-refresh").addEventListener("click", () => { if (!view.there) fillHome(); else if (state.place) load(state.place); });
+$("home-refresh").addEventListener("click", () => { if (!view.there) fillHome(); else load(wanted); }); // le lieu demandé, même si son chargement a échoué
 // Carte plein écran : Leaflet chargé au premier toucher, carte créée une fois (après l'ouverture : il lui faut sa taille), recentrée à chaque ouverture.
 // Zoom et fond (plan ou relief) retenus sur l'appareil (meteo.map) ; au départ, zone d'environ 200 km, plan.
 // Nuages et pluie éteints à chaque ouverture (demandé le 26/11/2026).
@@ -828,26 +827,25 @@ function updateFreshness() {
   else setStatus("");
 }
 
-// quiet : retour dans l'application. Les anciennes valeurs restent à l'écran, sans fenêtre de chargement, jusqu'à ce que tout soit arrivé.
+// quiet : retour dans l'application. Les anciennes valeurs restent à l'écran, jusqu'à ce que tout soit arrivé.
 // Rend true (affiché), false (échec, dit à l'écran) ou undefined (un autre chargement a pris le relais).
 async function load(place, { quiet = false } = {}) {
   const id = ++state.loadId;
   state.loading = true;
-  setStatus(quiet ? "Mise à jour des prévisions…" : "Chargement…");
+  setStatus(quiet ? "Mise à jour des prévisions…" : state.data && !samePoint(place, state.place) ? `Chargement : ${placeShort(place)}…` : "Chargement…"); // le nom en haut reste celui des valeurs affichées
   // Vigilance en parallèle : n'attend pas la météo et ne la bloque pas (loadWarnings ne lève jamais).
-  if (!quiet) loader.start(place.name);
   const warningsP = loadWarnings(place);
   const observedP = fetchObservedPressure(place).catch(() => null); // pression mesurée : n'attend pas la météo et ne la bloque pas
   const trendP = trendOf(observedP);
   try {
     const data = await fetchForecast(place);
     if (id !== state.loadId) return; // un lieu plus récent a été demandé entre-temps
-    loader.done("forecast");
     if (quiet) { // retour discret : tout d'un coup, une fois vigilance et pression arrivées
       await Promise.race([Promise.allSettled([warningsP, trendP]), new Promise((r) => setTimeout(r, QUIET_WAIT_MS))]);
       if (id !== state.loadId) return;
     }
     state.place = place; state.data = data; state.warnings = null; state.pressure = null; state.loading = false;
+    paintPlaceBtn();
     updateFreshness();
     if (dayDlg.open && !dayView.home) renderDay(); // nouvelles données (actualisation au retour) : le détail ouvert suit
     if (view.there) { renderHome(); loadThere(place, data, id); } // quarts d'heure et observations : seulement si « Ailleurs » est affiché (sinon à son ouverture)
@@ -857,15 +855,14 @@ async function load(place, { quiet = false } = {}) {
       renderPressure();
       trendP.then((t) => { if (t && id === state.loadId) { state.pressure = pressureOf(data, o, t); renderPressure(); } });
     });
-    warningsP.then((w) => { if (id === state.loadId) { state.warnings = w; loader.done("warnings", true); if (view.there && homeDlg.open) renderHomeInfo(); } });
+    warningsP.then((w) => { if (id === state.loadId) { state.warnings = w; if (view.there && homeDlg.open) renderHomeInfo(); } });
 
     return true;
   } catch (e) {
     if (id !== state.loadId) return;
-    loader.fail(); // l'erreur est affichée ci-dessous : la fenêtre de chargement se ferme
     state.loading = false;
     // L'erreur reste visible ; les anciennes données éventuelles restent affichées mais signalées.
-    setStatus(`Impossible de récupérer la météo (${e.kind ?? "erreur"}) : ${e.message}.${state.data ? ` Les données affichées (${state.data.location.name}) sont celles de la dernière consultation réussie.` : ""}`);
+    setStatus(loadFailText(e, { asked: place, shown: state.data ? state.place : null, label: placeShort }));
     return false;
   }
 }
@@ -878,9 +875,11 @@ const labelOf = placeShort; // bouton du haut : court (la région est dans la fe
 state.my = readMyPlaces();
 let wanted = readLastPlace(); // lieu demandé pour Ailleurs (le dernier choisi) ; un ancien « 📍 Ma position » mémorisé donne le lieu par défaut
 if (wanted.id === CUSTOM_ID) state.customPlace = wanted;
+// Lieu des valeurs affichées ; avant le premier chargement réussi, le lieu demandé. Jamais le nom d'un lieu sur les valeurs d'un autre.
+const shownPlace = () => state.place ?? wanted;
 function paintPlaceBtn() {
-  $("place-btn-name").textContent = labelOf(wanted);
-  $("place-btn").setAttribute("aria-label", `${labelOf(wanted)} : choisir un autre lieu`);
+  $("place-btn-name").textContent = labelOf(shownPlace());
+  $("place-btn").setAttribute("aria-label", `${labelOf(shownPlace())} : choisir un autre lieu`);
 }
 paintPlaceBtn();
 function choose(place) {
@@ -911,7 +910,7 @@ const placesDlg = $("places-dlg");
 const DETAIL_KEY = "meteo.placesDetail";
 const readDetail = () => { try { return localStorage.getItem(DETAIL_KEY) !== "0"; } catch { return true; } };
 const picker = { edit: false, query: "", found: null, detail: readDetail() }; // found : résultats de la recherche affichés (null : les groupes)
-const sameAsShown = (p) => Boolean(wanted) && favKey(p) === favKey(wanted); // le lieu affiché, où qu'il soit dans la fenêtre
+const sameAsShown = (p) => favKey(p) === favKey(shownPlace()); // le lieu affiché, où qu'il soit dans la fenêtre
 const regionOf = (p) => [p.admin1 && p.admin1 !== p.name ? p.admin1 : "", p.country].filter(Boolean).join(", ");
 // Une ligne : le lieu (toucher = l'afficher) puis, selon le mode, l'étoile ou ↑ ↓ ✕. swipe : glisser vers la gauche découvre « Supprimer ».
 function placeRow(place, { sub, detail = false, move = null, forget = false, swipe = false } = {}) {
@@ -1137,13 +1136,13 @@ async function autoRefresh({ retry = true } = {}) {
   let ok;
   const d = state.data;
   const due = shouldRefresh({
-    hasData: Boolean(d), busy: state.loading, lastTryMs, now,
+    hasData: Boolean(d) && samePoint(wanted, state.place), busy: state.loading, lastTryMs, now,
     fetchedAtMs: Date.parse(d?.metadata.fetchedAt), firstDay: d?.daily[0]?.date, today: d ? localDateISO(new Date(now), d.location.timezone) : null,
   });
   if (!due) { if (!state.status?.startsWith("Impossible")) updateFreshness(); return; } // une erreur affichée reste lisible
   lastAutoTry.page = now;
   const place = wanted ?? state.place; // le lieu demandé, même si son premier chargement avait échoué
-  if (place) ok = await load(place, { quiet: Boolean(d) && place.id === state.place?.id });
+  if (place) ok = await load(place, { quiet: Boolean(d) && samePoint(place, state.place) });
   if (ok === false && retry) setTimeout(() => autoRefresh({ retry: false }), RETRY_MS);
 }
 document.addEventListener("visibilitychange", () => autoRefresh());

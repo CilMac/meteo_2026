@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=bb7bbe79">
+<link rel="stylesheet" href="styles.css?v=25ed4e70">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -186,14 +186,6 @@
   <p class="home-src walk12-src"><a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a></p>
 </dialog>
 
-<!-- Chargement en cours : petite fenêtre non bloquante avec barre d'avancement (étapes réellement terminées) -->
-<div id="loader" class="loader" role="status" aria-live="polite" hidden>
-  <p class="loader-title">Chargement de la météo…</p>
-  <div class="loader-bar" role="progressbar" aria-label="Avancement du chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-fill"></div></div>
-  <ul class="loader-steps"></ul>
-  <p class="loader-time muted small"></p>
-</div>
-
 <!-- Fenêtre d'information : onglets Légende (de l'écran Ici / Ailleurs), Guide (un écran par rubrique, puis « Sous le capot » replié) et Sources (15/12/2026) -->
 <!-- Choisir un lieu (08/12/2026, maquette maquettes/choisir-lieu.html, choix A ; remplace la liste, l'étoile, « ★ seuls », la loupe et
      « Gérer mes lieux… » du haut d'Ailleurs) : recherche, puis Favoris (en tête, retirés de leur groupe), Mes lieux, Lieux proposés. -->
@@ -280,7 +272,7 @@
                   <li>Dans les lignes : «&nbsp;dont 0,2 cm de neige&nbsp;» en bleu et la barre en violet, la couleur de la neige sur le radar de la carte.</li>
                 </ul></li>
             </ul></li>
-          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité (avec «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie et qu'ECMWF reste sous 30 %), vent max et rafales max. La <strong>couleur du nom du jour</strong> dit si la journée sera belle, d'après les heures de jour seulement : vert, beau (sec et plutôt dégagé) ; jaune, mitigé (gris, ou moins de 1 mm) ; orange, médiocre (1 à 5 mm, bruine presque toute la journée, ou rafales fortes) ; rouge, moche (5 mm ou plus, pluie presque toute la journée, orage). La pluie de la nuit n'y compte pas (le «&nbsp;i&nbsp;» à droite du titre l'explique) ; si elle avait changé la couleur, un <strong>croissant</strong> sous le jour le signale : «&nbsp;pluie la nuit&nbsp;» (ou neige), quand le soleil est couché. Fond rouge plein : jour hors du commun. <strong>Toucher une ligne</strong> ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (expliqué par le même «&nbsp;i&nbsp;»).</li>
+          <li><strong>Sur 7 jours</strong> : ciel, minimale et maximale, mm et probabilité (avec «&nbsp;selon ECMWF&nbsp;» dessous quand Météo-France annonce de la pluie et qu'ECMWF reste sous 30 %), vent max et rafales max. La <strong>couleur du nom du jour</strong> dit si la journée sera belle, d'après les heures de jour seulement : vert, beau (sec et plutôt dégagé) ; jaune, mitigé (gris, ou moins de 1 mm) ; orange, médiocre (1 à 5 mm, pluie même faible plus de la moitié du jour, ou rafales de 75 km/h et plus) ; rouge, moche (5 mm ou plus, pluie plus de la moitié du jour avec au moins 1 mm, orage, ressenti de 35° et plus ou de −10° et moins). La pluie de la nuit n'y compte pas (le «&nbsp;i&nbsp;» à droite du titre l'explique) ; si elle avait changé la couleur, un <strong>croissant</strong> sous le jour le signale : «&nbsp;pluie la nuit&nbsp;» (ou neige), quand le soleil est couché. Fond rouge plein : jour hors du commun. <strong>Toucher une ligne</strong> ouvre son détail. Le <strong>trait épais</strong> marque J+4 : fiabilité en baisse (expliqué par le même «&nbsp;i&nbsp;»).</li>
           <li>En défilant, une <strong>ligne fixe</strong> remplace le haut (pour la pression et le vent, remonter). Pour revenir en haut depuis les 7 jours, la flèche ↑ en bas, à la place du calendrier «&nbsp;7&nbsp;».</li>
           <li><strong>Tout en bas</strong>, repliée : «&nbsp;Vigilances, sources et limites&nbsp;» (la ligne sous le titre dit déjà s'il y a une alerte).</li>
           <li><strong>En bas</strong> : «&nbsp;Ailleurs&nbsp;» (dessous, le dernier lieu choisi), le calendrier «&nbsp;7&nbsp;» (l'écran défile jusqu'aux 7 jours, qui remplissent l'écran ; le même bouton devient alors une flèche ↑ et ramène en haut), le marcheur <svg class="ico-walk" viewBox="0 0 24 24" role="img" aria-label="marcheur" focusable="false"><use href="#ico-walk"/></svg> («&nbsp;Balade ?&nbsp;», départ maintenant), la carte.</li>
@@ -435,7 +427,7 @@
             <li><code>weathermap.js</code> et <code>skymap.js</code> : calques de la carte (nuages, pluie, barbules du vent, radar, stations, réglette des heures).</li>
             <li><code>barometer.js</code> : cadran du baromètre (SVG : échelle, aiguilles) et sa fenêtre ; <code>cadran-laiton.webp</code> : image du boîtier en laiton, créée avec ChatGPT à la demande de l'auteur. <code>observation.js</code> : messages METAR (pression et sa tendance sur 3 h, pluie et orages observés, stations de la carte).</li>
             <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu. <code>places.js</code> : lieux proposés et recherche. <code>myplaces.js</code> : favoris et «&nbsp;Mes lieux&nbsp;». <code>warnings.js</code> : vigilances.</li>
-            <li><code>diag.js</code> : carnet de diagnostic, éteint par défaut (voir Stockage). <code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>loading.js</code> : fenêtre de chargement. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
+            <li><code>diag.js</code> : carnet de diagnostic, éteint par défaut (voir Stockage). <code>refresh.js</code> : mise à jour automatique au retour dans l'application. <code>net.js</code> : délai maximal des appels réseau. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
             <li><code>info.js</code> : cette fenêtre (l'onglet Légende est rempli à chaque affichage, avec les modèles du moment). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
             <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
           </ul>
@@ -475,9 +467,9 @@
         <details class="howto help-fold">
           <summary>Qualité</summary>
           <ul>
-            <li>Environ 200 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
+            <li>Plus de 250 tests automatiques (<code>npm test</code>, Node, sans dépendance) sur les règles métier, avec des données synthétiques.</li>
             <li>Un script de contrôle sur de vraies données pour les 8 lieux proposés (<code>npm run live</code>) : couverture des 7 jours, cohérence des valeurs.</li>
-            <li>Accessibilité : onglets et fenêtres utilisables au clavier, états signalés autrement que par la couleur, zones tactiles d'au moins 44 px, contrastes texte et fond mesurés au-dessus de 4,5:1.</li>
+            <li>Accessibilité : onglets et fenêtres utilisables au clavier, états signalés autrement que par la couleur, zones tactiles de 44 px pour la plupart des boutons (35 à 42 px pour certaines pastilles, 30 px pour les boutons posés sur la carte, 24 px pour les «&nbsp;i&nbsp;» de Balade et du tableau des 24 heures), contrastes texte et fond d'au moins 4,5:1, sauf les moments déjà passés, pâlis exprès, et quelques petits textes gris en mode sombre (4,3:1).</li>
           </ul>
         </details>
       </details>
@@ -549,7 +541,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-22T15:11Z" data-v="33c96adf">22 décembre 2026 à 16:11</time></span></p>
+    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-23T10:47Z" data-v="cb4c0ee9">23 décembre 2026 à 11:47</time></span></p>
   </div>
 </dialog>
 
@@ -572,6 +564,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=2dd489c5"></script>
+<script type="module" src="app.js?v=40c58053"></script>
 </body>
 </html>

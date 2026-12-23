@@ -8,7 +8,7 @@
 //   (pas de doublon) ; liste pleine : le plus ancien lieu ajouté non favori sort.
 // - Départ (nouvelle personne) : aucun favori, aucun lieu ajouté.
 // Calculs purs (testés) ; l'application lit et écrit le stockage par readMyPlaces / saveMyPlaces.
-import { validatePlace } from "./places.js?v=acc00783";
+import { validatePlace } from "./places.js?v=47240b8f";
 
 export const MY_PLACES_KEY = "meteo.places";
 export const MAX_ADDED = 50; // borne de sécurité (stockage), bien au-delà d'un usage normal

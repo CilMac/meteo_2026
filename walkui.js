@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
 import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=2dee29df";
-import { stormParts, precipParts } from "./observation.js?v=a2cd70d3";
-import { formatCoords } from "./geo.js?v=1170f0f9";
+import { stormParts, precipParts } from "./observation.js?v=6760dd78";
+import { formatCoords } from "./geo.js?v=ba3e3b47";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=a39fbe46";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=e615962e";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
@@ -707,7 +707,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   const rUp = (e) => { if (!rd) return; rd = false; bubble.hide(); if (!goSlot(Math.round(fromX(e.clientX)))) syncStepper(startMs()); };
   rt.addEventListener("pointerup", rUp); rt.addEventListener("pointercancel", rUp);
   rt.addEventListener("keydown", (e) => {
-    const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: 4, PageUp: -4 }[e.key];
+    const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4 }[e.key];
     const to = k ? slot() + k : e.key === "Home" ? 0 : e.key === "End" ? MAX_OFFSET_H : null;
     if (to !== null) { e.preventDefault(); goSlot(to); }
   });

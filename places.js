@@ -92,3 +92,13 @@ export async function searchPlaces(query, { fetchImpl = fetch, timeoutMs = TIMEO
     latitude: r.latitude, longitude: r.longitude, timezone: r.timezone, elevation: r.elevation, kind: r.feature_code,
   })).filter(Boolean);
 }
+
+// Le même point ? Par les coordonnées : l'identifiant d'un lieu ajouté peut changer, et deux villes cherchées peuvent porter le même.
+export const samePoint = (a, b) => Boolean(a && b) && a.latitude === b.latitude && a.longitude === b.longitude;
+
+// Chargement échoué (Ailleurs). Un autre lieu reste affiché : les deux sont nommés, pour ne jamais prendre l'un pour l'autre.
+export function loadFailText(e, { asked, shown = null, label = (p) => p.name }) {
+  const other = shown && !samePoint(asked, shown);
+  const kept = shown ? ` Les données affichées (${label(shown)}) sont celles de la dernière consultation réussie.` : "";
+  return `Impossible de récupérer la météo${other ? ` pour ${label(asked)}` : ""} (${e.kind ?? "erreur"}) : ${e.message}.${kept}`;
+}

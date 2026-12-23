@@ -897,7 +897,7 @@ export function wireHomeStrip(root, off, onOff) {
     const up = (e) => { if (rd) { rd = false; bubble.hide(); go(fromX(e.clientX)); } };
     rt.addEventListener("pointerup", up); rt.addEventListener("pointercancel", up);
     rt.addEventListener("keydown", (e) => {
-      const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: HOME_HOURS, PageUp: -HOME_HOURS }[e.key];
+      const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: HOME_HOURS, PageDown: -HOME_HOURS }[e.key];
       const to = k ? cur + k : e.key === "Home" ? 0 : e.key === "End" ? max : null;
       if (to !== null) { e.preventDefault(); go(to); }
     });
@@ -932,7 +932,7 @@ export function homeLegend(data, steps) {
         { sym: "dusk", text: "Dernière heure avant le coucher", sub: "Barre\u00a0: part du jour écoulée, du lever au coucher." },
         { sym: "moon", text: "Nuit\u00a0: temps écoulé depuis le coucher, jusqu'à minuit", sub: "Le croissant ne montre pas la phase de la lune. Après minuit\u00a0: compte à rebours du lever. Barre bleue\u00a0: nuit qui reste, pleine au coucher, vide au lever." }] },
       { title: "Sur 7 jours", note: "au lieu de l'écran", rows: [
-        { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou bruine plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures, ou orage, ou ressenti hors limites. La pluie de la nuit ne compte pas\u00a0: le «\u00a0i\u00a0» à droite du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
+        { sym: "dayname", text: "Couleur de la pastille du jour\u00a0: la journée sera-t-elle belle\u00a0? Seules les heures de jour comptent (du lever au coucher)", sub: "Vert, beau\u00a0: 0\u00a0mm et ciel dégagé à peu nuageux au moins la moitié des heures. Jaune, mitigé\u00a0: gris, ou moins de 1\u00a0mm. Orange, médiocre\u00a0: 1 à 5\u00a0mm, ou pluie (même faible) plus de la moitié des heures, ou rafales d'au moins 75\u00a0km/h. Rouge, moche\u00a0: 5\u00a0mm ou plus, ou pluie plus de la moitié des heures avec au moins 1\u00a0mm, ou orage, ou ressenti de 35° et plus ou de −10° et moins. La pluie de la nuit ne compte pas\u00a0: le «\u00a0i\u00a0» à droite du titre l'explique. Toucher la ligne ouvre le détail du jour (nuit, matin, après-midi, soir)." },
         { sym: "night", text: "Sous la pastille\u00a0: pluie (croissant bleu) ou neige (croissant violet) quand le soleil est couché", sub: "Une même nuit peut apparaître sur deux jours, avant et après minuit. Affiché seulement si, une fois comptés, ces mm auraient donné une couleur moins bonne." },
         { sym: "dayred", text: "Fond rouge plein\u00a0: jour hors du commun, qui l'emporte sur la couleur de la journée", sub: `Seuils\u00a0: ≥\u00a0${EXTREME.rain}\u00a0mm jusqu'à J+3, ≥\u00a0${EXTREME.hot}\u00a0°C, ≤\u00a0−${num0(-EXTREME.cold)}\u00a0°C, rafales ≥\u00a0${EXTREME.gust}\u00a0km/h\u00a0; expliqué en tête du détail.` },
         { sym: "minmax", text: "Température minimale / maximale du jour" },
