@@ -1,7 +1,8 @@
 // Calque « nuages et pluie » de la carte : valeurs des modèles à l'instant T, lues par Open-Meteo sur une grille de points
-// couvrant la zone affichée (le premier point est la position de l'appareil, arrondie à 0,01°), puis interpolées en image.
+// couvrant la zone affichée (le premier point est la position de l'appareil, arrondie, ou le lieu choisi : forecastPoint), puis interpolées en image.
 // Rien n'est inventé : un point sans valeur reste transparent, jamais « 0 ». Pas de dépendance au DOM à l'import (tests Node).
 
+import { forecastPoint } from "./geo.js?v=31895dff";
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
 
 const API = "https://api.open-meteo.com/v1/forecast";
@@ -99,11 +100,11 @@ export function hourSteps(list, nowMs, n) {
   });
 }
 
-// Lit la grille. `here` = {lat, lon} de l'appareil (arrondie ici). Renvoie { at (ms UTC), here, nx, ny, pts[] (points de la grille),
+// Lit la grille. `here` = {lat, lon, here} : point de la carte (la position de l'appareil est arrondie ici). Renvoie { at (ms UTC), here, nx, ny, pts[] (points de la grille),
 // cloud[], rain[], wind[] (km/h), dir[] (degrés, d'où vient le vent), steps[] } (null = inconnu).
 // hours > 0 : ajoute dans le même appel la prévision des `hours` heures suivantes (steps, voir hourSteps) ; sinon steps = [].
 export async function fetchSky({ here, bounds, nx, ny, hours = 0 }, { fetchImpl = fetch, timeoutMs = TIMEOUTS.sky, now = Date.now() } = {}) {
-  const pts = [{ lat: r2(here.lat), lon: r2(here.lon) }, ...gridPoints(bounds, nx, ny)];
+  const pts = [forecastPoint(here), ...gridPoints(bounds, nx, ny)];
   const q = new URLSearchParams({
     latitude: pts.map((p) => p.lat).join(","), longitude: pts.map((p) => p.lon).join(","),
     current: "cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m", wind_speed_unit: "kmh",
@@ -219,8 +220,9 @@ export const arrowAngle = (d) => (isNum(d) ? (((d + 180) % 360) + 360) % 360 : n
 
 // Vent et ciel de la seule position de l'appareil (un point) : la flèche du vent reste affichée même quand le calque est éteint.
 export async function fetchHere(here, { fetchImpl = fetch, timeoutMs = TIMEOUTS.sky } = {}) {
+  const at = forecastPoint(here);
   const q = new URLSearchParams({
-    latitude: String(r2(here.lat)), longitude: String(r2(here.lon)),
+    latitude: String(at.lat), longitude: String(at.lon),
     current: "cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m", wind_speed_unit: "kmh",
   });
   const body = await getJson(`${API}?${q}`, fetchImpl, timeoutMs);

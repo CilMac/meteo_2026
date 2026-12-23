@@ -48,7 +48,7 @@
     --fold-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eceee8' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5l7 7 7-7'/%3E%3C/svg%3E");
     --fold-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eceee8' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15.5l7-7 7 7'/%3E%3C/svg%3E");
     --btn-edge: #8e9a90;
-    --paper: #1b201d; --surface: #252b27; --ink: #eceee8; --muted: #a9b0a6; --line: #3a423d;
+    --paper: #1b201d; --surface: #252b27; --ink: #eceee8; --muted: #b2b9af; --line: #3a423d;
     --link: #a5c9d2; --focus: #8fb3c1; --summary: #b4cfc2;
     --button: #2f3830; --button-border: #404a42;
     --help: #342f3e; --help-border: #4b4358; --help-active: #443a55; --help-active-border: #a994c2;
@@ -311,6 +311,8 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 .sky-wind-help p { margin: 6px 0 0; }
 .sky-wind-help .sky-wh-title { margin: 0 0 4px; font-weight: 700; font-size: 14px; }
 .sky-wh-row { display: flex; align-items: center; gap: 8px; }
+/* boutons posés sur la carte : 38 px au lieu des 30 de Leaflet (23/12/2026, maquette lot3-retouches, choix A) */
+#home-map-dlg .leaflet-bar a { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; line-height: 38px; }
 .leaflet-control-scale-line { font: 11px var(--font-body); color: #222; }
 @media (max-width: 520px) { .sky-panel, .sky-wind-sub { font-size: 12px; } .sky-switch { gap: 6px; padding-left: 8px; } .sky-wind { padding-right: 8px; } .sky-legend { width: min(170px, calc(100vw - 90px)); } }
 .trend-arrow { width: 14px; height: 14px; margin-left: 5px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -322,7 +324,9 @@ dialog.baro-modal { width: min(440px, calc(100vw - 24px)); }
 .walk-obs-precip[hidden] { display: none; }
 .walk-obs-storm { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--alert-red); border-radius: var(--radius-control); background: var(--attention); color: var(--attention-ink); font-weight: 600; font-size: 14px; }
 /* Petit « i » rond (carte : légende des barbules ; Balade ; détail d'un jour…) */
-.mini-info-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 6px; padding: 0; vertical-align: middle; border: 1px solid var(--help-border); border-radius: 50%; background: var(--help); color: var(--ink); font: italic 700 14px/1 var(--font-title); cursor: pointer; }
+.mini-info-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 6px; padding: 0; vertical-align: middle; border: 1px solid var(--help-border); border-radius: 50%; background: var(--help); color: var(--ink); font: italic 700 14px/1 var(--font-title); cursor: pointer; }
+/* petits « i » : zone de toucher de 44 px, dessin de 24 px inchangé (23/12/2026) ; le bouton doit rester en position: relative */
+.mini-info-btn::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
 .mini-info-btn:hover { filter: brightness(.96); }
 .mini-info-btn[aria-expanded="true"] { background: var(--help-active); border: 2px solid var(--help-active-border); }
 
@@ -828,7 +832,7 @@ button.home-wind { width: 100%; font-family: inherit; color: inherit; text-align
 .day .home-slide { align-items: flex-start; }
 .day .home-pager { transition: height 0.28s ease-out; }
 @media (prefers-reduced-motion: reduce) { .day .home-pager { transition: none; } }
-.day-mom-name { font-weight: 600; font-size: 14.5px; } .day-mom-h { font-size: 12.5px; } .day-mom.is-past { opacity: .42; } /* moment passé : une prévision, pas une mesure */
+.day-mom-name { font-weight: 600; font-size: 14.5px; } .day-mom-h { font-size: 12.5px; } .day-mom.is-past { opacity: .75; } /* moment passé : une prévision, pas une mesure */
 /* Jauge des mm des moments (10/12/2026, demandé) : la place vient de la ligne des températures, resserrée. */
 .day-mom .home-h-temp { line-height: 1; } .day-mom .home-h-rain .home-wk-gauge { height: 28px; margin-block: 1px; } .day-mom .home-h-mm { margin-top: 0; } .day-mom .home-h-prob { margin-top: 2px; }
 @media (min-width: 700px) { .day-mom .home-h-rain .home-wk-gauge { height: 36px; } }

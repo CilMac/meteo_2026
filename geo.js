@@ -7,8 +7,14 @@ const REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
 export const GEO_ID = "geo";
 export const GEO_MAX_AGE_MS = 10 * 60 * 1000; // une même position n'est pas recalculée avant 10 minutes (sauf demande explicite)
 
-// Aux services tiers (nom du lieu, prévision), la position n'est envoyée qu'arrondie à 0,01° (environ 1 km) : assez pour une prévision.
+// Aux services tiers, la position de l'appareil n'est envoyée qu'arrondie. Nom du lieu (OpenStreetMap) et humidité habituelle : 0,01° (environ 1 km).
+// Prévisions (Open-Meteo) : 0,001° (environ 100 m, 23/12/2026) : la température y est corrigée selon l'altitude du point, et 1 km d'arrondi
+// donnait en montagne 1,2° d'écart moyen avec le point exact (Chamonix, 30 points), 100 m 0,3°.
 export const roundCoord = (v, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
+export const FORECAST_DIGITS = 3;
+// Point d'une demande de prévision. here === false : lieu choisi dans la liste, rien de privé, coordonnées telles quelles (les mêmes sur
+// tous les écrans) ; sinon, ou si on ne sait pas : position de l'appareil, arrondie.
+export const forecastPoint = ({ lat, lon, here }) => (here === false ? { lat, lon } : { lat: roundCoord(lat, FORECAST_DIGITS), lon: roundCoord(lon, FORECAST_DIGITS) });
 
 // « 48,7727° N · 5,1611° E » (coordonnées de l'appareil, 4 décimales ≈ 10 m).
 export function formatCoords(lat, lon) {
@@ -76,7 +82,7 @@ export async function reverseGeocode(lat, lon, { fetchImpl = fetch, timeoutMs = 
 export function placeFromPosition(pos, named, timezone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const place = validatePlace({
     name: named?.name || "Position GPS", admin1: named?.admin1 ?? "", country: named?.country ?? "", countryCode: named?.countryCode ?? "",
-    latitude: roundCoord(pos.latitude), longitude: roundCoord(pos.longitude), timezone,
+    latitude: roundCoord(pos.latitude, FORECAST_DIGITS), longitude: roundCoord(pos.longitude, FORECAST_DIGITS), timezone,
   });
   return place ? { ...place, id: GEO_ID } : null;
 }

@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=2dee29df";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=4f6c1c0e";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=34bc15bf";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=2506e362";
@@ -291,9 +291,9 @@ export function dayLook(data, d) {
   });
   if (!read) return null;
   mm = Math.round(mm * 10) / 10;
-  const feels = (isNum(d.apparentMax?.value) && d.apparentMax.value >= EXTREME.hot) || (isNum(d.apparentMin?.value) && d.apparentMin.value <= EXTREME.cold);
+  const feels = (isNum(d.apparentMax?.value) && Math.round(d.apparentMax.value) >= EXTREME.hot) || (isNum(d.apparentMin?.value) && Math.round(d.apparentMin.value) <= EXTREME.cold);
   const tone = mm >= 5 || (wet > n / 2 && mm >= 1) || storm || feels ? "red"
-    : mm >= 1 || wet > n / 2 || gust >= 75 ? "orange"
+    : mm >= 1 || wet > n / 2 || Math.round(gust) >= 75 ? "orange"
     : mm > 0 || bright < codes / 2 ? "yellow" : "green";
   return { tone, word: DAY_LOOK[tone] };
 }

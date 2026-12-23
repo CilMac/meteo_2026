@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=2dee29df";
+import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4f6c1c0e";
 import { stormParts, precipParts } from "./observation.js?v=6760dd78";
-import { formatCoords } from "./geo.js?v=ba3e3b47";
+import { formatCoords } from "./geo.js?v=31895dff";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=e615962e";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=b13a8146";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
@@ -237,7 +237,7 @@ function hoursTable(hours, { fmtTime, isTomorrow, getSun }) {
     const c5 = cell("w12-w"), v = vane(h.dir, true);
     if (v) c5.append(v);
     // 17/12/2026 (demandé) : rouge = « hors du commun » partout (≥ 90 km/h, comme l'écran et les 7 jours) ; dès 50 km/h, seulement en gras
-    const gRed = isExtremeGust(h.gust), gHi = !gRed && h.gust >= GUST_WARN;
+    const gRed = isExtremeGust(h.gust), gHi = !gRed && Math.round(h.gust) >= GUST_WARN;
     c5.append(`${num0(h.wind)} `, el("span", `w12-g${gRed ? " is-extreme" : gHi ? " is-hi" : ""}`, `raf. ${num0(h.gust)}`));
     const from = windFrom(h.dir);
     c5.title = from ? `Vent ${from}` : "Direction inconnue";
@@ -591,7 +591,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
   async function load() {
     const here = getHere();
     if (!here) { say(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
-    const key = `${here.lat.toFixed(2)},${here.lon.toFixed(2)},${(here.models ?? []).join("+")}`;
+    const key = `${here.lat.toFixed(3)},${here.lon.toFixed(3)},${(here.models ?? []).join("+")}`;
     if (cache && Date.now() - cache.at < CACHE_MS && cache.key === key) { show(); return; }
     const id = ++seq;
     syncStepper(startMs());
@@ -725,7 +725,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     if (!d12.open) d12.showModal();
     b12.scrollTop = 0;
     if (!here) { b12.replaceChildren(el("p", "walk-msg is-err", "Position ou lieu indisponible : attendez que l'écran ait chargé sa météo, puis réessayez.")); return; }
-    const key = `${here.lat.toFixed(2)},${here.lon.toFixed(2)},${(here.models ?? []).join("+")}`;
+    const key = `${here.lat.toFixed(3)},${here.lon.toFixed(3)},${(here.models ?? []).join("+")}`;
     if (!(cache && Date.now() - cache.at < CACHE_MS && cache.key === key)) {
       b12.replaceChildren(el("p", "walk-msg", "Lecture des prévisions…"));
       try {

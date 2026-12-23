@@ -3,6 +3,7 @@
 // accompagné de remarques. Rien n'est inventé : une donnée manquante donne « je ne sais pas » ou n'ajoute aucune remarque.
 // Sans dépendance au DOM (tests Node).
 
+import { forecastPoint } from "./geo.js?v=31895dff";
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
 import { RISK_PCT, probWord } from "./weather-render.js?v=2506e362";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
@@ -29,7 +30,6 @@ const DROPS_CODE = 51; // types de temps OMM à partir de 51 : bruine, pluie, ne
 const FREEZING_CODES = [56, 57, 66, 67], SNOW_CODES = [71, 73, 75, 77, 85, 86], FOG_CODES = [45, 48];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const capFirst = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-const r2 = (v) => Math.round(v * 100) / 100;
 const fr1 = (v) => (Math.round(v * 10) / 10).toString().replace(".", ",");
 
 export class WalkError extends Error {
@@ -83,10 +83,10 @@ const HOURLY = { prob: "precipitation_probability", depth: "snow_depth", uv: "uv
 
 // Lecture : { rows, hourly, prob (%), depth (m de neige au sol), uv } ; rows = [{ t (fin du pas, ms UTC), mm, snow (cm), code, gust, wind, dir, feels, temp, day, vis, src }],
 // src = modèle de chaque valeur ({ mm: "meteofrance_seamless", … }).
-export async function fetchNextHour({ lat, lon, models: plan = [] }, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.walk } = {}) {
-  const models = walkModels(plan);
+export async function fetchNextHour({ lat, lon, here, models: plan = [] }, { fetchImpl = fetch, now = Date.now(), timeoutMs = TIMEOUTS.walk } = {}) {
+  const models = walkModels(plan), at = forecastPoint({ lat, lon, here });
   const q = new URLSearchParams({
-    latitude: String(r2(lat)), longitude: String(r2(lon)), // arrondi à 0,01° (environ 1 km), comme pour la prévision
+    latitude: String(at.lat), longitude: String(at.lon), // même point que la prévision de l'écran
     minutely_15: Object.values(MINUTELY).join(","),
     // 4 quarts d'heure passés (09/12/2026, était 1) : la ligne de l'heure en cours des « 12 h » additionne ses 4 quarts ; avec un seul,
     // elle restait à « — » dès 15 min passées. Les autres calculs (verdict, écran) ne lisent que les pas après maintenant.
@@ -223,8 +223,9 @@ export function stepKind(s) {
 export function walkRemarks(steps, { depth = null, uv = null, wet = false, now = Date.now() } = {}) {
   const r = [];
   const add = (sev, icon, topic, text) => r.push({ sev, icon, topic, text }); // topic : le sujet en un mot, pour la ligne du verdict replié
-  const feelsMax = max(steps.map((s) => s.feels)), feelsMin = min(steps.map((s) => s.feels)), tempMin = min(steps.map((s) => s.temp));
-  const gust = max(steps.map((s) => s.gust)), vis = min(steps.map((s) => s.vis));
+  // ressenti et rafales arrondis avant d'être comparés : le seuil juge le chiffre affiché (23/12/2026)
+  const feelsMax = Math.round(max(steps.map((s) => s.feels))), feelsMin = Math.round(min(steps.map((s) => s.feels))), tempMin = min(steps.map((s) => s.temp));
+  const gust = Math.round(max(steps.map((s) => s.gust))), vis = min(steps.map((s) => s.vis));
   if (feelsMax >= HEAT_DANGER) add("danger", "🥵", "chaleur dangereuse", `Chaleur dangereuse : ressenti jusqu'à ${Math.round(feelsMax)}°. Évitez l'effort, sortez tôt ou tard, emportez beaucoup d'eau. (La vigilance canicule officielle n'est pas vérifiée ici : vigilance.meteofrance.fr.)`);
   else if (feelsMax >= HEAT_WARN) add("warn", "☀️", "forte chaleur", `Forte chaleur : ressenti jusqu'à ${Math.round(feelsMax)}°. Eau, chapeau, crème solaire, pauses à l'ombre.`);
   if (feelsMin <= COLD_DANGER) add("danger", "🥶", "froid extrême", `Froid extrême : ressenti ${Math.round(feelsMin)}°. Risque d'engelures en quelques minutes sur la peau découverte : reportez, ou couvrez-vous entièrement.`);

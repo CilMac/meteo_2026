@@ -5,15 +5,15 @@ import { fetchForecast, localDateISO } from "./weather-provider.js?v=34bc15bf";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
 import { initInfo } from "./info.js?v=c2e6f133";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
-import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=046e0fad";
-import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=bfe7241b";
-import { initWalk } from "./walkui.js?v=9ab205d3";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=e615962e";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=6a4ce68c";
-import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=2dee29df";
+import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=15737604";
+import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=baab14a1";
+import { initWalk } from "./walkui.js?v=f508389c";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b13a8146";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=9cab2109";
+import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=4f6c1c0e";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=6760dd78";
-import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=ba3e3b47";
-import { shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=beadd3fe";
+import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
+import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
 import { isIOS } from "./device.js?v=7c9d7ae7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
@@ -232,7 +232,7 @@ function drawMap(L, target, { saved = null, onSave = null, timeline = false, kee
       requestAnimationFrame(tick);
     };
     st.sky = createSkyLayer(L, st.map, {
-      getHere: () => ({ lat: st.target.lat, lon: st.target.lon }),
+      getHere: () => ({ lat: st.target.lat, lon: st.target.lon, here: st.target.here }),
       fmtTime: (ms) => formatLocal(new Date(ms), st.target.tz, { hour: "2-digit", minute: "2-digit" }), // heures du lieu montré
       show: { clouds: false, rain: false }, // toujours éteints à l'ouverture
       onSwitch: toScale,
@@ -272,8 +272,9 @@ const trendOf = (observedP) => observedP.then((o) => (o ? fetchPressureTrend(o) 
 function setHomeFlag(v) { try { localStorage.setItem(HOME_KEY, v); } catch { /* ignoré */ } }
 // Position de l'appareil, puis prévision, pression et orages à cet endroit, rangés dans `geo` (écran d'accueil).
 // Rend false si une autre recherche a pris le relais ; toute erreur est remontée.
-async function readHere(id, onFound = () => {}) {
-  const coords = await getPosition();
+// known : position déjà connue, reprise telle quelle (aucune demande à l'appareil).
+async function readHere(id, onFound = () => {}, known = null) {
+  const coords = known ?? await getPosition();
   if (id !== geo.loadId) return false;
   onFound();
   let named = null;
@@ -468,19 +469,35 @@ function tickSun() {
   paintWhen(); // « il y a … » avance avec la minute
   const old = $("home-body").querySelector(".home-today"), band = buildSunBand(data, Date.now());
   if (old) { if (band) old.replaceWith(band); else old.remove(); }
-  sunTick = setTimeout(tickSun, 60000 - (Date.now() % 60000) + 50); // juste après le changement de minute
+  sunTick = setTimeout(() => { tickSun(); keepFresh(); }, 60000 - (Date.now() % 60000) + 50); // juste après le changement de minute
 }
 homeDlg.addEventListener("close", () => clearTimeout(sunTick));
+// Appli laissée ouverte (23/12/2026) : vérifié chaque minute, sur l'écran affiché seulement et si aucune autre fenêtre n'est ouverte par-dessus.
+let lastTouchMs = Date.now(), lastOpenTryMs = null;
+for (const t of ["pointerdown", "touchmove", "wheel", "keydown"]) document.addEventListener(t, () => { lastTouchMs = Date.now(); }, { capture: true, passive: true });
+const readHour = (s, now) => { const tz = s.data.location.timezone; return { atMs: s.at, hourAt: localIso(s.at, tz).slice(0, 13), hourNow: localIso(now, tz).slice(0, 13), now }; };
+async function keepFresh() {
+  const s = src(), now = Date.now();
+  if (document.hidden || !homeDlg.open || !s.data || document.querySelector("dialog[open]:not(#home)")) return;
+  if (!shouldKeepFresh({ ...readHour(s, now), busy: s.here ? $("home-refresh").disabled : state.loading, idleMs: Math.max(0, now - lastTouchMs), lastTryMs: lastOpenTryMs })) return;
+  lastOpenTryMs = now;
+  if (!s.here) { load(wanted, { quiet: samePoint(wanted, state.place) }); return; }
+  // Position : relue seulement si l'autorisation est acquise ; sinon la dernière connue, pour ne jamais faire surgir une demande sans un toucher.
+  let granted = false;
+  try { granted = (await navigator.permissions.query({ name: "geolocation" })).state === "granted"; } catch { /* inconnu : dernière position */ }
+  if (!view.there && !$("home-refresh").disabled) fillHome({ quiet: true, known: granted ? null : geo.coords });
+}
 // force = false : une position lue il y a moins de 10 minutes (écran d'accueil ou vue 🥾) sert telle quelle.
 // asked : ouvert par la maison ; un refus de position est alors expliqué, au lieu de fermer l'écran sans un mot.
-async function fillHome({ force = true, asked = false } = {}) {
+// quiet : relecture d'elle-même, sans « Mise à jour… » ; known : position reprise au lieu d'être redemandée.
+async function fillHome({ force = true, asked = false, quiet = false, known = null } = {}) {
   const id = ++geo.loadId, msg = $("home-msg"), btn = $("home-refresh");
   const fresh = !force && geo.data && Date.now() - geo.at < GEO_MAX_AGE_MS;
-  msg.textContent = fresh ? "" : geo.data ? "Mise à jour…" : "Recherche de votre position…";
+  if (!quiet) msg.textContent = fresh ? "" : geo.data ? "Mise à jour…" : "Recherche de votre position…";
   if (!fresh && !geo.data) renderHome(); // Ici sans valeurs encore : en-tête de « Ici », corps vide
   btn.disabled = true;
   try {
-    if (!fresh && !await readHere(id, () => { if (!geo.data && !view.there) msg.textContent = "Chargement de la météo…"; })) return;
+    if (!fresh && !await readHere(id, () => { if (!geo.data && !view.there) msg.textContent = "Chargement de la météo…"; }, known)) return;
     const { data, coords, at } = geo;
     if (view.there) return; // passé à « Ailleurs » entre-temps : la position est gardée pour le retour
     msg.textContent = "";
@@ -488,7 +505,7 @@ async function fillHome({ force = true, asked = false } = {}) {
     if (home.data === data && home.steps) return; // pluie par quart d'heure déjà lue pour ces valeurs
     let steps = null, walkData = null;
     try {
-      const { rows, hourly } = await fetchNextHour({ lat: coords.latitude, lon: coords.longitude, models: data.metadata.modelsRequested });
+      const { rows, hourly } = await fetchNextHour({ lat: coords.latitude, lon: coords.longitude, here: true, models: data.metadata.modelsRequested });
       steps = homeSteps(rows, at, HOME_STEPS * HOME_PAGES); walkData = { rows, hourly }; // rows, hourly : couleur des heures (verdict de Balade)
     } catch { /* « indisponible » affiché */ }
     if (geo.data !== data) return;
@@ -521,6 +538,7 @@ function setView(toThere) {
   $("home-msg").textContent = state.data ? state.status ?? "" : "Chargement…";
   renderHome();
   if (!state.data && !state.loading) load(wanted);
+  else if (state.data && !state.loading && isPastHour(readHour(src(), Date.now()))) load(wanted, { quiet: samePoint(wanted, state.place) }); // valeurs d'une heure passée : relues
   else if (state.data && there.of !== state.data) loadThere(state.place, state.data, state.loadId);
 }
 // Ailleurs : quarts d'heure (pour la pluie et les avertissements) et observations des stations au lieu choisi, après sa prévision.
@@ -531,7 +549,7 @@ async function loadThere(place, data, id) {
     .then(([storms, precip]) => { if (there.of !== data) return; Object.assign(there, { storms, precip }); if (view.there && id === state.loadId) renderHome(); });
   let steps = null, walkData = null;
   try {
-    const { rows, hourly } = await fetchNextHour({ lat: place.latitude, lon: place.longitude, models: data.metadata.modelsRequested });
+    const { rows, hourly } = await fetchNextHour({ lat: place.latitude, lon: place.longitude, here: false, models: data.metadata.modelsRequested });
     steps = homeSteps(rows, Date.parse(data.metadata.fetchedAt), HOME_STEPS * HOME_PAGES); walkData = { rows, hourly };
   } catch { /* « indisponible » affiché */ }
   if (there.of !== data) return;
