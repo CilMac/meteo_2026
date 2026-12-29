@@ -14,11 +14,12 @@ import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=4f6c1c0e";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=6760dd78";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
 import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
-import { isIOS } from "./device.js?v=7c9d7ae7";
+import { isIOS, keepPageInPlace } from "./device.js?v=438232ec";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
-import { initDiag } from "./diag.js?v=e161198a";
+import { initDiag } from "./diag.js?v=aade4492";
 initDiag({ shareButton: document.getElementById("diag-share"), foot: document.querySelector("#info .modal-foot") }); // carnet de diagnostic, éteint sauf « ?diag » (17/12/2026)
+keepPageInPlace(); // iPhone : page décalée après un passage en paysage (29/12/2026)
 
 const $ = (id) => {
   const el = document.getElementById(id);

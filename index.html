@@ -427,7 +427,7 @@
             <li><code>weathermap.js</code> et <code>skymap.js</code> : calques de la carte (nuages, pluie, barbules du vent, radar, stations, réglette des heures).</li>
             <li><code>barometer.js</code> : cadran du baromètre (SVG : échelle, aiguilles) et sa fenêtre ; <code>cadran-laiton.webp</code> : image du boîtier en laiton, créée avec ChatGPT à la demande de l'auteur. <code>observation.js</code> : messages METAR (pression et sa tendance sur 3 h, pluie et orages observés, stations de la carte).</li>
             <li><code>geo.js</code> : position de l'appareil (arrondie avant tout envoi à un service tiers) et nom du lieu. <code>places.js</code> : lieux proposés et recherche. <code>myplaces.js</code> : favoris et «&nbsp;Mes lieux&nbsp;». <code>warnings.js</code> : vigilances.</li>
-            <li><code>diag.js</code> : carnet de diagnostic, éteint par défaut (voir Stockage). <code>refresh.js</code> : mise à jour automatique, au retour dans l'application ou quand elle reste ouverte. <code>net.js</code> : délai maximal des appels réseau. <code>device.js</code> : reconnaître un iPhone ou un iPad.</li>
+            <li><code>diag.js</code> : carnet de diagnostic, éteint par défaut (voir Stockage). <code>refresh.js</code> : mise à jour automatique, au retour dans l'application ou quand elle reste ouverte. <code>net.js</code> : délai maximal des appels réseau. <code>device.js</code> : reconnaître un iPhone ou un iPad, et remettre la page en place quand iOS la laisse décalée après un passage en paysage (les boutons ne répondaient plus).</li>
             <li><code>info.js</code> : cette fenêtre (l'onglet Légende est rempli à chaque affichage, avec les modèles du moment). La date de dernière modification, en bas, est écrite dans la page elle-même au moment de la modification : c'est la même partout, quelle que soit l'heure de publication.</li>
             <li><code>manifest.webmanifest</code> et <code>icone-180.png</code>, <code>icone-192.png</code>, <code>icone-512.png</code> : nom, icône et affichage en appli sur l'écran d'accueil (iPhone et Android) ; l'icône, un phare à l'aquarelle, a été créée avec ChatGPT à la demande de l'auteur. Sur iPhone, faire l'ajout à l'écran d'accueil depuis Safari : Firefox met une lettre à la place de l'icône (défaut connu de Firefox).</li>
           </ul>
@@ -541,7 +541,7 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-23T11:24Z" data-v="b22d717e">23 décembre 2026 à 12:24</time></span></p>
+    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2026-12-29T07:23Z" data-v="04fc1831">29 décembre 2026 à 08:23</time></span></p>
   </div>
 </dialog>
 
@@ -564,6 +564,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=5a471aaa"></script>
+<script type="module" src="app.js?v=ebd85f53"></script>
 </body>
 </html>

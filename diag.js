@@ -143,6 +143,9 @@ export function initDiag({ shareButton, foot } = {}) {
   window.visualViewport?.addEventListener("scroll", () => checkScreen("zone visible"));
   setInterval(() => { if (!document.hidden) checkScreen("contrôle"); }, 1000);
 
+  // Page remise en place (device.js, 29/12/2026) : décalage trouvé, puis ce qu'il en reste.
+  window.addEventListener("meteo:recale", ({ detail: { from, to } }) => { log(`RECALÉE : décalage ${from.map(Math.round)} → ${to.map(Math.round)}`); checkScreen("recalée"); });
+
   // Touchers : posé / levé / clic, en capture (avant l'appli). Le clic est revu à la fin de son trajet : « clic arrêté » s'il n'y arrive pas.
   let pending = null;
   document.addEventListener("pointerdown", (e) => { checkScreen("toucher"); log(`posé ${e.pointerType} ${describe(e.target)}${context(e.target)}${where(e)} [fenêtres : ${dialogs()}]`); }, true);
