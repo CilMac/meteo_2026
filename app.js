@@ -14,11 +14,9 @@ import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=4f6c1c0e";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, isUnreachable, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a48f589b";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
 import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
-import { isIOS, keepPageInPlace } from "./device.js?v=438232ec";
+import { isIOS, keepPageInPlace } from "./device.js?v=906e18d7";
 if (isIOS()) document.documentElement.classList.add("is-ios"); // iPhone et iPad : avertissements de l'accueil repliés sur une ligne (styles.css)
 import { rulerBubble, centerIn, foldTip, buildPin, fillBackName, buildSources, buildWarnings, buildAttribution, warningsStatus, formatLocal } from "./weather-render.js?v=2506e362";
-import { initDiag } from "./diag.js?v=aade4492";
-initDiag({ shareButton: document.getElementById("diag-share"), foot: document.querySelector("#info .modal-foot") }); // carnet de diagnostic, éteint sauf « ?diag » (17/12/2026)
 keepPageInPlace(); // iPhone : page décalée après un passage en paysage (29/12/2026)
 
 const $ = (id) => {
@@ -1171,9 +1169,10 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) autoRefresh(); });
 
 // Carnet de relevés supprimé le 06/12/2026 : ses relevés (positions arrondies comprises) sont effacés de l'appareil. Dernière position
 // de l'ancienne « 📍 Ma position » (lot 4b, même jour) : elle ne sert plus qu'à savoir que la position a déjà servi, puis est effacée.
+// Carnet de diagnostic retiré le 01/01/2027 (meteo.diag) : effacé aussi, il pouvait contenir des noms de lieux.
 let usedPosition = false;
 try { usedPosition = Boolean(localStorage.getItem(POSITION_KEY)); } catch { /* ignoré */ }
-try { for (const k of ["meteo.theme", "meteo.view", "meteo.journal", POSITION_KEY]) localStorage.removeItem(k); } catch { /* ignoré */ }
+try { for (const k of ["meteo.theme", "meteo.view", "meteo.journal", "meteo.diag", "meteo.diag.log", POSITION_KEY]) localStorage.removeItem(k); } catch { /* ignoré */ }
 {
   let flag = null;
   try { flag = localStorage.getItem(HOME_KEY); } catch { /* stockage indisponible */ }
