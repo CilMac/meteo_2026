@@ -3,7 +3,7 @@ import { samePoint, loadFailText, FAVORITES, DEFAULT_PLACE, CUSTOM_ID, searchPla
 import { MY_PLACES_KEY, normalizePlaces, serializePlaces, setFav, removeAdded, moveFav, moveMine, placeGroups, isFav, findAdded, addedId, addPlace, sameProposed } from "./myplaces.js?v=b682f4c7";
 import { fetchForecast, localDateISO } from "./weather-provider.js?v=34bc15bf";
 import { loadWarnings, officialSource } from "./warnings.js?v=79a17bd6";
-import { initInfo } from "./info.js?v=c2e6f133";
+import { initInfo } from "./info.js?v=232ccb08";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=15737604";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=baab14a1";

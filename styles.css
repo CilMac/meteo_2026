@@ -1123,3 +1123,9 @@ dialog.week-look-modal { width: min(560px, calc(100vw - 24px)); }
 /* Flèche du lever / coucher dans la pastille d'heure (22/12/2026, maquette maquettes/soleil-fleches.html, choix A) : rond blanc, orange foncé au lever, bleu foncé au coucher. */
 .home-h-sun { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .14); } /* blanc dans les deux modes : même contraste partout */
 .home-h-sun svg { width: .95em; height: .95em; } .home-h-sun.is-rise { color: #c2560c; } .home-h-sun.is-set { color: #1f4e8c; }
+/* Niveau des nappes (01/01/2027) : bouton fixe en bas de l'aide, petite fenêtre à deux liens */
+#nappes-open { display: block; width: 100%; margin: 0 0 8px; }
+dialog.nappes-modal { width: min(440px, calc(100vw - 24px)); }
+.nappes-modal .modal-body > p { margin: 4px 0 12px; }
+.nappes-modal .modal-body > a { display: block; margin: 0 0 10px; padding: 12px 15px; color: var(--ink); text-decoration: none; }
+.nappes-modal a strong { display: block; color: var(--primary); } .nappes-modal a span { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); }

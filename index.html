@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b201d" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="styles.css?v=ff615bfe">
+<link rel="stylesheet" href="styles.css?v=27b42af8">
 </head>
 <body>
 <!-- Icône du marcheur, dessinée une fois et reprise partout (icône « walk » de Tabler, licence MIT) -->
@@ -201,6 +201,19 @@
   </form>
   <p id="search-msg" class="places-msg" role="status"></p>
   <div class="modal-body" id="places-body"></div>
+</dialog>
+
+<!-- Niveau des nappes (01/01/2027) : ouverte par le bouton du bas de l'aide (info.js). Deux liens, l'appli ne lit aucune de ces données. -->
+<dialog id="nappes" class="modal nappes-modal" aria-labelledby="nappes-title">
+  <div class="modal-head">
+    <h2 id="nappes-title">Niveau des nappes</h2>
+    <button type="button" id="nappes-close" class="btn nav-sq nav-x" aria-label="Fermer">✕</button>
+  </div>
+  <div class="modal-body">
+    <p>Les nappes phréatiques sont-elles basses ou hautes pour la saison&nbsp;? Deux cartes de France, sur d'autres sites&nbsp;:</p>
+    <a class="btn nav" href="https://info-secheresse.fr/nappes-phreatiques/france" rel="noopener"><strong>Carte du jour, par département</strong><span>Toucher un département montre ses stations. Site privé (imaGeau), à partir de données publiques.</span></a>
+    <a class="btn nav" href="https://www.brgm.fr/fr/nappes-phreatiques-suivi-eau-souterraine" rel="noopener"><strong>Carte officielle du BRGM</strong><span>Dans le dernier bulletin, deux fois par mois. France entière seulement.</span></a>
+  </div>
 </dialog>
 
 <dialog id="info" class="modal" aria-labelledby="info-title">
@@ -541,7 +554,9 @@
   </div>
 
   <div class="modal-foot">
-    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2027-01-01T14:04Z" data-v="1a40118c">1 janvier 2027 à 15:04</time></span></p>
+    <!-- Hors des onglets (01/01/2027, demandé) : une information qui change tous les jours n'a pas sa place dans le mode d'emploi -->
+    <button type="button" id="nappes-open" class="btn nav" aria-haspopup="dialog"><span aria-hidden="true">💧</span> Niveau des nappes</button>
+    <p>Par CilMac et Claude Opus 5.6 · <span id="info-updated" title="Heure de Paris, notée à la dernière modification des fichiers du site">dernière modification : <time id="info-date" datetime="2027-01-01T15:05Z" data-v="faddeb22">1 janvier 2027 à 16:05</time></span></p>
   </div>
 </dialog>
 
@@ -564,6 +579,6 @@
   window.addEventListener("unhandledrejection", function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
 })();
 </script>
-<script type="module" src="app.js?v=76cea10b"></script>
+<script type="module" src="app.js?v=52435061"></script>
 </body>
 </html>

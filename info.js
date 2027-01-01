@@ -94,6 +94,16 @@ export function initInfo({ homeTab = false, fillHome = () => {} } = {}) {
     const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     if (outside) dlg.close();
   });
+  // Niveau des nappes (01/01/2027) : petite fenêtre par-dessus l'aide ; fermée, on retrouve l'aide et le focus sur son bouton.
+  const nappes = $("nappes");
+  $("nappes-open").addEventListener("click", () => nappes.showModal());
+  $("nappes-close").addEventListener("click", () => nappes.close());
+  nappes.addEventListener("close", () => $("nappes-open").focus());
+  nappes.addEventListener("click", (e) => {
+    if (e.target !== nappes) return; // même règle que l'aide : voile seulement, jamais un clic au clavier
+    const r = nappes.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) nappes.close();
+  });
   return {
     openHome: (from) => { $("home-more").open = false; open(homeT, from); }, // « Modèles et sources » toujours replié à l'ouverture
     openGuide: (from) => open($("m-tab-how"), from), // écran d'invitation (17/12/2026) : la Légende décrit un écran pas encore vu
