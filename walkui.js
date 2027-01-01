@@ -1,7 +1,7 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
 import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4f6c1c0e";
-import { stormParts, precipParts } from "./observation.js?v=6760dd78";
+import { stormParts, precipParts } from "./observation.js?v=a48f589b";
 import { formatCoords } from "./geo.js?v=31895dff";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
 import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=b13a8146";
@@ -290,7 +290,7 @@ const link = (href, text) => Object.assign(document.createElement("a"), { href, 
 function attribution(withObs) {
   const p = el("p", "home-src walk-src");
   p.append(link("https://open-meteo.com/", "Weather data by Open-Meteo.com"));
-  if (withObs) p.append(" · Observations : ", link("https://mesonet.agron.iastate.edu/", "Iowa Environmental Mesonet"));
+  if (withObs) p.append(" · Observations : ", link("https://iem.weather.im/", "Iowa Environmental Mesonet"));
   return p;
 }
 // Zones qui ouvrent la carte (09/12/2026, demandé ; aucun indice visible au repos, seulement un enfoncement au toucher) :

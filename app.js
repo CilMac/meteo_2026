@@ -7,11 +7,11 @@ import { initInfo } from "./info.js?v=c2e6f133";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=15737604";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=baab14a1";
-import { initWalk } from "./walkui.js?v=f508389c";
+import { initWalk } from "./walkui.js?v=08923259";
 import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b13a8146";
 import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=9cab2109";
 import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=4f6c1c0e";
-import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=6760dd78";
+import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, isUnreachable, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a48f589b";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
 import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
 import { isIOS, keepPageInPlace } from "./device.js?v=438232ec";
@@ -268,7 +268,7 @@ function showPressure(el, p) {
   el.append(trendSign(p.trend.dir));
 }
 // Textes de la pression à l'heure du lieu ; la tendance arrive un peu après la mesure et complète l'affichage.
-const pressureOf = (data, observed, trend = null) => pressureDisplay(data.current.pressure, observed, (ms) => formatLocal(new Date(ms), data.location.timezone, { hour: "2-digit", minute: "2-digit" }), trend);
+const pressureOf = (data, observed, trend = null, unreachable = false) => pressureDisplay(data.current.pressure, observed, (ms) => formatLocal(new Date(ms), data.location.timezone, { hour: "2-digit", minute: "2-digit" }), trend, unreachable);
 const trendOf = (observedP) => observedP.then((o) => (o ? fetchPressureTrend(o) : null)).catch(() => null); // sans tendance : ni flèche ni aiguille dorée
 function setHomeFlag(v) { try { localStorage.setItem(HOME_KEY, v); } catch { /* ignoré */ } }
 // Position de l'appareil, puis prévision, pression et orages à cet endroit, rangés dans `geo` (écran d'accueil).
@@ -286,7 +286,8 @@ async function readHere(id, onFound = () => {}, known = null) {
   // Prévision et pression mesurée (station la plus proche) en parallèle ; sans mesure, la valeur du modèle reste, marquée « ≈ ».
   // Orages observés : même lecture du réseau de stations, faite après la pression (gardée 10 min, donc sans second appel).
   const where = { latitude: coords.latitude, longitude: coords.longitude, countryCode: place.countryCode };
-  const observedP = fetchObservedPressure(where).catch(() => null);
+  let noStations = false; // stations injoignables (et non « aucune station proche »)
+  const observedP = fetchObservedPressure(where).catch((e) => { noStations = isUnreachable(e?.kind); return null; });
   const stormsP = observedP.then(() => fetchObservedStorms(where)).catch(() => null); // null = inconnu (rien affiché)
   const precipP = observedP.then(() => fetchObservedPrecip(where)).catch(() => null);
   const trendP = trendOf(observedP);
@@ -294,7 +295,7 @@ async function readHere(id, onFound = () => {}, known = null) {
   const [data, observed, storms, precip] = await Promise.all([fetchForecast(place), observedP, stormsP, precipP]);
   if (id !== geo.loadId) return false;
   setHomeFlag("ok"); // position accordée : l'écran d'accueil peut s'ouvrir au lancement
-  Object.assign(geo, { at: Date.now(), data, coords, place, named: Boolean(named), pressure: pressureOf(data, observed), storms, precip, warnings: null, cc: place.countryCode });
+  Object.assign(geo, { at: Date.now(), data, coords, place, named: Boolean(named), pressure: pressureOf(data, observed, null, noStations), storms, precip, warnings: null, cc: place.countryCode });
   warningsP.then((w) => { if (geo.data !== data) return; geo.warnings = w; if (homeDlg.open && !view.there) renderHomeInfo(); });
   trendP.then((t) => {
     if (!t || geo.data !== data) return; // une autre position a été chargée entre-temps
@@ -854,7 +855,8 @@ async function load(place, { quiet = false } = {}) {
   setStatus(quiet ? "Mise à jour des prévisions…" : state.data && !samePoint(place, state.place) ? `Chargement : ${placeShort(place)}…` : "Chargement…"); // le nom en haut reste celui des valeurs affichées
   // Vigilance en parallèle : n'attend pas la météo et ne la bloque pas (loadWarnings ne lève jamais).
   const warningsP = loadWarnings(place);
-  const observedP = fetchObservedPressure(place).catch(() => null); // pression mesurée : n'attend pas la météo et ne la bloque pas
+  let noStations = false;
+  const observedP = fetchObservedPressure(place).catch((e) => { noStations = isUnreachable(e?.kind); return null; }); // pression mesurée : n'attend pas la météo et ne la bloque pas
   const trendP = trendOf(observedP);
   try {
     const data = await fetchForecast(place);
@@ -870,7 +872,7 @@ async function load(place, { quiet = false } = {}) {
     if (view.there) { renderHome(); loadThere(place, data, id); } // quarts d'heure et observations : seulement si « Ailleurs » est affiché (sinon à son ouverture)
     observedP.then((o) => {
       if (id !== state.loadId) return;
-      state.pressure = pressureOf(data, o);
+      state.pressure = pressureOf(data, o, null, noStations);
       renderPressure();
       trendP.then((t) => { if (t && id === state.loadId) { state.pressure = pressureOf(data, o, t); renderPressure(); } });
     });
