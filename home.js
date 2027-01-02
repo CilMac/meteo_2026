@@ -1,6 +1,6 @@
 // Écran d'accueil (25/11/2026) : l'essentiel des 4 heures à venir à la position de l'appareil. Calculs (testés) puis construction de l'écran.
 // Tout le texte est écrit par textContent ; une donnée absente est « — », jamais 0.
-import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd } from "./walk.js?v=4f6c1c0e";
+import { STEP_MS, stepKind, mmPerHour, GUST_WARN, LEVEL_WORD, localToMs, isSnowCm, isSnowStep, stepsKind, DROPS_WORDS, dropsIn, modelHour, splitHours, probOdd, nowWetWord } from "./walk.js?v=b5471ad3";
 import { trendSign } from "./barometer.js?v=f58dbfb8";
 import { next24h, modelShort, firstWeek } from "./weather-provider.js?v=34bc15bf";
 import { rulerBubble, EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, probWord, vane, windFrom, minVisible, outlookSpan, isNum, num0, num1, deg, weatherInfo, isNight, sunTimes, hourLabel, extremeOf, modelsOf, dayLabel, extremeDay, modelRun, gustBelowWind, COMPACT_BLOCKS, COMPACT_SEP_TEXT } from "./weather-render.js?v=2506e362";
@@ -150,13 +150,16 @@ export function rainPhrase(steps, fmtTime, nowCode = null, risk = null, later = 
 
 // Titre de la tuile de pluie de Balade (16/12/2026, choix C2) : les heures montrées, à partir du départ, en une phrase courte. Mêmes mots et
 // mêmes règles que rainPhrase (« sec » = 0 mm et aucune goutte annoncée ; probabilité dès RISK_PCT). pct : la plus forte de ces heures.
-export function aheadPhrase(steps, fmtTime, pct = null) {
+// nowCode : ciel affiché en haut, pour un départ maintenant seulement (02/01/2027) : « Bruine, puis sec · jusqu'à 14 h au moins ».
+export function aheadPhrase(steps, fmtTime, pct = null, nowCode = null) {
   if (rainTotal(steps) === null) return "Pluie inconnue sur ces heures";
   const hm = (t) => (fmtTime(t) === "00:00" ? "minuit" : fmtTime(t).replace(/^0/, "").replace(":00", "\u00a0h"));
   const n = steps.length, at = (i) => hm(steps[i].t - STEP_MS), last = hm(steps[n - 1].t), runs = wetRuns(steps);
   if (!runs.length) {
     if (steps.some((x) => x.mm > 0 || x.code >= WET_CODE)) return DROPS_WORDS[stepsKind(steps)];
-    return isNum(pct) && pct >= RISK_PCT ? `Sec, mais pluie ${probWord(pct)} (${num0(pct)}\u00a0%)` : `Sec jusqu'à ${last} au moins`;
+    const now = nowWetWord(nowCode), risky = isNum(pct) && pct >= RISK_PCT;
+    if (now) return risky ? `${now}, puis pluie ${probWord(pct)} (${num0(pct)}\u00a0%)` : `${now}, puis sec · jusqu'à ${last} au moins`;
+    return risky ? `Sec, mais pluie ${probWord(pct)} (${num0(pct)}\u00a0%)` : `Sec jusqu'à ${last} au moins`;
   }
   const what = cap(wetWords(steps)), start = runs[0][0], end = runs[runs.length - 1][1], until = end < n ? at(end) : null;
   if (runs.length > 1) return `${what} par moments`;
@@ -925,7 +928,7 @@ export function homeLegend(data, steps) {
         { sym: "mm", text: "Cumul de précipitations", sub: `Jauge à gauche\u00a0: pleine à ${MINI_MM_FULL}\u00a0mm, rouge au-delà, vide à 0\u00a0mm.` },
         { sym: "prob", text: "Probabilité de précipitations", sub: "Seuil\u00a0: au moins 0,1\u00a0mm dans l'heure. «\u00a0selon ECMWF\u00a0» à la place de la barre\u00a0: de la pluie est annoncée par un autre modèle (Météo-France), mais la probabilité, d'ECMWF, reste sous 30\u00a0%." },
         { sym: "gust", text: "Rafale maximale, en km/h" },
-        { sym: "tone", text: "Couleur de la pastille de l'heure\u00a0: verdict de «\u00a0Balade\u00a0?\u00a0» pour un départ au début de l'heure (première colonne\u00a0: maintenant), comme dans le tableau des 24\u00a0heures", sub: "Vert\u00a0: sec. Jaune\u00a0: quelques gouttes ou pluie possible. Orange\u00a0: attendre, averses, conditions difficiles. Rouge\u00a0: pluie, orage, verglas. Blanche\u00a0: pas de verdict (quarts d'heure pas encore lus ou données manquantes)." },
+        { sym: "tone", text: "Couleur de la pastille de l'heure\u00a0: verdict de «\u00a0Balade\u00a0?\u00a0» pour un départ au début de l'heure (première colonne\u00a0: maintenant), comme dans le tableau des 24\u00a0heures", sub: "Vert\u00a0: sec. Jaune\u00a0: quelques gouttes, pluie possible ou, maintenant, bruine ou pluie affichée en haut. Orange\u00a0: attendre, averses, conditions difficiles. Rouge\u00a0: pluie, orage, verglas. Blanche\u00a0: pas de verdict (quarts d'heure pas encore lus ou données manquantes)." },
         { sym: "sun", text: "Lever ou coucher du soleil\u00a0: flèche montante orange au lever, descendante bleue au coucher, et son heure exacte dans la pastille, à la place de l'heure de la colonne qui le contient", sub: "Seulement s'il tombe dans les heures affichées\u00a0: un coucher à 16:48 va dans la colonne «\u00a016\u00a0h\u00a0» (de 16\u00a0h à 17\u00a0h)." }] },
       { title: "Soleil", rows: [
         { sym: "sunday", text: "Lever et coucher du soleil", sub: "«\u00a0à\u00a0»\u00a0: à venir\u00a0; «\u00a0depuis\u00a0»\u00a0: déjà passé\u00a0; «\u00a0- dans\u00a0…\u00a0»\u00a0: temps restant avant le prochain, à l'heure réelle, mis à jour chaque minute." },

@@ -5,7 +5,7 @@
 
 import { forecastPoint } from "./geo.js?v=31895dff";
 import { timed, seconds, TIMEOUTS } from "./net.js?v=26ccf5e2";
-import { RISK_PCT, probWord } from "./weather-render.js?v=2506e362";
+import { RISK_PCT, probWord, weatherInfo } from "./weather-render.js?v=2506e362";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
 
 const API = "https://api.open-meteo.com/v1/forecast";
@@ -29,6 +29,13 @@ export const FOG_WARN_M = 1000, FOG_DANGER_M = 200;
 const DROPS_CODE = 51; // types de temps OMM à partir de 51 : bruine, pluie, neige… (le brouillard, 45 et 48, n'en fait pas partie)
 const FREEZING_CODES = [56, 57, 66, 67], SNOW_CODES = [71, 73, 75, 77, 85, 86], FOG_CODES = [45, 48];
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+// Ciel affiché en haut d'Ici / Ailleurs (02/01/2027) : mot de ce qui tombe « maintenant » (« Bruine », « Averses »…), null si rien ne tombe.
+// Les quarts d'heure à venir peuvent être secs juste après : on dit alors « Bruine, puis sec », jamais « Sec dans l'heure ».
+export function nowWetWord(code) {
+  if (!isNum(code) || code < DROPS_CODE) return null;
+  return STORM_CODES.includes(code) ? "Orage" : code === 56 || code === 57 ? "Bruine verglaçante" : code === 66 || code === 67 ? "Pluie verglaçante"
+    : code < 60 ? "Bruine" : SNOW_CODES.includes(code) ? "Neige" : code >= 80 ? "Averses" : "Pluie";
+}
 const capFirst = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const fr1 = (v) => (Math.round(v * 10) / 10).toString().replace(".", ",");
 
@@ -301,12 +308,12 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
 export const LEVEL_TONE = { go: "green", light: "yellow", short: "yellow", caution: "orange", wait: "orange", shower: "orange", mixed: "orange", no: "red", storm: "red", ice: "red" };
 // Verdict de Balade pour une liste de départs (tableau des 24 h, colonnes d'Ici / Ailleurs, 22/12/2026) : même calcul que Balade,
 // sur les données déjà lues (aucun appel en plus). Le premier départ vaut « maintenant » (now) et tient compte de la pluie observée
-// près d'ici (wetNow). { tone, title } ; tone null = pas de couleur (rien de deviné).
-export function hourVerdicts(rows, hourly, starts, { now = Date.now(), wetNow = false } = {}) {
+// près d'ici (wetNow) et du ciel affiché en haut de l'écran (nowCode, 02/01/2027). { tone, title } ; tone null = pas de couleur (rien de deviné).
+export function hourVerdicts(rows, hourly, starts, { now = Date.now(), wetNow = false, nowCode = null } = {}) {
   return starts.map((t, i) => {
     if (!Number.isFinite(t)) return { tone: null, title: null };
     const start = i === 0 ? now : t, at = hourlyAt(hourly, start);
-    const a = walkAdvice(rows, { ...at, probModel: at.src?.prob ?? null, observedWet: i === 0 && wetNow }, start);
+    const a = walkAdvice(rows, { ...at, probModel: at.src?.prob ?? null, observedWet: i === 0 && wetNow, nowCode: i === 0 ? nowCode : null }, start);
     const tone = LEVEL_TONE[a.level] ?? null;
     return { tone, title: tone ? a.title : null };
   });
@@ -455,8 +462,9 @@ const WORDS = {
 // `now` est le début de la fenêtre (maintenant, ou le départ décalé de quelques heures) ; ctx.depart = « 20:54 » quand le départ est décalé,
 // ctx.departTomorrow = ce départ tombe le lendemain (« Départ demain à 14:00 : »).
 export function walkAdvice(rows, ctx = {}, now = Date.now()) {
-  const { prob = null, probModel = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false, fmtTime = null } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
+  const { prob = null, probModel = null, depth = null, uv = null, depart = null, departTomorrow = false, observedWet = false, nowCode = null, fmtTime = null } = typeof ctx === "number" || ctx === null ? { prob: ctx } : ctx; // ancienne signature : (rows, prob, now)
   const later = depart !== null;
+  const nowWord = later ? null : nowWetWord(nowCode); // ce qui tombe maintenant selon le haut de l'écran : ne vaut que pour un départ maintenant
   const steps = windowSteps(rows, now);
   if (steps.length < MIN_STEPS || steps.some((s) => s.mm === null)) {
     return { level: "unknown", title: "Je ne sais pas", text: "Les prévisions à 15 minutes sont incomplètes pour votre position : impossible de conclure. Regardez le ciel, ou consultez le tableau des prochaines heures.", steps, facts: [], remarks: [], kind: "rain" };
@@ -510,7 +518,13 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     const risky = isNum(prob) && prob >= RISK_PCT, pct = risky ? `${Math.round(prob)}\u00a0%` : "";
     const probTail = risky ? ` Probabilité de pluie\u00a0: ${pct}.` : "";
     const dk = drops ? stepsKind(steps) : "rain"; // « quelques flocons » quand c'est de la neige (14/12/2026)
+    // Le haut de l'écran annonce de la bruine ou de la pluie, les quarts d'heure à venir non (02/01/2027, demandé : « bruine faible ou sec
+    // dans l'heure ? Il faudrait savoir ») : jamais vert. Orage ou verglas à l'instant : orange.
+    const nowText = nowWord ? `${weatherInfo(nowCode).label} en ce moment selon les modèles` : "", then = risky ? `pluie ${probWord(prob)} (${pct})` : "sec";
+    if (nowWord && (STORM_CODES.includes(nowCode) || FREEZING_CODES.includes(nowCode))) return out("caution", `${nowWord}, puis ${drops ? DROPS_WORDS[dk].toLowerCase() : then}`, `${nowText}. ${STORM_CODES.includes(nowCode) ? "Attendez que l'orage se soit éloigné avant de partir." : "Chaussées et trottoirs peuvent rester verglacés : mieux vaut attendre."}${probTail}`);
+    if (danger && nowWord && !drops) return out("caution", `${nowWord}, puis des conditions difficiles`, `${nowText}, puis aucune précipitation prévue dans l'heure qui suit.${probTail}`);
     if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? (dk === "rain" ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : `${DROPS_WORDS[dk]} dans l'heure qui suit`) : "Aucune précipitation prévue dans l'heure qui suit"}.${probTail}`);
+    if (nowWord && !drops) return out("light", `${nowWord}, puis ${then}`, `${nowText}, puis aucune précipitation prévue dans l'heure qui suit. La fin n'est pas connue à la minute près\u00a0: prenez de quoi vous couvrir.${probTail}`);
     if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", `Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.${probTail}`);
     if (drops) return out("light", DROPS_WORDS[dk], `Les modèles annoncent ${{ rain: "un peu de bruine ou quelques gouttes", snow: "un peu de neige ou quelques flocons", mixed: "quelques gouttes ou flocons" }[dk]} dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
     if (risky) {
@@ -545,7 +559,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
   if (runs >= 2) return out("mixed", snow ? "Des chutes de neige qui se succèdent" : "Des averses qui se succèdent", `${snow ? "Neige" : "Pluie"} ${power} par moments, avec des pauses courtes. ${snow ? "Vous serez sous la neige à un moment ou à un autre" : "Vous serez mouillé à un moment ou à un autre"} : prévoyez ${gear}, ou restez à l'abri.`);
   if (first > 0 && waitMin >= 30) {
     const back = Math.max(5, roundDown5(waitMin / 2));
-    return out("short", "Oui, mais restez près de chez vous", `${dropsIn(steps.slice(0, first), steps) ? `${DROPS_WORDS[stepsKind(steps.slice(0, first))]} ${startHm ? `jusque vers ${startHm}` : `pendant environ ${waitMin} min`}` : `Le sec tient ${startHm ? `jusque vers ${startHm}` : `environ ${waitMin} min`}`}, puis ${snow ? "de la neige" : "une pluie"} ${power} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
+    return out("short", "Oui, mais restez près de chez vous", `${nowWord || dropsIn(steps.slice(0, first), steps) ? `${DROPS_WORDS[stepsKind(steps.slice(0, first), nowWord ? [nowCode] : [])]} ${startHm ? `jusque vers ${startHm}` : `pendant environ ${waitMin} min`}` : `Le sec tient ${startHm ? `jusque vers ${startHm}` : `environ ${waitMin} min`}`}, puis ${snow ? "de la neige" : "une pluie"} ${power} arrive. Prévoyez une balade courte (aller-retour d'environ ${back} min) ou emportez ${gear}.`);
   }
   if (first === 0 && endMin !== null) return out("wait", "Mieux vaut attendre un peu", `${W.verb} ${later ? "au départ" : "en ce moment"} (${W.noun} ${power}), mais ça se termine ${endHm ? `vers ${endHm}` : `dans environ ${endMin} min`}${tail}. Attendez la fin avant de partir.`);
   if (first > 0 && endMin !== null) return out("shower", snow ? "Une chute de neige va passer" : "Une averse va passer", `${snow ? "Une neige" : "Une pluie"} ${power} passe ${startHm || endHm ? `de ${fmtTime(steps[first].t - STEP_MS)} à ${fmtTime(steps[last].t)} environ` : `dans environ ${waitMin} à ${endMin} min`}${tail}. Partez après, ou restez à l'abri pendant ce temps.`);

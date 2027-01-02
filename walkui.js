@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=4f6c1c0e";
+import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=b5471ad3";
 import { stormParts, precipParts } from "./observation.js?v=a48f589b";
 import { formatCoords } from "./geo.js?v=31895dff";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=b13a8146";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=6ed0351a";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 
@@ -55,8 +55,9 @@ function aheadTile(hours, fmtTime) {
 // départ, mot du ciel, thermomètre + ressenti le plus bas de l'heure ; ligne 2 = girouette, vent max et rafales max de l'heure, direction
 // abrégée au départ (« SO » ; le lecteur d'écran dit « vent du sud-ouest »). L'humidité est dans la tuile suivante (humProbTile).
 const THERMO = '<svg class="walk-wx-thermo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4.5a2 2 0 0 1 4 0v9.3a4 4 0 1 1-4 0z"/><path d="M12 10v6"/><circle cx="12" cy="17.2" r="1.3"/></svg>';
-function weatherLine(steps) {
-  const w = walkWeather(steps), tile = el("div", "walk-wx");
+// nowCode (02/01/2027) : départ maintenant, le ciel est celui du haut d'Ici / Ailleurs, pas celui du quart d'heure suivant.
+function weatherLine(steps, nowCode = null) {
+  const w0 = walkWeather(steps), w = { ...w0, code: nowCode ?? w0.code }, tile = el("div", "walk-wx");
   const sky = w.code === null ? null : weatherInfo(w.code, w.day === 0);
   const r1 = el("div", "walk-wx-row"), r2 = el("div", "walk-wx-row");
   const ico = el("span", "walk-wx-ico", sky ? sky.icon : "·");
@@ -139,8 +140,8 @@ function bestBox(hours, { fmtTime, isTomorrow, getSun }) {
   help.append(el("p", "", "Verdict de Balade pour un départ à cette heure, sur les quarts d'heure qui suivent. Un quart d'heure est pluvieux à partir de 0,1\u00a0mm (0,4\u00a0mm/h)."));
   for (const [tone, name, items] of [
     ["green", "Vert", ["aucun quart d'heure pluvieux (moins de 0,1\u00a0mm chacun)", "ni bruine ni gouttes annoncées", "probabilité de pluie de l'heure sous 30\u00a0%", ["rien de dangereux :", ["ressenti entre −10° et 35° (exclus)", "rafales sous 75\u00a0km/h"]]]],
-    ["yellow", "Jaune", [["aucun quart d'heure pluvieux, mais :", ["bruine ou gouttes annoncées", "ou probabilité de 30\u00a0% ou plus", "ou (première heure) pluie signalée par une station d'aéroport proche"]], "ou pluie faible seulement : moins de 1\u00a0mm/h (0,25\u00a0mm par quart d'heure) partout", "ou pluie de 1\u00a0mm/h ou plus qui n'arrive qu'après 30\u00a0min ou plus, d'un seul tenant"]],
-    ["orange", "Orange", [["pluie de 1\u00a0mm/h ou plus sur au moins un quart d'heure, mais passagère :", ["déjà là, et les 2 derniers quarts d'heure secs", "ou qui arrive dans moins de 30\u00a0min, et les 2 derniers quarts d'heure secs", "ou plusieurs averses séparées par des pauses"]], ["ou pas de pluie, mais un danger :", ["ressenti de 35° ou plus, ou de −10° ou moins", "ou rafales de 75\u00a0km/h ou plus"]]]],
+    ["yellow", "Jaune", [["aucun quart d'heure pluvieux, mais :", ["bruine ou gouttes annoncées", "ou probabilité de 30\u00a0% ou plus", "ou (première heure) bruine, pluie ou neige affichée en haut de l'écran Ici ou Ailleurs", "ou (première heure) pluie signalée par une station d'aéroport proche"]], "ou pluie faible seulement : moins de 1\u00a0mm/h (0,25\u00a0mm par quart d'heure) partout", "ou pluie de 1\u00a0mm/h ou plus qui n'arrive qu'après 30\u00a0min ou plus, d'un seul tenant"]],
+    ["orange", "Orange", [["pluie de 1\u00a0mm/h ou plus sur au moins un quart d'heure, mais passagère :", ["déjà là, et les 2 derniers quarts d'heure secs", "ou qui arrive dans moins de 30\u00a0min, et les 2 derniers quarts d'heure secs", "ou plusieurs averses séparées par des pauses"]], ["ou pas de pluie, mais un danger :", ["ressenti de 35° ou plus, ou de −10° ou moins", "ou rafales de 75\u00a0km/h ou plus", "ou (première heure) orage ou verglas affiché en haut de l'écran"]]]],
     ["red", "Rouge", ["pluie de 1\u00a0mm/h ou plus qui ne s'arrête pas : un des 2 derniers quarts d'heure pluvieux (déjà là, ou qui arrive dans moins de 30\u00a0min)", "ou orage annoncé par au moins un modèle", "ou pluie ou bruine verglaçante (dès 0,05\u00a0mm par quart d'heure)"]],
   ]) { const h = el("p", "w12-help-h"); h.append(el("i", `w12-dot tone-${tone}`), el("b", "", name)); help.append(h, list(items)); }
   help.append(el("p", "", "Neige : mêmes règles, en cm (0,1\u00a0cm par quart d'heure, faible sous 1\u00a0cm/h)."));
@@ -345,7 +346,7 @@ function humProbTile(hum, norm, prob, probHours, odd = null) {
   return tile;
 }
 // isTomorrow(ms) : l'instant tombe le lendemain, dans le fuseau du lieu (06/12/2026 : départ possible jusqu'à 24 h → « demain 14:00 »).
-export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getSun = () => null, getSunBand = () => null, openMap = null, fallbackFocus = () => null }) {
+export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms = () => null, getPrecip = () => null, getNowCode = () => null, getSun = () => null, getSunBand = () => null, openMap = null, fallbackFocus = () => null }) {
   const $ = (id) => {
     const e = document.getElementById(id);
     if (!e) throw new Error(`élément « #${id} » introuvable : les fichiers du site ne sont pas tous de la même version (republiez-les tous, puis rechargez avec Cmd+Maj+R)`);
@@ -486,7 +487,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       verdict.append(know);
     }
     const kids = [verdict];
-    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours, probDisagree(advice.steps, hp.prob, hp.probModel)));
+    if (advice.level !== "unknown") kids.push(weatherLine(advice.steps, isNow ? getNowCode() : null), humProbTile(walkWeather(advice.steps).hum, hp.norm, hp.prob, hp.probHours, probDisagree(advice.steps, hp.prob, hp.probModel)));
     // Observations des stations (orage, pluie) : sous la frise depuis le 09/12/2026 (d'abord la prévision, puis ce qui est observé à côté).
     // Seulement pour un départ dans l'heure (10/12/2026, demandé) : un relevé de 19:00 ne dit presque rien d'un départ à 22:18.
     const obs = [];
@@ -508,7 +509,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
       const sub = el("p", "walk-sub");
       sub.innerHTML = UMBRELLA.replace("walk-hp-ico is-rain", "walk-hp-ico is-rain walk-sub-ico"); // parapluie de la tuile humidité | pluie (08/12/2026, demandé)
       // Gouttes avant / après l'épisode (17/12/2026, demandé) : sur une 2e ligne grise, le titre ne tenant pas sur une ligne à 402 px
-      const [main, more] = aheadPhrase(ahead, fmtTime, probs.length ? Math.max(...probs) : null).split(" · ");
+      const [main, more] = aheadPhrase(ahead, fmtTime, probs.length ? Math.max(...probs) : null, isNow ? getNowCode() : null).split(" · ");
       const txt = el("span", "walk-sub-txt", main);
       if (more) { txt.append(el("span", "sr-only", ", ")); txt.append(el("span", "walk-sub-more", more)); }
       sub.append(txt);
@@ -577,6 +578,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     const ctx = { ...at, probModel: at.src?.prob ?? null, depart: anchor !== null ? fmtTime(start) : null, departTomorrow: isTomorrow(start) };
     // pluie observée EN CE MOMENT par une station proche (pas « dans l'heure passée ») : ne vaut que pour un départ maintenant
     ctx.observedWet = ctx.depart === null && (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
+    ctx.nowCode = ctx.depart === null ? getNowCode() : null; // ciel du haut de l'écran : idem
     const advice = walkAdvice(cache.rows, { ...ctx, fmtTime }, start);
     // grandeurs de la probabilité / neige au sol / UV : citées seulement si la valeur sert (fait ou remarque)
     const used = { prob: at.prob !== null ? at.src.prob : null, depth: at.depth >= 0.01 ? at.src.depth : null, uv: at.uv >= 6 ? at.src.uv : null };
@@ -746,7 +748,7 @@ export function initWalk({ getHere, fmtTime, isTomorrow = () => false, getStorms
     // Verdict de Balade pour chaque départ (13/12/2026) : même calcul que Balade, sur les données déjà lues (aucun appel en plus) ;
     // première ligne = départ maintenant (avec la pluie observée près d'ici), les suivantes = départ au début de l'heure.
     const t0 = Date.now(), wetNow = (getPrecip() ?? []).some((p) => !p.code.startsWith("RE"));
-    hourVerdicts(cache.rows, cache.hourly, hours.map((h) => h.start), { now: t0, wetNow }).forEach((v, i) => { hours[i].tone = v.tone; hours[i].verdict = v.title; });
+    hourVerdicts(cache.rows, cache.hourly, hours.map((h) => h.start), { now: t0, wetNow, nowCode: getNowCode() }).forEach((v, i) => { hours[i].tone = v.tone; hours[i].verdict = v.title; });
     const notes = el("ul", "w12-notes");
     notes.append(el("li", "", `Pluie : barre pleine à ${FULL_MMH} mm dans l'heure, rouge au-delà. Probabilité en gras dès ${RISK_PCT} %. Rafales en gras dès ${GUST_WARN} km/h, en rouge dès ${EXTREME.gust} (hors du commun).`));
     const steps = hours.flatMap((h) => h.steps).map((s) => ({ src: { ...s.src, vis: null, hum: null } })); // visibilité et humidité : pas affichées ici

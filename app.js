@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=232ccb08";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=15737604";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=baab14a1";
-import { initWalk } from "./walkui.js?v=08923259";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=b13a8146";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=9cab2109";
-import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=4f6c1c0e";
+import { initWalk } from "./walkui.js?v=400ba7ad";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=6ed0351a";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=fa69f443";
+import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=b5471ad3";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, isUnreachable, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a48f589b";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
 import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
@@ -311,6 +311,7 @@ const walk = initWalk({
   getHere: () => { const s = src(); return s.coords && s.data ? { lat: s.coords.latitude, lon: s.coords.longitude, models: s.data.metadata?.modelsRequested ?? [], here: s.here, name: s.data.location.name, tz: s.data.location.timezone } : null; },
   getStorms: () => src().storms, // orages observés par les stations (repris en tête de « Balade ? »)
   getPrecip: () => src().precip, // pluie, bruine, neige observées (idem)
+  getNowCode: () => src().data?.current.weatherCode ?? null, // ciel affiché en haut de l'écran (02/01/2027)
   fmtTime: (ms) => formatLocal(new Date(ms), src().data?.location.timezone ?? DEVICE_TZ, { hour: "2-digit", minute: "2-digit" }),
   // « 12 h » : lever ou coucher du soleil dans l'heure qui se termine à `ms` (même règle que les colonnes de l'écran)
   // + l'instant (`ms`) pour le compte à rebours de la prochaine ligne (12/12/2026)
@@ -408,7 +409,7 @@ function renderHome() {
   // Pastille de chaque heure teintée par le verdict de Balade pour un départ au début de l'heure (22/12/2026, comme le tableau des 24 h ;
   // première colonne = départ maintenant, avec la pluie observée près d'ici). Quarts d'heure pas encore lus : pastilles neutres.
   const tz = data.location.timezone, wetNow = (s.precip ?? []).some((p) => !p.code.startsWith("RE"));
-  const verdicts = s.walk ? (starts) => hourVerdicts(s.walk.rows, s.walk.hourly, starts.map((t) => (t ? localToMs(t, tz) ?? NaN : NaN)), { wetNow }) : null;
+  const verdicts = s.walk ? (starts) => hourVerdicts(s.walk.rows, s.walk.hourly, starts.map((t) => (t ? localToMs(t, tz) ?? NaN : NaN)), { wetNow, nowCode: data.current.weatherCode }) : null;
   $("home-body").replaceChildren(buildHome({ data, steps, verdicts, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
   wireHomeStrip($("home-body"), home.page, (n) => { home.page = n; });
   renderHomeInfo();
