@@ -263,18 +263,30 @@ export function remarkTopics(remarks) {
   return t && t[0].toUpperCase() + t.slice(1);
 }
 
-// Ligne « température et vent » sous le verdict (07/12/2026) : au départ (premier quart d'heure) pour le ciel, la température et la direction ;
+// Ciel d'une heure (02/01/2027, choix de l'utilisateur) : la même règle pour Ici / Ailleurs, Balade et le tableau des 24 h. Avant, trois
+// règles : fin de l'heure, départ, le plus marqué. Précipitation annoncée dans un des quarts d'heure : la plus marquée ; sinon, le type de
+// temps le plus fréquent, à égalité le plus couvert. Aucun type connu : null.
+export function mainSky(codes) {
+  const known = codes.filter(isNum), wet = known.filter((c) => c >= DROPS_CODE);
+  if (wet.length) return Math.max(...wet);
+  const count = (c) => known.filter((x) => x === c).length;
+  return known.reduce((best, c) => (best === null || count(c) > count(best) || (count(c) === count(best) && c > best) ? c : best), null);
+}
+// Ciel de l'heure qui commence à `start` (ms), d'après les quarts d'heure lus ; null si aucun (l'appelant garde alors la valeur horaire).
+export const hourSky = (rows, start) => mainSky((rows ?? []).filter((r) => r.t > start && r.t <= start + HOUR_MS).map((r) => r.code));
+
+// Ligne « température et vent » sous le verdict (07/12/2026) : ciel dominant de l'heure (mainSky) ; au départ pour la température et la direction ;
 // sur l'heure pour le ressenti (le plus bas), le vent et les rafales (les plus forts : jamais de moyenne). Absent = null, jamais 0 deviné.
 export function walkWeather(steps) {
   const s0 = steps[0] ?? {}, lo = (k) => { const v = min(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; }, hi = (k) => { const v = max(steps.map((s) => s[k])); return Number.isFinite(v) ? v : null; };
   const at = (k) => (isNum(s0[k]) ? s0[k] : null);
-  return { code: at("code"), day: at("day"), temp: at("temp"), feels: lo("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), hum: at("hum") }; // humidité : au départ
+  return { code: mainSky(steps.map((s) => s.code)), day: at("day"), temp: at("temp"), feels: lo("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), hum: at("hum") }; // humidité : au départ
 }
 
 // Les 12 prochaines heures (bouton « 12 h » de Balade, 07/12/2026), tirées des quarts d'heure déjà lus (aucun appel en plus).
 // Une ligne par heure locale : la première est l'heure en cours (« 20 h » = de 19 h à 20 h). isHourEnd(t) dit si l'instant t tombe
 // sur une heure pleine du fuseau du lieu (fuseaux à la demi-heure compris). Par ligne : pluie et neige = somme des 4 quarts d'heure
-// (un quart manquant : null, jamais une somme partielle) ; ciel = type de temps le plus marqué de l'heure ; vent et rafales = les plus
+// (un quart manquant : null, jamais une somme partielle) ; ciel = type de temps dominant de l'heure (mainSky) ; vent et rafales = les plus
 // forts de l'heure (jamais de moyenne) ; température, ressenti, direction, jour/nuit = au début du créneau (13/12/2026 ; avant : à la fin) ;
 // probabilité = celle de l'heure.
 // → [{ end (ms), start (ms, end − 1 h), mm, snow, code, day, temp, feels, wind, gust, dir, prob, steps }], au plus n lignes (moins si les données manquent).
@@ -294,7 +306,7 @@ export function walkHours(rows, hourly, now, isHourEnd, n = 12) {
     const sum = (key) => (steps.length === 4 && steps.every((s) => isNum(s[key])) ? Math.round(steps.reduce((a, s) => a + s[key], 0) * 100) / 100 : null);
     const hi = (key) => { const v = max(steps.map((s) => s[key])); return Number.isFinite(v) ? v : null; };
     const at = (key) => (begin && isNum(begin[key]) ? begin[key] : null);
-    out.push({ end, start: end - HOUR_MS, mm: sum("mm"), snow: sum("snow"), code: hi("code"), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
+    out.push({ end, start: end - HOUR_MS, mm: sum("mm"), snow: sum("snow"), code: mainSky(steps.map((s) => s.code)), day: at("day"), temp: at("temp"), feels: at("feels"), wind: hi("wind"), gust: hi("gust"), dir: at("dir"), prob: hourlyAt(hourly, end - HOUR_MS).prob, probSrc: hourlyAt(hourly, end - HOUR_MS).src.prob, steps });
     // désaccord (17/12/2026, même règle qu'Ici et Balade) : modèle de la probabilité si elle contredit la pluie de l'heure, sinon null
     const o = out[out.length - 1], rainModel = steps.find((s) => s.mm > 0)?.src?.mm ?? null;
     o.odd = probOdd(o.mm, rainModel, o.prob, o.probSrc) ? { prob: o.probSrc, rain: rainModel } : null;
@@ -416,6 +428,9 @@ export function precipKind(mm, cm, codes = []) {
   return !wet.length || !sn ? "rain" : sn === wet.length ? "snow" : "mixed";
 }
 export const DROPS_WORDS = { rain: "Au plus quelques gouttes", snow: "Au plus quelques flocons", mixed: "Au plus quelques gouttes ou flocons" };
+// Gouttes ou flocons ET probabilité d'au moins RISK_PCT (02/01/2027, demandé : « Au plus quelques gouttes » au-dessus de 82 à 100 %) :
+// « Quelques gouttes, pluie probable », sans « au plus », qui dirait le contraire.
+export const dropsRisk = (kind, pct) => `${capFirst(DROPS_WORDS[kind].replace(/^Au plus /, ""))}, ${kind === "snow" ? "neige" : "pluie"} ${probWord(pct)}`;
 const sumOf = (steps, k) => steps.reduce((a, s) => a + (isNum(s[k]) ? s[k] : 0), 0);
 export const stepsKind = (steps, extraCodes = []) => precipKind(sumOf(steps, "mm"), sumOf(steps, "snow"), [...steps.map((s) => s.code), ...extraCodes]);
 
@@ -526,7 +541,7 @@ export function walkAdvice(rows, ctx = {}, now = Date.now()) {
     if (danger) return out("caution", "Pas de pluie, mais des conditions difficiles", `${drops ? (dk === "rain" ? "Au plus quelques gouttes ou un peu de bruine dans l'heure qui suit" : `${DROPS_WORDS[dk]} dans l'heure qui suit`) : "Aucune précipitation prévue dans l'heure qui suit"}.${probTail}`);
     if (nowWord && !drops) return out("light", `${nowWord}, puis ${then}`, `${nowText}, puis aucune précipitation prévue dans l'heure qui suit. La fin n'est pas connue à la minute près\u00a0: prenez de quoi vous couvrir.${probTail}`);
     if (observedWet && !drops) return out("light", "Rien de prévu, mais observé à proximité", `Les modèles ne prévoient aucune précipitation dans l'heure qui suit, mais une station d'aéroport proche en signale en ce moment (ci-dessous) : prévoyez une veste.${probTail}`);
-    if (drops) return out("light", DROPS_WORDS[dk], `Les modèles annoncent ${{ rain: "un peu de bruine ou quelques gouttes", snow: "un peu de neige ou quelques flocons", mixed: "quelques gouttes ou flocons" }[dk]} dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
+    if (drops) return out("light", risky ? `${dropsRisk(dk, prob)} (${pct})` : DROPS_WORDS[dk], `Les modèles annoncent ${{ rain: "un peu de bruine ou quelques gouttes", snow: "un peu de neige ou quelques flocons", mixed: "quelques gouttes ou flocons" }[dk]} dans l'heure qui suit, sans cumul notable. Rien qui empêche de marcher ; une veste suffit.${probTail}`);
     if (risky) {
       const named = mainModel && probModel && mainModel !== probModel && ![mainModel, probModel].includes(FALLBACK_MODEL);
       return out("light", `Sec, mais pluie ${probWord(prob)} (${pct})`, named

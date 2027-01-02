@@ -1,10 +1,10 @@
 // Fenêtre « Balade ? » : lit la pluie, la neige et le contexte à 15 minutes au lieu de l'écran (walk.js) et affiche le verdict.
 // Plein écran (07/12/2026) : réglette des 24 heures de départ et glissement latéral, d'heure en heure. Tout le texte est écrit par textContent.
-import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=b5471ad3";
+import { bestSlots, LEVEL_TONE, hourVerdicts, remarkTopics, fetchNextHour, walkAdvice, walkSources, walkWeather, walkHours, snowSummary, isSnowCm, isSnowStep, walkCells, walkSums, walkAhead, hourlyAt, probDisagree, mmPerHour, MAX_OFFSET_H, STEP_MS, SNOW_CM_PER_MM, GUST_WARN, WalkError } from "./walk.js?v=956ec484";
 import { stormParts, precipParts } from "./observation.js?v=a48f589b";
 import { formatCoords } from "./geo.js?v=31895dff";
 import { modelShort } from "./weather-provider.js?v=34bc15bf";
-import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=6ed0351a";
+import { ageText, aheadPhrase, durationText, rulerCells, rulerTicks, rulerBubble, DUSK_SOON_MIN, isExtremeGust } from "./home.js?v=e149c2c9";
 import { fetchHumNormals, normFromCache, normIntoCache, readNormStore, saveNormStore, humVerdict, HUM_WORDS } from "./humnorm.js?v=fb028f12";
 import { EXTREME, MINI_MM_FULL, RISK_PCT, LIKELY_PCT, foldTip, weatherInfo, windFrom, windShort, vane, num0, fillBackName } from "./weather-render.js?v=2506e362";
 

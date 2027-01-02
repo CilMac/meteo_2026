@@ -7,10 +7,10 @@ import { initInfo } from "./info.js?v=232ccb08";
 import { initBarometer, preloadDial, trendSign } from "./barometer.js?v=f58dbfb8";
 import { createSkyLayer, addDoubleTapZoom, createStationLayer } from "./skymap.js?v=15737604";
 import { parseMapPrefs, MAP_ZOOM, maxZoomFor } from "./weathermap.js?v=baab14a1";
-import { initWalk } from "./walkui.js?v=400ba7ad";
-import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=6ed0351a";
-import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=fa69f443";
-import { localToMs, fetchNextHour, hourVerdicts } from "./walk.js?v=b5471ad3";
+import { initWalk } from "./walkui.js?v=0553041b";
+import { ageText, buildHome, buildHomeNow, homeMiniText, buildSunBand, wireHomePages, wireHomeStrip, pager as homePager, homeSteps, homeAlerts, HOME_STEPS, HOME_PAGES, homeLegend, buildLegend, homeMode, HOME_KEY, localIso, hourSun } from "./home.js?v=e149c2c9";
+import { buildDayTop, buildDayBody, dayRelative, dayShort, dayMiniText, longDay } from "./day.js?v=674b5cd2";
+import { localToMs, fetchNextHour, hourVerdicts, hourSky } from "./walk.js?v=956ec484";
 import { fetchObservedPressure, fetchPressureTrend, fetchObservedStorms, stormText, fetchObservedPrecip, precipText, pressureDisplay, TREND_WORD, fetchStationsForMap, isUnreachable, distanceKm, STORM_WORDS, metarLines } from "./observation.js?v=a48f589b";
 import { getPosition, reverseGeocode, placeFromPosition, formatCoords, deniedHelp, GEO_ID, GEO_MAX_AGE_MS } from "./geo.js?v=31895dff";
 import { isPastHour, shouldKeepFresh, shouldRefresh, STALE_MS, RETRY_MS, QUIET_WAIT_MS } from "./refresh.js?v=1e2a6fd6";
@@ -410,7 +410,8 @@ function renderHome() {
   // première colonne = départ maintenant, avec la pluie observée près d'ici). Quarts d'heure pas encore lus : pastilles neutres.
   const tz = data.location.timezone, wetNow = (s.precip ?? []).some((p) => !p.code.startsWith("RE"));
   const verdicts = s.walk ? (starts) => hourVerdicts(s.walk.rows, s.walk.hourly, starts.map((t) => (t ? localToMs(t, tz) ?? NaN : NaN)), { wetNow, nowCode: data.current.weatherCode }) : null;
-  $("home-body").replaceChildren(buildHome({ data, steps, verdicts, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
+  const skyAt = s.walk ? (t) => { const ms = localToMs(t, tz); return ms === null ? null : hourSky(s.walk.rows, ms); } : null; // ciel dominant de l'heure (02/01/2027)
+  $("home-body").replaceChildren(buildHome({ data, steps, verdicts, skyAt, off: home.page, fmtTime: homeTime, alerts: [storm, precip && `${precip} C'est une observation, pas une prévision.`, ...homeAlerts(data, (steps ?? []).slice(0, HOME_STEPS), homeTime)].filter(Boolean) }));
   wireHomeStrip($("home-body"), home.page, (n) => { home.page = n; });
   renderHomeInfo();
   if (baroHadFocus) homeBaroBtn.focus();
